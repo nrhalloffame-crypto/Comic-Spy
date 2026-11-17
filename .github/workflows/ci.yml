@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: comicspy
+          POSTGRES_PASSWORD: comicspy
+          POSTGRES_DB: comicspy_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U comicspy" --health-interval 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://comicspy:comicspy@localhost:5432/comicspy_test
+      DATABASE_URL: postgresql://comicspy:comicspy@localhost:5432/comicspy_test
+      STORAGE_BACKEND: local
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg, fonts and psql
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core postgresql-client
+      - name: Install package
+        run: pip install -e ".[dev]"
+      - name: Validate slate and contracts
+        run: comic-spy slate validate
+      - name: Tests (unit, database, fixture render)
+        run: pytest
+      - name: Render and probe fixture preview
+        run: comic-spy render fixture --out build/fixture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixture-preview
+          path: build/fixture/
+          retention-days: 7
+
+  images:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app image
+        run: docker build -f infra/Dockerfile -t comic-spy-app:${{ github.sha }} .
+      - name: Build render image and render the fixture inside it
+        run: |
+          docker build -f infra/Dockerfile.render -t comic-spy-render:${{ github.sha }} .
+          docker run --rm --cpus 2 --memory 2g \
+            -e DATABASE_URL=postgresql://unused/unused -e STORAGE_BACKEND=local \
+            comic-spy-render:${{ github.sha }}
+      # Staging deploy (push digest, run migrations once under the migration identity, then start
+      # workers) is added once the hosting provider is chosen. See infra/iac/README.md.

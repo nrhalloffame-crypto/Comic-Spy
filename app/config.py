@@ -1,0 +1,106 @@
+"""Validated environment settings.
+
+Settings come only from the process environment (or a local .env loaded by the caller).
+Publishing credentials are deliberately absent: the publishing worker loads its own
+YouTube authorization at runtime and no other process can see it.
+"""
+from __future__ import annotations
+
+import os
+from enum import Enum
+from functools import lru_cache
+from pathlib import Path
+from typing import Mapping
+
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
+
+# Where db/, data/, FORMAT_PLAYBOOK.md and fixtures live. Images set COMIC_SPY_HOME=/app.
+REPO_ROOT = Path(os.environ.get("COMIC_SPY_HOME") or Path(__file__).resolve().parent.parent)
+
+
+class AppEnv(str, Enum):
+    local = "local"
+    test = "test"
+    staging = "staging"
+    production = "production"
+
+
+class StorageBackend(str, Enum):
+    s3 = "s3"
+    local = "local"
+
+
+class Settings(BaseModel, frozen=True):
+    app_env: AppEnv = AppEnv.local
+    database_url: str = Field(min_length=1)
+    operator_identity: str | None = None
+
+    storage_backend: StorageBackend = StorageBackend.s3
+    s3_endpoint_url: str | None = None
+    s3_bucket: str | None = None
+    s3_region: str = "us-east-1"
+    local_storage_root: Path = REPO_ROOT / ".local-storage"
+    preview_url_ttl_seconds: int = Field(default=900, ge=60, le=3600)
+    max_upload_bytes: int = Field(default=2 * 1024**3, gt=0)
+
+    playbook_path: Path = REPO_ROOT / "FORMAT_PLAYBOOK.md"
+    slate_path: Path = REPO_ROOT / "data" / "slate" / "round1.yaml"
+    vault_path: Path = REPO_ROOT / "vault"
+
+    ffmpeg_bin: str = "ffmpeg"
+    ffprobe_bin: str = "ffprobe"
+    render_font_file: Path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+    render_tmp_dir: Path = Path("/tmp/comic-spy-render")
+    render_tmp_max_mb: int = Field(default=4096, gt=0)
+
+    worker_version: str = "dev"
+    lease_seconds: int = Field(default=300, ge=30)
+    max_attempts: int = Field(default=3, ge=1, le=10)
+
+    @field_validator("database_url")
+    @classmethod
+    def _postgres_only(cls, v: str) -> str:
+        if not v.startswith(("postgresql://", "postgres://")):
+            raise ValueError("DATABASE_URL must be a PostgreSQL URL")
+        return v
+
+    @model_validator(mode="after")
+    def _environment_rules(self) -> "Settings":
+        if self.storage_backend is StorageBackend.s3 and not self.s3_bucket:
+            raise ValueError("S3_BUCKET is required when STORAGE_BACKEND=s3")
+        if self.app_env in (AppEnv.staging, AppEnv.production):
+            if self.storage_backend is not StorageBackend.s3:
+                raise ValueError("staging and production must use private S3-compatible storage")
+            if self.s3_bucket and self.app_env.value not in self.s3_bucket:
+                raise ValueError(f"S3_BUCKET must be environment-specific (contain '{self.app_env.value}')")
+        return self
+
+    def redacted(self) -> dict:
+        """Settings safe to print or log: credentials in the database URL are masked."""
+        data = self.model_dump(mode="json")
+        url = data["database_url"]
+        if "@" in url:
+            scheme, rest = url.split("://", 1)
+            data["database_url"] = f"{scheme}://***@{rest.split('@', 1)[1]}"
+        return data
+
+
+_ENV_KEYS = {name: name.upper() for name in Settings.model_fields}
+
+
+def load_settings(env: Mapping[str, str] | None = None) -> Settings:
+    env = os.environ if env is None else env
+    raw = {field: env[key] for field, key in _ENV_KEYS.items() if env.get(key) not in (None, "")}
+    try:
+        return Settings(**raw)
+    except ValidationError as exc:  # re-raise with env var names, without echoing values
+        problems = "; ".join(
+            f"{_ENV_KEYS.get(str(e['loc'][0]), e['loc'][0]) if e['loc'] else 'settings'}: {e['msg']}"
+            for e in exc.errors()
+        )
+        raise RuntimeError(f"invalid configuration: {problems}") from None
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return load_settings()

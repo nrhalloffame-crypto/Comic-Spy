@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "comic-spy"
+version = "0.1.0"
+description = "Private production system for Comic Spy YouTube Shorts"
+requires-python = ">=3.12"
+# Exact pins for the pilot. Refresh deliberately (one change per PR) and let CI prove it.
+dependencies = [
+    "pydantic==2.13.5",
+    "psycopg[binary]==3.2.9",
+    "boto3==1.38.0",
+    "click==8.5.0",
+    "PyYAML==6.0.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.1.1"]
+# Added with their milestones so each integration lands with its tests:
+#   agents  -> instructor, inspect-ai (Milestone 3)
+#   publish -> google-api-python-client, google-auth-oauthlib (Milestone 4, publisher image only)
+
+[project.scripts]
+comic-spy = "app.control.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: renders media with FFmpeg"]
+addopts = "-ra"

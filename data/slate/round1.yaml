@@ -1,0 +1,1140 @@
+# Round 1 slate, Shorts 001-125, extracted from the Content Formatting Guide.
+# Import is idempotent: re-running never clears a source hold or overwrites production state.
+slate: round-1
+source_document: Comic Spy Content Formatting Guide
+publisher_order:
+- Marvel
+- DC Comics
+- Image Comics
+- IDW Publishing
+- Dark Horse Comics
+holds:
+  Prime Video: Mark Grayson leads are Prime Video uploads. Hold until a matching Movieclips upload is found or the lead approves
+    Prime Video as an exception.
+clips:
+- clip_key: CLIP-001
+  film: Spider-Man (2002)
+  title: Peter vs. Flash
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=jM7Eou4bV-Q
+- clip_key: CLIP-002
+  film: Spider-Man (2002)
+  title: Bone Saw vs. Spider-Man
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=UDSfJaVC0KY
+- clip_key: CLIP-003
+  film: Spider-Man (2002)
+  title: Green Goblin’s Demise
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=TvoWGxM8TU8
+- clip_key: CLIP-004
+  film: Spider-Man 2
+  title: Bank Fight
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=R4CiWP08yes
+- clip_key: CLIP-005
+  film: Spider-Man 2
+  title: Stopping the Train
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=yRhRZB-nqOU
+- clip_key: CLIP-006
+  film: Batman Begins
+  title: Batman’s Training
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=LX32DQX0CpQ
+- clip_key: CLIP-007
+  film: Batman Begins
+  title: I’m Batman
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=cJDo2qlwc2I
+- clip_key: CLIP-008
+  film: The Dark Knight
+  title: Good Cop, Bat Cop
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=zJP03SgePDA
+- clip_key: CLIP-009
+  film: The Dark Knight Rises
+  title: Bane Breaks the Bat
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=l841Sof4pDc
+- clip_key: CLIP-010
+  film: The Dark Knight Rises
+  title: Batman Returns
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=NtBS2CmneNQ
+- clip_key: CLIP-011
+  film: Invincible
+  title: Mark’s First Fight
+  channel: Prime Video
+  url: https://www.youtube.com/watch?v=f0RDS3VQdrw
+- clip_key: CLIP-012
+  film: Invincible
+  title: Invincible Meets Allen the Alien
+  channel: Prime Video
+  url: https://www.youtube.com/watch?v=_6rbebwn-I0
+- clip_key: CLIP-013
+  film: Invincible
+  title: Invincible Learns Who Omni-Man Really Is
+  channel: Prime Video
+  url: https://www.youtube.com/watch?v=UTYtYX1CSqA
+- clip_key: CLIP-014
+  film: Invincible
+  title: Invincible vs. Omni-Man
+  channel: Prime Video
+  url: https://www.youtube.com/watch?v=R7N_dKZyetI
+- clip_key: CLIP-015
+  film: Invincible
+  title: Invincible Meets Conquest
+  channel: Prime Video
+  url: https://www.youtube.com/watch?v=fZMHKkjvMdg
+- clip_key: CLIP-016
+  film: Teenage Mutant Ninja Turtles (1990)
+  title: The Ninja Turtles’ Origin Story
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=KkVJ-hBNGcw
+- clip_key: CLIP-017
+  film: Teenage Mutant Ninja Turtles (1990)
+  title: The Turtles vs. Shredder
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=XgkwdoEvirM
+- clip_key: CLIP-018
+  film: Teenage Mutant Ninja Turtles (2014)
+  title: April Meets the Turtles
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=OLZhL2R4cfg
+- clip_key: CLIP-019
+  film: Teenage Mutant Ninja Turtles (2014)
+  title: Elevator Freestyle
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=9v-2_YOVxGw
+- clip_key: CLIP-020
+  film: Teenage Mutant Ninja Turtles 2 (2016)
+  title: Fighting Krang
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=npkzgnKAgXU
+- clip_key: CLIP-021
+  film: Hellboy (2019)
+  title: Lobster Johnson vs. the Nazis
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=zZ2Gk-B-IpQ
+- clip_key: CLIP-022
+  film: 'Hellboy II: The Golden Army'
+  title: The Forest God Unleashed
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=yAvJkoCNthU
+- clip_key: CLIP-023
+  film: 'Hellboy II: The Golden Army'
+  title: Killing the Forest God
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=wEUwtFg7PeI
+- clip_key: CLIP-024
+  film: Hellboy (2019)
+  title: Baba Yaga
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=xou1F4GBGBg
+- clip_key: CLIP-025
+  film: Hellboy (2019)
+  title: Demonic Apocalypse
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=tVeQKzqE_fY
+episodes:
+- slate_number: 1
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-001
+  topic: What Peter’s first dodge tells him about his new reflexes
+  moment_to_verify: Opening exchanges with Flash
+  comic_lead: 'Amazing Fantasy #15, Peter discovers his reflexes'
+  source_hold: false
+- slate_number: 2
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-001
+  topic: Why Peter’s first fight happens in front of his classmates
+  moment_to_verify: Students react to the fight
+  comic_lead: 'Amazing Fantasy #15, early school scenes'
+  source_hold: false
+- slate_number: 3
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-001
+  topic: How the movie makes Flash the first person to test Peter’s powers
+  moment_to_verify: Flash challenges Peter
+  comic_lead: 'Amazing Fantasy #15, Flash’s early role'
+  source_hold: false
+- slate_number: 4
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-001
+  topic: What Peter learns about his strength when he hits back
+  moment_to_verify: Peter ends the fight
+  comic_lead: 'Amazing Fantasy #15, Peter tests his strength'
+  source_hold: false
+- slate_number: 5
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-001
+  topic: What changes when MJ watches Peter fight back
+  moment_to_verify: MJ and the school crowd
+  comic_lead: 'Amazing Fantasy #15 and Amazing Spider-Man #42, MJ’s introduction'
+  source_hold: false
+- slate_number: 6
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-002
+  topic: Why Peter enters the wrestling ring before fighting crime
+  moment_to_verify: Peter takes the match
+  comic_lead: 'Amazing Fantasy #15, the wrestling challenge'
+  source_hold: false
+- slate_number: 7
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-002
+  topic: How the announcer gives Peter his name
+  moment_to_verify: Peter’s ring introduction
+  comic_lead: 'Amazing Fantasy #15, Peter adopts his stage identity'
+  source_hold: false
+- slate_number: 8
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-002
+  topic: What a makeshift costume tells us about Peter’s plan
+  moment_to_verify: Peter’s ring outfit
+  comic_lead: 'Amazing Fantasy #15, wrestling disguise and later stage costume'
+  source_hold: false
+- slate_number: 9
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-002
+  topic: How a cage changes the way Peter uses the walls
+  moment_to_verify: Peter evades Bone Saw
+  comic_lead: 'Amazing Fantasy #15, the Crusher Hogan match'
+  source_hold: false
+- slate_number: 10
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-002
+  topic: How the crowd changes the stakes of Peter’s first public performance
+  moment_to_verify: The audience around the ring
+  comic_lead: 'Amazing Fantasy #15, the wrestling audience'
+  source_hold: false
+- slate_number: 11
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-003
+  topic: What changes when Norman tries to appeal to Peter personally
+  moment_to_verify: Norman pleads with Peter
+  comic_lead: 'Amazing Spider-Man #122, Peter confronts Norman'
+  source_hold: false
+- slate_number: 12
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-003
+  topic: How the movie uses Peter’s reflexes in Norman’s last attack
+  moment_to_verify: Peter evades the glider
+  comic_lead: 'Amazing Spider-Man #122, the glider attack'
+  source_hold: false
+- slate_number: 13
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-003
+  topic: Why Norman’s glider becomes the danger he fails to account for
+  moment_to_verify: The glider reverses the confrontation
+  comic_lead: 'Amazing Spider-Man #122, Norman’s last move'
+  source_hold: false
+- slate_number: 14
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-003
+  topic: What Norman’s final request asks Peter to keep from Harry
+  moment_to_verify: Norman speaks after the impact
+  comic_lead: 'Amazing Spider-Man #122 and #136–137, Harry’s understanding of Norman’s death'
+  source_hold: false
+- slate_number: 15
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-003
+  topic: How the scene shifts from a fight to a secret Peter has to carry
+  moment_to_verify: The quiet after the glider strike
+  comic_lead: 'Amazing Spider-Man #122, Peter’s response to Norman’s death'
+  source_hold: false
+- slate_number: 16
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-004
+  topic: How Aunt May makes a bank fight personal for Peter
+  moment_to_verify: Peter and May during the robbery
+  comic_lead: 'Amazing Spider-Man #3, Peter’s first fight with Doc Ock'
+  source_hold: false
+- slate_number: 17
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-004
+  topic: Why Doc Ock uses his arms to change the fight’s geography
+  moment_to_verify: Ock’s movement through the bank
+  comic_lead: 'Amazing Spider-Man #3, how the arms control space'
+  source_hold: false
+- slate_number: 18
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-004
+  topic: What Peter has to do when the villain has a hostage
+  moment_to_verify: Ock takes Aunt May
+  comic_lead: 'Amazing Spider-Man #54–56, Doc Ock and Aunt May'
+  source_hold: false
+- slate_number: 19
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-004
+  topic: How being unmasked in public changes Peter’s first response
+  moment_to_verify: Peter shifts from civilian to Spider-Man
+  comic_lead: 'Amazing Spider-Man #3, Peter confronts Ock as Spider-Man'
+  source_hold: false
+- slate_number: 20
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-004
+  topic: How the bank robbery changes Doc Ock’s first objective against Peter
+  moment_to_verify: Ock’s robbery and Spider-Man’s intervention
+  comic_lead: 'Amazing Spider-Man #3, Ock’s early goals'
+  source_hold: false
+- slate_number: 21
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-005
+  topic: Why Peter sets his feet against a moving train
+  moment_to_verify: Peter’s first braking attempt
+  comic_lead: 'Amazing Spider-Man #33, Peter tries to move an impossible weight'
+  source_hold: false
+- slate_number: 22
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-005
+  topic: How anchoring multiple webs changes the scale of Peter’s rescue
+  moment_to_verify: Peter webs the buildings beside the track
+  comic_lead: 'Amazing Spider-Man #33, framing Peter’s physical effort'
+  source_hold: false
+- slate_number: 23
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-005
+  topic: What the passengers see when Peter has no mask
+  moment_to_verify: Passengers see Peter’s face
+  comic_lead: 'Amazing Spider-Man #12, an early unmasking, and Civil War #2, voluntary disclosure'
+  source_hold: false
+- slate_number: 24
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-005
+  topic: How the rescued passengers turn into Peter’s protectors
+  moment_to_verify: Passengers catch and carry Peter
+  comic_lead: 'Amazing Spider-Man #33, Peter’s recovery after a solitary struggle'
+  source_hold: false
+- slate_number: 25
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-005
+  topic: What the train’s passengers tell Doc Ock about Peter’s standing with strangers
+  moment_to_verify: Passengers stand between Ock and Peter
+  comic_lead: 'Amazing Spider-Man #3, public reaction to Doc Ock and Spider-Man'
+  source_hold: false
+- slate_number: 26
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-006
+  topic: Why Bruce has to learn to turn fear into a tool
+  moment_to_verify: Ducard’s training lesson
+  comic_lead: 'Batman #404–407, Year One'
+  source_hold: false
+- slate_number: 27
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-006
+  topic: What fighting on ice reveals about Bruce’s impatience
+  moment_to_verify: Ice training exchange
+  comic_lead: The Man Who Falls, Bruce’s training
+  source_hold: false
+- slate_number: 28
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-006
+  topic: Why Bruce listens to a man whose methods he later rejects
+  moment_to_verify: Ducard teaches Bruce
+  comic_lead: 'Batman #232, Bruce’s relationship with Ra’s al Ghul'
+  source_hold: false
+- slate_number: 29
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-006
+  topic: How Bruce learns to make an opponent lose track of him
+  moment_to_verify: Training tactics and misdirection
+  comic_lead: The Man Who Falls and Year One
+  source_hold: false
+- slate_number: 30
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-006
+  topic: What Bruce’s training gives him besides combat skill
+  moment_to_verify: Ducard’s lesson about intent and discipline
+  comic_lead: 'Batman #404, Bruce returns to Gotham'
+  source_hold: false
+- slate_number: 31
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-007
+  topic: Why Bruce lets the dock workers hear him before they see him
+  moment_to_verify: Opening of the dock ambush
+  comic_lead: 'Batman #405, Batman’s first outings'
+  source_hold: false
+- slate_number: 32
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-007
+  topic: How the docks turn a smuggling operation into Batman’s introduction
+  moment_to_verify: The dock operation and ambush
+  comic_lead: 'Batman #405–406, Batman interrupts Gotham’s organized crime'
+  source_hold: false
+- slate_number: 33
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-007
+  topic: What the scene gains by showing the gang’s point of view
+  moment_to_verify: Criminals react to Batman’s movements
+  comic_lead: Year One, the diner confrontation
+  source_hold: false
+- slate_number: 34
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-007
+  topic: How Bruce presents himself to Falcone without revealing his identity
+  moment_to_verify: Falcone’s encounter with Batman
+  comic_lead: 'Batman #406, Batman confronts the mob'
+  source_hold: false
+- slate_number: 35
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-007
+  topic: What Bruce’s answer tells Falcone about who now controls the encounter
+  moment_to_verify: Batman identifies himself
+  comic_lead: 'Batman #404–407, Bruce establishes the new identity'
+  source_hold: false
+- slate_number: 36
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-008
+  topic: Why Bruce lets Gordon start the interrogation
+  moment_to_verify: Gordon hands over the room
+  comic_lead: The Long Halloween, Batman and Gordon’s alliance
+  source_hold: false
+- slate_number: 37
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-008
+  topic: How Joker turns Batman’s strength into a disadvantage
+  moment_to_verify: The interrogation escalates
+  comic_lead: The Killing Joke, Joker challenges Batman’s control
+  source_hold: false
+- slate_number: 38
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-008
+  topic: Why the location reveal makes Bruce choose before he can check the answer
+  moment_to_verify: Joker gives the two locations
+  comic_lead: 'The Long Halloween #11 and #13, Batman faces Dent’s transformation'
+  source_hold: false
+- slate_number: 39
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-008
+  topic: What Bruce’s reaction exposes about Rachel’s place in his life
+  moment_to_verify: Batman reacts to the threat to Rachel
+  comic_lead: 'Batman: Hush, threats to Bruce’s personal attachments'
+  source_hold: false
+- slate_number: 40
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-008
+  topic: What changes when Joker is the one controlling the pace of the conversation
+  moment_to_verify: Joker dictates the terms in custody
+  comic_lead: 'Batman #1, Joker controls the timing of his threats'
+  source_hold: false
+- slate_number: 41
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-009
+  topic: Why Bane knows exactly how to make Bruce’s return a mistake
+  moment_to_verify: Bane addresses Bruce during the fight
+  comic_lead: 'Knightfall and Batman #497'
+  source_hold: false
+- slate_number: 42
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-009
+  topic: How the location changes Bruce’s first defeat by Bane
+  moment_to_verify: The underground confrontation
+  comic_lead: 'Batman #497, Bane confronts Bruce in the Batcave'
+  source_hold: false
+- slate_number: 43
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-009
+  topic: What Bruce’s punches reveal about the difference between the fighters
+  moment_to_verify: Bruce tries to overpower Bane
+  comic_lead: 'Batman #497, Bane wears down Batman'
+  source_hold: false
+- slate_number: 44
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-009
+  topic: How the broken mask changes the image of Bruce’s defeat
+  moment_to_verify: Bane damages Batman’s mask
+  comic_lead: 'Batman #497, visual framing of Batman’s defeat'
+  source_hold: false
+- slate_number: 45
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-009
+  topic: What the movie keeps from the comic’s defining image
+  moment_to_verify: Bane breaks Bruce’s back
+  comic_lead: 'Batman #497, the climactic panel'
+  source_hold: false
+- slate_number: 46
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-010
+  topic: What Bruce needs Gotham to see when he returns
+  moment_to_verify: Batman makes his presence known
+  comic_lead: 'The Dark Knight Returns #1–2, Batman returns to public view'
+  source_hold: false
+- slate_number: 47
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-010
+  topic: Why Bruce signals his return instead of keeping it secret
+  moment_to_verify: Batman’s public signal
+  comic_lead: 'Batman: No Man’s Land #1, Batman returns to a cut-off Gotham'
+  source_hold: false
+- slate_number: 48
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-010
+  topic: How the return changes Gordon’s options
+  moment_to_verify: Gordon sees evidence Batman is back
+  comic_lead: No Man’s Land, Batman and Gordon reconnect
+  source_hold: false
+- slate_number: 49
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-010
+  topic: What the city’s isolation changes about what Batman can accomplish
+  moment_to_verify: Gotham during Batman’s return
+  comic_lead: No Man’s Land, isolated Gotham
+  source_hold: false
+- slate_number: 50
+  publisher: DC Comics
+  character: Bruce Wayne
+  clip_key: CLIP-010
+  topic: Why taking back the mantle matters after Bane’s victory
+  moment_to_verify: Bruce returns as Batman
+  comic_lead: Knightfall, Knightquest and KnightsEnd, Bruce reclaims the mantle
+  source_hold: false
+- slate_number: 51
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-011
+  topic: What Mark thinks a first fight will prove
+  moment_to_verify: Mark enters the encounter
+  comic_lead: 'Invincible #1–2, Mark’s earliest hero work'
+  source_hold: true
+- slate_number: 52
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-011
+  topic: How the first fight exposes the difference between power and experience
+  moment_to_verify: Mark’s first setback
+  comic_lead: 'Invincible #1–2, early training and mistakes'
+  source_hold: true
+- slate_number: 53
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-011
+  topic: How Mark first realizes what strength can do in public
+  moment_to_verify: Mark uses his powers during the exchange
+  comic_lead: 'Invincible #1–2, early public heroics'
+  source_hold: true
+- slate_number: 54
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-011
+  topic: What the first villain teaches Mark about reading an opponent
+  moment_to_verify: The opponent catches Mark off guard
+  comic_lead: 'Invincible #1–2, Mark’s early encounters'
+  source_hold: true
+- slate_number: 55
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-011
+  topic: What Mark looks like before he grows into the Invincible identity
+  moment_to_verify: Early appearance and body language
+  comic_lead: 'Invincible #1–2, early costume and identity'
+  source_hold: true
+- slate_number: 56
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-012
+  topic: Why Mark treats Allen’s arrival as a threat
+  moment_to_verify: Mark approaches Allen
+  comic_lead: 'Invincible #5, their first meeting'
+  source_hold: true
+- slate_number: 57
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-012
+  topic: How the fight changes when Mark can finally talk to Allen
+  moment_to_verify: Their first conversation
+  comic_lead: 'Invincible #5, communication after the exchange'
+  source_hold: true
+- slate_number: 58
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-012
+  topic: Why the wrong planet matters to Mark’s first space assignment
+  moment_to_verify: The planetary mix-up
+  comic_lead: 'Invincible #5, Allen’s mistake'
+  source_hold: true
+- slate_number: 59
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-012
+  topic: What Mark learns about his father’s old responsibilities
+  moment_to_verify: Mark’s assignment and Allen’s explanation
+  comic_lead: 'Invincible #5, Nolan and Allen’s prior encounters'
+  source_hold: true
+- slate_number: 60
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-012
+  topic: Why the meeting ends with a connection instead of a victory
+  moment_to_verify: Allen and Mark part ways
+  comic_lead: 'Invincible #5, their relationship begins'
+  source_hold: true
+- slate_number: 61
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-013
+  topic: What Mark hears when Nolan describes Viltrum for the first time truthfully
+  moment_to_verify: Nolan’s account of Viltrum
+  comic_lead: 'Invincible #11–12'
+  source_hold: true
+- slate_number: 62
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-013
+  topic: Why Nolan expects Mark to listen as his son
+  moment_to_verify: Nolan appeals to their shared heritage
+  comic_lead: 'Invincible #11–12'
+  source_hold: true
+- slate_number: 63
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-013
+  topic: What changes when Mark learns what happened to the Guardians
+  moment_to_verify: Nolan’s explanation and Mark’s reaction
+  comic_lead: 'Invincible #7 and #11–12'
+  source_hold: true
+- slate_number: 64
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-013
+  topic: Why Nolan’s account makes Mark rethink his own future
+  moment_to_verify: Nolan describes what he expects of Mark
+  comic_lead: 'Invincible #11–12'
+  source_hold: true
+- slate_number: 65
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-013
+  topic: How Mark responds when Nolan asks him to choose a side
+  moment_to_verify: Mark answers Nolan
+  comic_lead: 'Invincible #11–12'
+  source_hold: true
+- slate_number: 66
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-014
+  topic: What Mark tries to protect as a family fight becomes public
+  moment_to_verify: Mark reacts to civilians in danger
+  comic_lead: 'Invincible #12–13'
+  source_hold: true
+- slate_number: 67
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-014
+  topic: How the setting puts Mark’s values under a different kind of pressure
+  moment_to_verify: The confrontation moves through a populated area
+  comic_lead: 'Invincible #12–13, civilian consequences'
+  source_hold: true
+- slate_number: 68
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-014
+  topic: What Nolan’s arguments ask Mark to give up
+  moment_to_verify: Father and son clash over human lives
+  comic_lead: 'Invincible #12–13'
+  source_hold: true
+- slate_number: 69
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-014
+  topic: Why Mark keeps calling on his father during the fight
+  moment_to_verify: Mark speaks to Nolan amid the confrontation
+  comic_lead: 'Invincible #12–13'
+  source_hold: true
+- slate_number: 70
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-014
+  topic: What Mark can still offer Nolan when he can no longer win
+  moment_to_verify: The father–son exchange near the confrontation’s end
+  comic_lead: 'Invincible #12–13'
+  source_hold: true
+- slate_number: 71
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-015
+  topic: What Conquest assumes Mark has been doing on Earth
+  moment_to_verify: Conquest greets Mark
+  comic_lead: 'Invincible #61, Conquest arrives'
+  source_hold: true
+- slate_number: 72
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-015
+  topic: Why meeting Conquest tests what Mark thinks Earth expects of him
+  moment_to_verify: Mark reacts to the new Viltrumite
+  comic_lead: 'Invincible #61'
+  source_hold: true
+- slate_number: 73
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-015
+  topic: How Conquest’s tone changes the danger of the meeting
+  moment_to_verify: Conquest explains why he came
+  comic_lead: 'Invincible #61, their first exchange'
+  source_hold: true
+- slate_number: 74
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-015
+  topic: What Mark has to decide before either of them throws a punch
+  moment_to_verify: Mark answers the challenge
+  comic_lead: 'Invincible #61'
+  source_hold: true
+- slate_number: 75
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-015
+  topic: How Conquest changes the meaning of Nolan’s earlier warning
+  moment_to_verify: Mark faces a new representative of Viltrum
+  comic_lead: 'Invincible #11–12 and #61'
+  source_hold: true
+- slate_number: 76
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-016
+  topic: What Leonardo learns about his family from Splinter’s account
+  moment_to_verify: Splinter explains the turtles’ origin
+  comic_lead: 'Mirage TMNT #1 and IDW TMNT #5, distinct family origins'
+  source_hold: false
+- slate_number: 77
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-016
+  topic: How the movie frames Leo as one of four brothers before making him a leader
+  moment_to_verify: The brothers’ shared upbringing
+  comic_lead: 'Mirage TMNT #1 and IDW TMNT #1–5'
+  source_hold: false
+- slate_number: 78
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-016
+  topic: What changes when Splinter is a rat before the mutation
+  moment_to_verify: Splinter’s own origin
+  comic_lead: 'Mirage TMNT #1 and IDW TMNT #5, Splinter’s former life'
+  source_hold: false
+- slate_number: 79
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-016
+  topic: How the origin gives Leo a connection to human martial arts
+  moment_to_verify: Splinter links the past to the turtles’ training
+  comic_lead: 'Mirage TMNT #1 and IDW Leonardo Micro-Series #4'
+  source_hold: false
+- slate_number: 80
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-016
+  topic: Why the ooze matters to Leo’s identity in two continuities
+  moment_to_verify: Splinter describes the mutation
+  comic_lead: 'IDW TMNT #1–5 and #11–12, science and reincarnation'
+  source_hold: false
+- slate_number: 81
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-017
+  topic: How Leo reacts to meeting the enemy Splinter told him about
+  moment_to_verify: Leo faces Shredder on the rooftop
+  comic_lead: 'Mirage TMNT #1, the challenge to Shredder'
+  source_hold: false
+- slate_number: 82
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-017
+  topic: What Leo does when the brothers’ first attacks fail
+  moment_to_verify: Leo and the others take turns against Shredder
+  comic_lead: 'Mirage TMNT #1, the brothers’ approach'
+  source_hold: false
+- slate_number: 83
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-017
+  topic: How Shredder uses Splinter’s fate to unsettle Leo
+  moment_to_verify: Shredder mentions Splinter
+  comic_lead: 'Mirage TMNT #1, the reason the brothers fight'
+  source_hold: false
+- slate_number: 84
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-017
+  topic: What changes when Leo’s family helps finish the fight
+  moment_to_verify: Splinter intervenes in the rooftop confrontation
+  comic_lead: 'Mirage TMNT #1, the turtles settle the original fight'
+  source_hold: false
+- slate_number: 85
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-017
+  topic: Why Leo’s swords can’t resolve the family feud by themselves
+  moment_to_verify: Leo’s sword exchanges with Shredder
+  comic_lead: 'IDW TMNT #45–50, the final Saki–Splinter confrontation'
+  source_hold: false
+- slate_number: 86
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-018
+  topic: How Leo handles an eyewitness who now knows the team exists
+  moment_to_verify: Leo addresses April
+  comic_lead: 'Mirage TMNT #2 and IDW TMNT #1–5, early April encounters'
+  source_hold: false
+- slate_number: 87
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-018
+  topic: Why Leo sets the rules about what April can tell others
+  moment_to_verify: The turtles address secrecy
+  comic_lead: 'IDW Leonardo Micro-Series #4, responsibility for the team'
+  source_hold: false
+- slate_number: 88
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-018
+  topic: How the setting changes Leo’s first exchange with April
+  moment_to_verify: First conversation on the rooftop
+  comic_lead: 'Mirage TMNT #2, April meets the turtles under different circumstances'
+  source_hold: false
+- slate_number: 89
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-018
+  topic: What Leo’s brothers reveal before he can manage the introduction
+  moment_to_verify: The group interacts with April
+  comic_lead: 'IDW TMNT #1–5, different early dynamics around April'
+  source_hold: false
+- slate_number: 90
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-018
+  topic: How Leo’s reaction shows the difference between rescuing someone and trusting them
+  moment_to_verify: Leo and April size each other up
+  comic_lead: 'Mirage TMNT #2 and IDW TMNT #1–5'
+  source_hold: false
+- slate_number: 91
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-019
+  topic: What Leo’s response to the beat says about the brothers before a fight
+  moment_to_verify: Elevator rhythm builds
+  comic_lead: 'Mirage TMNT #1, the brothers approach a confrontation'
+  source_hold: false
+- slate_number: 92
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-019
+  topic: How the scene uses a quiet transition to show Leo as a brother
+  moment_to_verify: The group waits in the elevator
+  comic_lead: 'IDW TMNT #29–32, downtime with the family'
+  source_hold: false
+- slate_number: 93
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-019
+  topic: How Leonardo and Michelangelo handle the wait differently
+  moment_to_verify: Compare the brothers’ responses to the rhythm
+  comic_lead: 'IDW Michelangelo Micro-Series #2 and Leonardo Micro-Series #4'
+  source_hold: false
+- slate_number: 94
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-019
+  topic: Why a short break in tension changes how Leo’s next action reads
+  moment_to_verify: The elevator pause before the next encounter
+  comic_lead: 'Mirage Leonardo #1, pacing a confrontation'
+  source_hold: false
+- slate_number: 95
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-019
+  topic: What a shared rhythm shows about Leo’s team without a leadership speech
+  moment_to_verify: Brothers build the beat together
+  comic_lead: 'IDW TMNT #1–4, the brothers regroup'
+  source_hold: false
+- slate_number: 96
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-020
+  topic: What Leo changes when a fight needs all four brothers
+  moment_to_verify: The team coordinates against Krang
+  comic_lead: 'IDW TMNT #41–44, Attack on Technodrome'
+  source_hold: false
+- slate_number: 97
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-020
+  topic: How the machine around Krang changes Leo’s choices
+  moment_to_verify: Leo fights aboard the Technodrome
+  comic_lead: 'IDW TMNT #41–44, the machine as a strategic target'
+  source_hold: false
+- slate_number: 98
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-020
+  topic: How Leo responds when the threat is bigger than the Foot
+  moment_to_verify: Leo and his brothers face Krang
+  comic_lead: 'IDW TMNT #17–20, Krang War'
+  source_hold: false
+- slate_number: 99
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-020
+  topic: What teamwork lets Leo accomplish against a stronger opponent
+  moment_to_verify: Team attacks during the Krang encounter
+  comic_lead: 'IDW TMNT #41–44, coordinated opposition to Krang'
+  source_hold: false
+- slate_number: 100
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-020
+  topic: How the Technodrome changes the scale of Leo’s responsibilities
+  moment_to_verify: The fight unfolds above New York
+  comic_lead: 'IDW TMNT #41–44, stakes of activating the machine'
+  source_hold: false
+- slate_number: 101
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-021
+  topic: How the film introduces Hellboy through the mission that summons him
+  moment_to_verify: The wartime ritual
+  comic_lead: 'Hellboy: Seed of Destruction #1'
+  source_hold: false
+- slate_number: 102
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-021
+  topic: What adding Lobster Johnson does to Hellboy’s entrance
+  moment_to_verify: Lobster Johnson interrupts the ritual
+  comic_lead: 'Seed of Destruction #1 and Lobster Johnson: The Iron Prometheus #1–5'
+  source_hold: false
+- slate_number: 103
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-021
+  topic: Who is present when Hellboy first arrives on Earth
+  moment_to_verify: The team responds after the ritual
+  comic_lead: 'Seed of Destruction #1, the original witnesses'
+  source_hold: false
+- slate_number: 104
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-021
+  topic: Why the summoning tells us something about Hellboy before he speaks
+  moment_to_verify: The ritual’s purpose and result
+  comic_lead: 'Seed of Destruction #1, what Rasputin hopes to summon'
+  source_hold: false
+- slate_number: 105
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-021
+  topic: How the opening sets up the difference between Hellboy’s origin and his allegiance
+  moment_to_verify: The ritual and the team’s response
+  comic_lead: 'Seed of Destruction #1 and The Right Hand of Doom'
+  source_hold: false
+- slate_number: 106
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-022
+  topic: How the film gives Hellboy a monster to face in public
+  moment_to_verify: The creature emerges into the city
+  comic_lead: 'Hellboy: The Nature of the Beast, a monster hunt with different witnesses'
+  source_hold: false
+- slate_number: 107
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-022
+  topic: What Hellboy has to notice when a supernatural threat appears among civilians
+  moment_to_verify: The forest god moves through the street
+  comic_lead: 'Seed of Destruction #2–4, a contained supernatural encounter'
+  source_hold: false
+- slate_number: 108
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-022
+  topic: Why Nuada’s choice matters to Hellboy before the fight begins
+  moment_to_verify: Nuada unleashes the forest god
+  comic_lead: 'Hellboy: The Wild Hunt #1–2, the motives behind a monster encounter'
+  source_hold: false
+- slate_number: 109
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-022
+  topic: How the creature’s size changes Hellboy’s first response
+  moment_to_verify: The forest god towers over the street
+  comic_lead: 'Hellboy: The Wild Hunt #1–2, the giants'
+  source_hold: false
+- slate_number: 110
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-022
+  topic: How a city setting changes what Hellboy can protect
+  moment_to_verify: The creature disrupts the surrounding streets
+  comic_lead: 'Hellboy: The Troll Witch, danger in a smaller community'
+  source_hold: false
+- slate_number: 111
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-023
+  topic: Why Hellboy hesitates before finishing the forest god
+  moment_to_verify: Nuada appeals to Hellboy over the creature
+  comic_lead: 'Hellboy: The Nature of the Beast, Hellboy’s relationship to the creature he hunts'
+  source_hold: false
+- slate_number: 112
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-023
+  topic: What the aftermath lets Hellboy see once the fighting stops
+  moment_to_verify: The dying creature changes the street
+  comic_lead: 'Hellboy: The Nature of the Beast, aftermath of the hunt'
+  source_hold: false
+- slate_number: 113
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-023
+  topic: How a threatened child changes Hellboy’s options in the fight
+  moment_to_verify: Hellboy protects a child during the encounter
+  comic_lead: 'Hellboy: The Corpse, protecting a child through a supernatural case'
+  source_hold: false
+- slate_number: 114
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-023
+  topic: Why saving people doesn’t settle what they think of Hellboy
+  moment_to_verify: The public responds after the fight
+  comic_lead: 'Hellboy: Conqueror Worm #4, Hellboy questions his place in the Bureau'
+  source_hold: false
+- slate_number: 115
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-023
+  topic: What Nuada asks Hellboy to admit about being a monster
+  moment_to_verify: Nuada challenges Hellboy during the showdown
+  comic_lead: 'Hellboy: Wake the Devil, Hellboy resists a role defined by his origins'
+  source_hold: false
+- slate_number: 116
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-024
+  topic: How entering Baba Yaga’s house changes who controls the encounter
+  moment_to_verify: Hellboy enters her domain
+  comic_lead: 'Hellboy: The Baba Yaga, the setting of their earlier encounter'
+  source_hold: false
+- slate_number: 117
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-024
+  topic: What the house reveals before Baba Yaga makes her demand
+  moment_to_verify: Hellboy sees the interior
+  comic_lead: 'Hellboy: The Baba Yaga and Darkness Calls'
+  source_hold: false
+- slate_number: 118
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-024
+  topic: Why Baba Yaga asks Hellboy for a personal price
+  moment_to_verify: The bargain and her demand
+  comic_lead: 'Hellboy: The Wild Hunt, the price of Baba Yaga’s aid'
+  source_hold: false
+- slate_number: 119
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-024
+  topic: How Baba Yaga turns an old injury into leverage
+  moment_to_verify: The confrontation invokes her missing eye
+  comic_lead: 'Hellboy: The Baba Yaga, the origin of the grudge'
+  source_hold: false
+- slate_number: 120
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-024
+  topic: What Hellboy’s response to the bargain says about accepting help
+  moment_to_verify: Hellboy answers Baba Yaga
+  comic_lead: 'Hellboy: The Wild Hunt, how Hellboy deals with the bargain'
+  source_hold: false
+- slate_number: 121
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-025
+  topic: Why drawing Excalibur changes what Hellboy can become
+  moment_to_verify: The sword and transformation
+  comic_lead: 'Hellboy: The Wild Hunt and The Storm and the Fury'
+  source_hold: false
+- slate_number: 122
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-025
+  topic: How the film makes Hellboy’s horns the center of the reveal
+  moment_to_verify: Hellboy’s transformed silhouette
+  comic_lead: 'Hellboy: Wake the Devil and The Right Hand of Doom'
+  source_hold: false
+- slate_number: 123
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-025
+  topic: How the apocalypse makes Hellboy see the cost of accepting his destiny
+  moment_to_verify: The city faces the consequences of the transformation
+  comic_lead: 'Hellboy: The Storm and the Fury #1–3'
+  source_hold: false
+- slate_number: 124
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-025
+  topic: What the film asks Hellboy to remember about Broom
+  moment_to_verify: Broom’s role in the climactic choice
+  comic_lead: 'Hellboy: Seed of Destruction #1–2 and The Storm and the Fury #1–3'
+  source_hold: false
+- slate_number: 125
+  publisher: Dark Horse Comics
+  character: Hellboy
+  clip_key: CLIP-025
+  topic: How rejecting a crown changes what Hellboy can do next
+  moment_to_verify: Hellboy’s decision in the apocalypse sequence
+  comic_lead: 'Hellboy: The Wild Hunt and The Storm and the Fury'
+  source_hold: false

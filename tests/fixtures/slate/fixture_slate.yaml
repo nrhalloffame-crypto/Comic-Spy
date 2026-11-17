@@ -1,0 +1,76 @@
+slate: fixture
+source_document: Comic Spy Content Formatting Guide
+publisher_order:
+- Marvel
+- DC Comics
+- Image Comics
+- IDW Publishing
+- Dark Horse Comics
+holds:
+  Prime Video: Mark Grayson leads are Prime Video uploads. Hold until a matching Movieclips upload is found or the lead approves
+    Prime Video as an exception.
+clips:
+- clip_key: CLIP-001
+  film: Spider-Man (2002)
+  title: Peter vs. Flash
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=jM7Eou4bV-Q
+- clip_key: CLIP-011
+  film: Invincible
+  title: Mark’s First Fight
+  channel: Prime Video
+  url: https://www.youtube.com/watch?v=f0RDS3VQdrw
+- clip_key: CLIP-016
+  film: Teenage Mutant Ninja Turtles (1990)
+  title: The Ninja Turtles’ Origin Story
+  channel: Movieclips
+  url: https://www.youtube.com/watch?v=KkVJ-hBNGcw
+episodes:
+- slate_number: 1
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-001
+  topic: What Peter’s first dodge tells him about his new reflexes
+  moment_to_verify: Opening exchanges with Flash
+  comic_lead: 'Amazing Fantasy #15, Peter discovers his reflexes'
+  source_hold: false
+- slate_number: 2
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-001
+  topic: Why Peter’s first fight happens in front of his classmates
+  moment_to_verify: Students react to the fight
+  comic_lead: 'Amazing Fantasy #15, early school scenes'
+  source_hold: false
+- slate_number: 3
+  publisher: Marvel
+  character: Peter Parker
+  clip_key: CLIP-001
+  topic: How the movie makes Flash the first person to test Peter’s powers
+  moment_to_verify: Flash challenges Peter
+  comic_lead: 'Amazing Fantasy #15, Flash’s early role'
+  source_hold: false
+- slate_number: 51
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-011
+  topic: What Mark thinks a first fight will prove
+  moment_to_verify: Mark enters the encounter
+  comic_lead: 'Invincible #1–2, Mark’s earliest hero work'
+  source_hold: true
+- slate_number: 52
+  publisher: Image Comics
+  character: Mark Grayson
+  clip_key: CLIP-011
+  topic: How the first fight exposes the difference between power and experience
+  moment_to_verify: Mark’s first setback
+  comic_lead: 'Invincible #1–2, early training and mistakes'
+  source_hold: true
+- slate_number: 76
+  publisher: IDW Publishing
+  character: Leonardo
+  clip_key: CLIP-016
+  topic: What Leonardo learns about his family from Splinter’s account
+  moment_to_verify: Splinter explains the turtles’ origin
+  comic_lead: 'Mirage TMNT #1 and IDW TMNT #5, distinct family origins'
+  source_hold: false
