@@ -109,8 +109,10 @@ def register_revision(ctx: Context, kind: str, schema_version: str, content: dic
     conn, episode_id = ctx.conn, ctx.claim.episode_id
     conn.execute("INSERT INTO documents (episode_id, kind) VALUES (%s, %s) ON CONFLICT DO NOTHING",
                  (episode_id, kind))
-    doc_id = conn.execute("SELECT id FROM documents WHERE episode_id = %s AND kind = %s FOR UPDATE",
+    doc_id = conn.execute("SELECT id FROM documents WHERE episode_id = %s AND kind = %s",
                           (episode_id, kind)).fetchone()[0]
+    # Serialize revision numbering per document (no row lock: workers may not UPDATE documents).
+    conn.execute("SELECT pg_advisory_xact_lock(%s::int, %s::int)", (0x0C5D, doc_id))
     revision = conn.execute("SELECT coalesce(max(revision), 0) + 1 FROM document_revisions WHERE document_id = %s",
                             (doc_id,)).fetchone()[0]
     rev_id = conn.execute(
@@ -207,6 +209,10 @@ def run_one(connect: Callable, settings: Settings, store: ObjectStore, handlers:
             try:
                 produced = handler.produce(ctx)
                 beat.stop.set()
+                used_mb = sum(f.stat().st_size for f in ctx.workdir.rglob("*") if f.is_file()) / 2**20
+                if used_mb > settings.render_tmp_max_mb:
+                    raise Blocked("operator", f"scratch use {used_mb:.0f} MB exceeds RENDER_TMP_MAX_MB "
+                                              f"({settings.render_tmp_max_mb} MB)")
                 with conn.transaction():
                     done = handler.register(ctx, produced)
                     if done.block:

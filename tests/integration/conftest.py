@@ -25,7 +25,7 @@ def migrated(db_url):
     from app.db import migrate
 
     applied = migrate(db_url, "ci")
-    assert applied == ["0001_core.sql", "0002_slate_import.sql", "0003_queue.sql"]
+    assert applied == ["0001_core.sql", "0002_slate_import.sql", "0003_queue.sql", "0004_access.sql"]
     assert migrate(db_url, "ci") == []  # second run is a no-op
     return db_url
 
@@ -38,3 +38,25 @@ def first_import(migrated):
 
     with psycopg.connect(migrated) as conn:
         return import_slate(conn, ROOT / "data" / "slate" / "round1.yaml", "ci")
+
+
+LOGINS = {"operator_t": ["operator"], "worker_t": ["worker"], "render_t": ["worker"],
+          "publisher_t": ["publisher"], "editor_t": ["editor"], "scheduler_t": ["scheduler"]}
+
+
+@pytest.fixture(scope="session")
+def logins(migrated):
+    """One database login per person/service; returns login -> connection URL."""
+    import psycopg
+    from urllib.parse import urlsplit, urlunsplit
+
+    from app.control.access import add_login
+
+    parts = urlsplit(migrated)
+    urls = {}
+    with psycopg.connect(migrated, autocommit=True) as conn:
+        for login, roles in LOGINS.items():
+            password = add_login(conn, login, roles, f"{login}-pw")
+            netloc = f"{login}:{password}@{parts.hostname}" + (f":{parts.port}" if parts.port else "")
+            urls[login] = urlunsplit(parts._replace(netloc=netloc))
+    return urls

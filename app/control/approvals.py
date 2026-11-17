@@ -3,7 +3,8 @@
 `approve` is the only way a final cut reaches publishing. It requires:
   * the render to be the episode's final cut with a passing Agent 4 review,
   * the checksum the editor names to equal the render's checksum,
-  * the editor's own identity (recorded on the approval and in the audit log).
+  * an editor login: the database records the connected login as the approver
+    (migration 0004) and refuses logins without the cs_editor role.
 It then creates the release record (approved metadata snapshot) and queues the publisher.
 """
 from __future__ import annotations
@@ -15,9 +16,9 @@ class ApprovalError(RuntimeError):
     pass
 
 
-def approve(conn, episode_code: str, render_id: int, render_sha256: str, editor: str,
-            channel_id: str) -> dict:
+def approve(conn, episode_code: str, render_id: int, render_sha256: str, channel_id: str) -> dict:
     with conn.transaction():
+        editor = conn.execute("SELECT session_user").fetchone()[0]
         row = conn.execute(
             """SELECT e.id, r.kind, r.sha256, r.storyboard_revision_id, sb.content, sb.format_id, e.publisher,
                       e.character, e.slate_number
@@ -40,8 +41,8 @@ def approve(conn, episode_code: str, render_id: int, render_sha256: str, editor:
 
         approval_id = conn.execute(
             """INSERT INTO approvals (episode_id, render_id, render_sha256, kind, approver_identity)
-               VALUES (%s, %s, %s, 'final_release', %s) RETURNING id""",
-            (episode_id, render_id, sha, editor)).fetchone()[0]
+               VALUES (%s, %s, %s, 'final_release', session_user) RETURNING id""",
+            (episode_id, render_id, sha)).fetchone()[0]
 
         sb = storyboard if isinstance(storyboard, dict) else json.loads(storyboard)
         metadata = {"title": sb["editorial"]["title_options"][0], "description": sb["editorial"]["payoff"],
@@ -56,7 +57,7 @@ def approve(conn, episode_code: str, render_id: int, render_sha256: str, editor:
                      (editor, "approval.final_release", "episode", episode_code,
                       json.dumps({"render_id": render_id, "render_sha256": sha, "approval_id": approval_id,
                                   "release_id": release_id})))
-    return {"approval_id": approval_id, "release_id": release_id, "publish_job_id": job_id}
+    return {"approval_id": approval_id, "approved_by": editor, "release_id": release_id, "publish_job_id": job_id}
 
 
 def awaiting_approval(conn) -> list[tuple]:

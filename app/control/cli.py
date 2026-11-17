@@ -1,8 +1,9 @@
 """Operator CLI: `comic-spy <group> <command>`.
 
-Every command that changes state records the operator identity (OPERATOR_IDENTITY, or
---as). In staging and production each operator connects with their own database role,
-so the identity is also enforced by PostgreSQL grants.
+Identity is proven by the database login in DATABASE_URL: each person and service connects
+with its own login (`comic-spy access add`), PostgreSQL grants limit what each can do, and
+approvals and audit entries record the connected login. OPERATOR_IDENTITY / --as only add a
+human-readable label to audit entries.
 """
 from __future__ import annotations
 
@@ -16,10 +17,9 @@ from app.config import REPO_ROOT, get_settings
 
 
 def _identity(explicit: str | None) -> str:
-    who = explicit or get_settings().operator_identity
-    if not who:
-        raise click.UsageError("set OPERATOR_IDENTITY or pass --as for commands that change state")
-    return who
+    import getpass
+
+    return explicit or get_settings().operator_identity or getpass.getuser()
 
 
 def _echo_json(data) -> None:
@@ -205,25 +205,28 @@ def worker() -> None:
 
 
 @worker.command("run")
-@click.option("--stage", "stages", multiple=True, help="Stage(s) to run; default: all production stages.")
-@click.option("--publisher", is_flag=True, help="Run the isolated publisher (stage 'publish') only.")
+@click.option("--role", type=click.Choice(["production", "render", "publisher"]), default="production",
+              show_default=True, help="Which process this is. Each role runs only its own stages.")
+@click.option("--stage", "stages", multiple=True, help="Limit to some of this role's stages.")
+@click.option("--publisher", is_flag=True, help="Shorthand for --role publisher.")
 @click.option("--once", is_flag=True, help="Run at most one job.")
 @click.option("--until-idle", is_flag=True, help="Run until no job is runnable, then exit.")
 @click.option("--poll", default=5.0, show_default=True, help="Seconds between polls when running continuously.")
-def worker_run(stages: tuple[str, ...], publisher: bool, once: bool, until_idle: bool, poll: float) -> None:
-    """Claim and run jobs. Production workers never run the publisher, and vice versa."""
+def worker_run(role: str, stages: tuple[str, ...], publisher: bool, once: bool, until_idle: bool, poll: float) -> None:
+    """Claim and run jobs for one role: production, render (FFmpeg) or the isolated publisher."""
     import logging
     import time
 
     from app.workers.base import run_one
-    from app.workers.registry import PRODUCTION_HANDLERS, PUBLISHER_HANDLERS
+    from app.workers.registry import ROLES
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    handlers = PUBLISHER_HANDLERS if publisher else PRODUCTION_HANDLERS
+    role = "publisher" if publisher else role
+    handlers = ROLES[role]
     wanted = list(stages) or list(handlers)
     if unknown := [s for s in wanted if s not in handlers]:
-        raise click.UsageError(f"not handled by this worker: {unknown}"
-                               + (" (use --publisher for 'publish')" if "publish" in unknown else ""))
+        owner = {s: r for r, h in ROLES.items() for s in h}
+        raise click.UsageError("; ".join(f"'{s}' runs in the {owner.get(s, '?')} role" for s in unknown))
     connect, settings, store = _runner_parts()
     ran = 0
     while True:
@@ -236,7 +239,7 @@ def worker_run(stages: tuple[str, ...], publisher: bool, once: bool, until_idle:
         if once or until_idle:
             break
         time.sleep(poll)
-    click.echo(f"ran {ran} job(s)")
+    click.echo(f"{role}: ran {ran} job(s)")
 
 
 @main.group()
@@ -282,6 +285,77 @@ def schedule_tick(max_in_progress: int) -> None:
     click.echo("queued: " + (", ".join(queued) if queued else "nothing"))
 
 
+@main.group()
+def scheduler() -> None:
+    """The scheduler process."""
+
+
+@scheduler.command("run")
+@click.option("--once", is_flag=True, help="One heartbeat/assignment pass, then exit.")
+def scheduler_run(once: bool) -> None:
+    """Heartbeat continuously; when auto-assign is on, queue research for eligible topics."""
+    from app.control.scheduler import run_loop
+    from app.db import connect
+
+    url = get_settings().database_url
+    run_loop(lambda: connect(url, autocommit=True), once=once)
+    click.echo("scheduler pass complete")
+
+
+# --- access ------------------------------------------------------------------------
+
+@main.group()
+def access() -> None:
+    """Database logins for people and services (run with MIGRATION_DATABASE_URL)."""
+
+
+def _owner_url() -> str:
+    import os
+
+    return os.environ.get("MIGRATION_DATABASE_URL") or get_settings().database_url
+
+
+@access.command("add")
+@click.argument("login")
+@click.option("--role", "roles", multiple=True, required=True,
+              type=click.Choice(["reader", "worker", "publisher", "scheduler", "operator", "editor"]))
+@click.option("--password-env", help="Read the password from this environment variable instead of generating one.")
+def access_add(login: str, roles: tuple[str, ...], password_env: str | None) -> None:
+    """Create or update a login and grant roles. A generated password is printed once."""
+    import os
+
+    from app.control.access import add_login
+    from app.db import connect
+
+    supplied = os.environ.get(password_env) if password_env else None
+    if password_env and not supplied:
+        raise click.UsageError(f"{password_env} is empty")
+    with connect(_owner_url(), autocommit=True) as conn:
+        password = add_login(conn, login, list(roles), supplied)
+    click.echo(f"{login}: {', '.join(roles)}" + ("" if supplied else f"\npassword (shown once): {password}"))
+
+
+@access.command("list")
+def access_list() -> None:
+    from app.control.access import list_logins
+    from app.db import connect
+
+    with connect(_owner_url()) as conn:
+        for login, groups in list_logins(conn):
+            click.echo(f"{login:<24} {', '.join(groups)}")
+
+
+@access.command("whoami")
+def access_whoami() -> None:
+    """The login this CLI is connected as and its roles."""
+    from app.control.access import whoami
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        user, roles = whoami(conn)
+    click.echo(f"{user}: {', '.join(roles) or 'no Comic Spy roles'}")
+
+
 # --- approval --------------------------------------------------------------------
 
 @main.command("pending")
@@ -306,9 +380,8 @@ def pending() -> None:
 @click.argument("episode_code")
 @click.option("--render", "render_id", type=int, required=True)
 @click.option("--sha256", "sha", required=True, help="The checksum shown by `comic-spy pending`.")
-@click.option("--as", "actor", help="Editor identity (defaults to OPERATOR_IDENTITY).")
-def approve_cmd(episode_code: str, render_id: int, sha: str, actor: str | None) -> None:
-    """Record the editor's approval of the exact final cut and queue the private upload."""
+def approve_cmd(episode_code: str, render_id: int, sha: str) -> None:
+    """Approve the exact final cut as the connected editor login and queue the private upload."""
     from app.control.approvals import approve
     from app.db import connect
 
@@ -317,7 +390,7 @@ def approve_cmd(episode_code: str, render_id: int, sha: str, actor: str | None) 
     if not channel:
         raise click.UsageError("set YOUTUBE_CHANNEL_ID before approving for release")
     with connect(settings.database_url) as conn:
-        _echo_json(approve(conn, episode_code, render_id, sha, _identity(actor), channel))
+        _echo_json(approve(conn, episode_code, render_id, sha, channel))
 
 
 # --- trace -------------------------------------------------------------------------
@@ -388,6 +461,20 @@ def scheduling_pause(actor: str | None) -> None:
     with connect(get_settings().database_url) as conn:
         set_paused(conn, True, _identity(actor))
     click.echo("scheduling paused")
+
+
+@scheduling.command("auto-assign")
+@click.argument("state", type=click.Choice(["on", "off"]))
+@click.option("--max-in-progress", default=3, show_default=True)
+@click.option("--as", "actor")
+def scheduling_auto_assign(state: str, max_in_progress: int, actor: str | None) -> None:
+    """Let the scheduler process queue eligible topics on its own (off by default)."""
+    from app.control.scheduler import set_auto_assign
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        set_auto_assign(conn, state == "on", max_in_progress, _identity(actor))
+    click.echo(f"auto-assign {state} (max {max_in_progress} episodes in progress)")
 
 
 @scheduling.command("resume")

@@ -59,6 +59,35 @@ jobs:
           docker build -f infra/Dockerfile.render -t comic-spy-render:${{ github.sha }} .
           docker run --rm --cpus 2 --memory 2g \
             -e DATABASE_URL=postgresql://unused/unused -e STORAGE_BACKEND=local \
-            comic-spy-render:${{ github.sha }}
+            comic-spy-render:${{ github.sha }} render fixture --out /tmp/fixture
       # Staging deploy (push digest, run migrations once under the migration identity, then start
       # workers) is added once the hosting provider is chosen. See infra/iac/README.md.
+
+  compose-trace:
+    # Section 1.3 on the real local stack: Postgres + MinIO + scheduler + workers + render + publisher,
+    # each service on its own database login.
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Trace CS-001 through the Compose services
+        env:
+          OPERATOR_LOGIN: ci_owner
+          OPERATOR_PASSWORD: ci-${{ github.run_id }}
+        run: scripts/trace_fixture.sh --yes --fresh
+      - name: Verify process isolation and render limits
+        run: |
+          C="docker compose -f infra/compose.yaml --profile pipeline"
+          render=$($C ps -q render); worker=$($C ps -q worker); publisher=$($C ps -q publisher)
+          docker inspect -f 'render cpus={{.HostConfig.NanoCpus}} memory={{.HostConfig.Memory}} tmpfs={{json .HostConfig.Tmpfs}}' "$render"
+          test "$(docker inspect -f '{{.HostConfig.NanoCpus}}' "$render")" -gt 0
+          test "$(docker inspect -f '{{.HostConfig.Memory}}' "$render")" -gt 0
+          docker inspect -f '{{json .HostConfig.Tmpfs}}' "$render" | grep -q '/scratch'
+          for c in "$render" "$worker"; do
+            ! docker inspect -f '{{json .Config.Env}}' "$c" | grep -q PUBLISHER_CREDENTIALS_FILE
+          done
+          docker inspect -f '{{json .Config.Env}}' "$publisher" | grep -q PUBLISHER_CREDENTIALS_FILE
+          echo "isolation and limits verified"
+      - name: Service logs
+        if: always()
+        run: docker compose -f infra/compose.yaml --profile pipeline logs --no-color --tail 200

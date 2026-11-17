@@ -48,6 +48,38 @@ def tick(conn, max_in_progress: int = 3) -> list[str]:
     return queued
 
 
+def run_loop(connect, once: bool = False, sleep=None) -> None:
+    """The scheduler process: heartbeat every interval; queue topics only when auto-assign is on."""
+    import time
+
+    sleep = sleep or time.sleep
+    while True:
+        with connect() as conn:
+            auto, interval, max_in_progress = conn.execute(
+                "SELECT auto_assign_enabled, heartbeat_interval_seconds, max_in_progress FROM scheduler_state"
+            ).fetchone()
+            if auto:
+                queued = tick(conn, max_in_progress)
+                if queued:
+                    conn.execute("INSERT INTO audit_log (actor, action, entity, detail) VALUES "
+                                 "('scheduler', 'schedule.assign', 'scheduler', jsonb_build_object('queued', %s::text[]))",
+                                 (queued,))
+            else:
+                heartbeat(conn)
+        if once:
+            return
+        sleep(interval)
+
+
+def set_auto_assign(conn, enabled: bool, max_in_progress: int, actor: str) -> None:
+    with conn.transaction():
+        conn.execute("""UPDATE scheduler_state SET auto_assign_enabled = %s, max_in_progress = %s,
+                        changed_by = %s, changed_at = now() WHERE id = 1""", (enabled, max_in_progress, actor))
+        conn.execute("INSERT INTO audit_log (actor, action, entity, detail) VALUES (%s, %s, 'scheduler', "
+                     "jsonb_build_object('max_in_progress', %s::int))",
+                     (actor, "scheduler.auto_assign_on" if enabled else "scheduler.auto_assign_off", max_in_progress))
+
+
 def heartbeat(conn) -> None:
     conn.execute("UPDATE scheduler_state SET heartbeat_at = now() WHERE id = 1")
 
@@ -64,8 +96,10 @@ def readiness(conn) -> dict:
     """Database connectivity, schema version and queue health for `comic-spy health`."""
     version = conn.execute("SELECT max(version) FROM schema_migrations").fetchone()[0]
     state = conn.execute(
-        "SELECT scheduling_enabled, automatic_publish_enabled, paused, heartbeat_at FROM scheduler_state"
-    ).fetchone()
+        """SELECT scheduling_enabled, automatic_publish_enabled, paused, heartbeat_at, auto_assign_enabled,
+                  heartbeat_at IS NOT NULL AND now() - heartbeat_at < 3 * make_interval(secs => heartbeat_interval_seconds),
+                  current_user
+           FROM scheduler_state""").fetchone()
     counts = dict(conn.execute("SELECT status, count(*) FROM jobs GROUP BY status").fetchall())
     episodes, held = conn.execute(
         """SELECT count(*), count(*) FILTER (WHERE EXISTS (
@@ -78,6 +112,9 @@ def readiness(conn) -> dict:
         "automatic_publish_enabled": state[1],
         "paused": state[2],
         "scheduler_heartbeat": state[3].isoformat() if state[3] else None,
+        "scheduler_alive": state[5],
+        "auto_assign_enabled": state[4],
+        "connected_as": state[6],
         "episodes": episodes,
         "held_episodes": held,
         "jobs_by_status": counts,

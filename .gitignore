@@ -13,3 +13,7 @@ dist/
 !tests/fixtures/**/*.mp4
 client_secret*.json
 token*.json
+
+infra/secrets/*
+!infra/secrets/youtube_oauth.placeholder
+vault/episodes/_fixtures/
