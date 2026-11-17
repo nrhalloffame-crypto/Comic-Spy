@@ -23,6 +23,15 @@ def env(migrated, first_import, tmp_path):
     return settings, store, (lambda: psycopg.connect(migrated, autocommit=True))
 
 
+def _job_report(connect) -> str:
+    with connect() as conn:
+        rows = conn.execute("""SELECT j.id, j.stage, j.status, j.failure_reason, j.blocked_detail,
+                                      (SELECT a.log FROM job_attempts a WHERE a.job_id = j.id
+                                       ORDER BY a.attempt_no DESC LIMIT 1)
+                               FROM jobs j ORDER BY j.id""").fetchall()
+    return "\n".join(str(r) for r in rows)
+
+
 def test_fixture_episode_traces_end_to_end(env):
     from app.control.approvals import ApprovalError, approve, awaiting_approval
     from app.control.trace import render_text, start, trace_report
@@ -36,7 +45,7 @@ def test_fixture_episode_traces_end_to_end(env):
     # Production stages run up to the human approval gate.
     ran = run_until_idle(connect, settings, store, PRODUCTION_HANDLERS)
     assert [c.stage for c in ran] == ["research", "script", "merchandising", "animatic", "editorial_animatic",
-                                      "render", "editorial_final"]
+                                      "render", "editorial_final"], _job_report(connect)
     # The production worker never runs the publisher, and nothing is published without approval.
     assert run_until_idle(connect, settings, store, PUBLISHER_HANDLERS) == []
 
@@ -47,8 +56,8 @@ def test_fixture_episode_traces_end_to_end(env):
             approve(conn, "CS-001", render_id, "0" * 64, "editor@test", "FIXTURE-CHANNEL")
         approve(conn, "CS-001", render_id, sha, "editor@test", "FIXTURE-CHANNEL")
 
-    assert [c.stage for c in run_until_idle(connect, settings, store, PUBLISHER_HANDLERS)] == ["publish"]
-    assert [c.stage for c in run_until_idle(connect, settings, store, PRODUCTION_HANDLERS)] == ["reporting", "memory"]
+    assert [c.stage for c in run_until_idle(connect, settings, store, PUBLISHER_HANDLERS)] == ["publish"], _job_report(connect)
+    assert [c.stage for c in run_until_idle(connect, settings, store, PRODUCTION_HANDLERS)] == ["reporting", "memory"], _job_report(connect)
 
     with connect() as conn:
         rep = trace_report(conn, store, settings.vault_path, "CS-001")

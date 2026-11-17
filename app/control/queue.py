@@ -40,13 +40,13 @@ def enqueue(conn, stage: str, episode_id: int, *, revision_id: int | None = None
 
 
 def claim(conn, stages: list[str], worker_id: str, worker_version: str, lease_seconds: int) -> Claim | None:
-    row = conn.execute("SELECT * FROM claim_job(%s, %s, %s, %s)",
+    row = conn.execute("SELECT * FROM claim_job(%s::text[], %s, %s, %s::int)",
                        (stages, worker_id, worker_version, lease_seconds)).fetchone()
     return Claim(*row) if row else None
 
 
 def heartbeat(conn, c: Claim, lease_seconds: int) -> bool:
-    return conn.execute("SELECT heartbeat_job(%s, %s, %s)", (c.job_id, c.claim_token, lease_seconds)).fetchone()[0]
+    return conn.execute("SELECT heartbeat_job(%s, %s, %s::int)", (c.job_id, c.claim_token, lease_seconds)).fetchone()[0]
 
 
 def complete(conn, c: Claim, *, revision_id: int | None = None, render_id: int | None = None,
@@ -55,7 +55,7 @@ def complete(conn, c: Claim, *, revision_id: int | None = None, render_id: int |
     """Must run inside the same transaction that registered the outputs."""
     try:
         return conn.execute(
-            "SELECT complete_job(%s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s)",
+            "SELECT complete_job(%s, %s, %s, %s, %s, %s::text[], %s::jsonb, %s::jsonb, %s::int, %s::numeric)",
             (c.job_id, c.claim_token, revision_id, render_id, release_id, list(next_stages),
              json.dumps(list(output_keys)), json.dumps(list(log), default=str), provider_calls, cost),
         ).fetchone()[0]
@@ -67,7 +67,7 @@ def complete(conn, c: Claim, *, revision_id: int | None = None, render_id: int |
 
 def fail(conn, c: Claim, error: str, transient: bool, log: list[dict] = ()) -> str:
     try:
-        return conn.execute("SELECT fail_job(%s, %s, %s, %s, %s::jsonb)",
+        return conn.execute("SELECT fail_job(%s, %s, %s, %s::boolean, %s::jsonb)",
                             (c.job_id, c.claim_token, error, transient, json.dumps(list(log), default=str))).fetchone()[0]
     except Exception as exc:
         if _is_stale(exc):
@@ -86,7 +86,7 @@ def block(conn, c: Claim, owner: str, detail: str, log: list[dict] = ()) -> None
 
 
 def retry(conn, job_id: int, actor: str, extra_attempts: int = 1) -> None:
-    conn.execute("SELECT retry_job(%s, %s, %s)", (job_id, actor, extra_attempts))
+    conn.execute("SELECT retry_job(%s, %s, %s::int)", (job_id, actor, extra_attempts))
 
 
 def status(conn, episode_code: str | None = None, limit: int = 50) -> list[tuple]:
