@@ -189,6 +189,171 @@ def render_fixture(out: Path) -> None:
         sys.exit(1)
 
 
+# --- workers and jobs ----------------------------------------------------------
+
+def _runner_parts():
+    from app.adapters.storage import store_from_settings
+    from app.db import connect
+
+    settings = get_settings()
+    return (lambda: connect(settings.database_url, autocommit=True)), settings, store_from_settings(settings)
+
+
+@main.group()
+def worker() -> None:
+    """Run stage workers."""
+
+
+@worker.command("run")
+@click.option("--stage", "stages", multiple=True, help="Stage(s) to run; default: all production stages.")
+@click.option("--publisher", is_flag=True, help="Run the isolated publisher (stage 'publish') only.")
+@click.option("--once", is_flag=True, help="Run at most one job.")
+@click.option("--until-idle", is_flag=True, help="Run until no job is runnable, then exit.")
+@click.option("--poll", default=5.0, show_default=True, help="Seconds between polls when running continuously.")
+def worker_run(stages: tuple[str, ...], publisher: bool, once: bool, until_idle: bool, poll: float) -> None:
+    """Claim and run jobs. Production workers never run the publisher, and vice versa."""
+    import logging
+    import time
+
+    from app.workers.base import run_one
+    from app.workers.registry import PRODUCTION_HANDLERS, PUBLISHER_HANDLERS
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    handlers = PUBLISHER_HANDLERS if publisher else PRODUCTION_HANDLERS
+    wanted = list(stages) or list(handlers)
+    if unknown := [s for s in wanted if s not in handlers]:
+        raise click.UsageError(f"not handled by this worker: {unknown}"
+                               + (" (use --publisher for 'publish')" if "publish" in unknown else ""))
+    connect, settings, store = _runner_parts()
+    ran = 0
+    while True:
+        c = run_one(connect, settings, store, handlers, wanted)
+        if c is not None:
+            ran += 1
+            if once:
+                break
+            continue
+        if once or until_idle:
+            break
+        time.sleep(poll)
+    click.echo(f"ran {ran} job(s)")
+
+
+@main.group()
+def jobs() -> None:
+    """Job status and operator retries."""
+
+
+@jobs.command("list")
+@click.option("--episode")
+@click.option("--limit", default=30, show_default=True)
+def jobs_list(episode: str | None, limit: int) -> None:
+    from app.control.queue import status
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        for job_id, code, stage, st, inp, n, mx, owner, detail in status(conn, episode, limit):
+            extra = f"  -> {owner}: {detail}" if owner or detail else ""
+            click.echo(f"{job_id:>5}  {code}  {stage:<19} {st:<10} {inp:<14} attempts {n}/{mx}{extra}")
+
+
+@jobs.command("retry")
+@click.argument("job_id", type=int)
+@click.option("--as", "actor")
+def jobs_retry(job_id: int, actor: str | None) -> None:
+    """Re-queue a blocked or exhausted job by ID (attempt history is kept)."""
+    from app.control.queue import retry
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        retry(conn, job_id, _identity(actor))
+    click.echo(f"job {job_id} re-queued")
+
+
+@main.command("schedule")
+@click.option("--max-in-progress", default=3, show_default=True)
+def schedule_tick(max_in_progress: int) -> None:
+    """Queue research for the next eligible topics (held topics are skipped)."""
+    from app.control.scheduler import tick
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        queued = tick(conn, max_in_progress)
+    click.echo("queued: " + (", ".join(queued) if queued else "nothing"))
+
+
+# --- approval --------------------------------------------------------------------
+
+@main.command("pending")
+def pending() -> None:
+    """Final cuts that passed Editorial and wait for the editor's approval."""
+    from app.adapters.storage import store_from_settings
+    from app.control.approvals import awaiting_approval
+    from app.db import connect
+
+    settings = get_settings()
+    store = store_from_settings(settings)
+    with connect(settings.database_url) as conn:
+        rows = awaiting_approval(conn)
+    for code, render_id, sha, key in rows:
+        click.echo(f"{code}  render {render_id}  sha256 {sha}\n    preview: "
+                   f"{store.preview_url(key, settings.preview_url_ttl_seconds)}")
+    if not rows:
+        click.echo("nothing waiting for approval")
+
+
+@main.command("approve")
+@click.argument("episode_code")
+@click.option("--render", "render_id", type=int, required=True)
+@click.option("--sha256", "sha", required=True, help="The checksum shown by `comic-spy pending`.")
+@click.option("--as", "actor", help="Editor identity (defaults to OPERATOR_IDENTITY).")
+def approve_cmd(episode_code: str, render_id: int, sha: str, actor: str | None) -> None:
+    """Record the editor's approval of the exact final cut and queue the private upload."""
+    from app.control.approvals import approve
+    from app.db import connect
+
+    settings = get_settings()
+    channel = settings.youtube_channel_id or ("FIXTURE-CHANNEL" if settings.providers.value == "fixture" else None)
+    if not channel:
+        raise click.UsageError("set YOUTUBE_CHANNEL_ID before approving for release")
+    with connect(settings.database_url) as conn:
+        _echo_json(approve(conn, episode_code, render_id, sha, _identity(actor), channel))
+
+
+# --- trace -------------------------------------------------------------------------
+
+@main.group()
+def trace() -> None:
+    """Section 1.3: follow one episode end to end."""
+
+
+@trace.command("start")
+@click.argument("episode_code")
+def trace_start(episode_code: str) -> None:
+    from app.control.trace import start
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        click.echo(f"queued research job {start(conn, episode_code)} for {episode_code}")
+
+
+@trace.command("show")
+@click.argument("episode_code")
+@click.option("--json", "as_json", is_flag=True)
+def trace_show(episode_code: str, as_json: bool) -> None:
+    """Verify the episode across the database, attempt logs, stored media and the vault."""
+    from app.adapters.storage import store_from_settings
+    from app.control.trace import render_text, trace_report
+    from app.db import connect
+
+    settings = get_settings()
+    with connect(settings.database_url) as conn:
+        rep = trace_report(conn, store_from_settings(settings), settings.vault_path, episode_code)
+    click.echo(json.dumps(rep.as_dict(), indent=2, default=str) if as_json else render_text(rep))
+    if not rep.ok:
+        sys.exit(1)
+
+
 # --- operations --------------------------------------------------------------
 
 @main.command("health")

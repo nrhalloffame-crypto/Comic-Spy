@@ -11,6 +11,7 @@ RUN pip install .
 COPY db ./db
 COPY data ./data
 COPY FORMAT_PLAYBOOK.md ./
+COPY assets ./assets
 USER comicspy
 ENTRYPOINT ["comic-spy"]
 CMD ["health"]

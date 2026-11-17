@@ -1,5 +1,70 @@
-"""Editor approvals and invalidation (Milestone 3, Implementation Guide §3.5).
+"""Human editor approval and release records (Implementation Guide §3.5, §5.1).
 
-Record the editor's decision against the exact render checksum; invalidate affected approvals when
-claims, cuts, assets or release copy change; re-verify the approved revision when scheduling.
+`approve` is the only way a final cut reaches publishing. It requires:
+  * the render to be the episode's final cut with a passing Agent 4 review,
+  * the checksum the editor names to equal the render's checksum,
+  * the editor's own identity (recorded on the approval and in the audit log).
+It then creates the release record (approved metadata snapshot) and queues the publisher.
 """
+from __future__ import annotations
+
+import json
+
+
+class ApprovalError(RuntimeError):
+    pass
+
+
+def approve(conn, episode_code: str, render_id: int, render_sha256: str, editor: str,
+            channel_id: str) -> dict:
+    with conn.transaction():
+        row = conn.execute(
+            """SELECT e.id, r.kind, r.sha256, r.storyboard_revision_id, sb.content, sb.format_id, e.publisher,
+                      e.character, e.slate_number
+               FROM renders r JOIN episodes e ON e.id = r.episode_id
+               JOIN document_revisions sb ON sb.id = r.storyboard_revision_id
+               WHERE r.id = %s AND e.episode_code = %s FOR UPDATE OF e""",
+            (render_id, episode_code)).fetchone()
+        if row is None:
+            raise ApprovalError(f"render {render_id} does not belong to {episode_code}")
+        episode_id, kind, sha, _, storyboard, format_id, publisher, character, number = row
+        if kind != "final":
+            raise ApprovalError(f"render {render_id} is a {kind}, not a final cut")
+        if sha != render_sha256:
+            raise ApprovalError(f"checksum mismatch: render {render_id} is {sha}, you approved {render_sha256}")
+        review = conn.execute(
+            "SELECT decision FROM reviews WHERE render_id = %s AND stage = 'final' ORDER BY created_at DESC LIMIT 1",
+            (render_id,)).fetchone()
+        if not review or review[0] != "pass":
+            raise ApprovalError(f"render {render_id} has no passing Editorial review")
+
+        approval_id = conn.execute(
+            """INSERT INTO approvals (episode_id, render_id, render_sha256, kind, approver_identity)
+               VALUES (%s, %s, %s, 'final_release', %s) RETURNING id""",
+            (episode_id, render_id, sha, editor)).fetchone()[0]
+
+        sb = storyboard if isinstance(storyboard, dict) else json.loads(storyboard)
+        metadata = {"title": sb["editorial"]["title_options"][0], "description": sb["editorial"]["payoff"],
+                    "playlist": f"{publisher} · {character}", "tags": []}
+        release_id = conn.execute(
+            """INSERT INTO releases (episode_id, channel_id, approval_id, render_sha256, metadata_snapshot, format_id)
+               VALUES (%s, %s, %s, %s, %s::jsonb, %s) RETURNING id""",
+            (episode_id, channel_id, approval_id, sha, json.dumps(metadata), format_id)).fetchone()[0]
+        conn.execute("UPDATE episodes SET status = 'approved' WHERE id = %s", (episode_id,))
+        job_id = conn.execute("SELECT enqueue_job('publish', %s, NULL, NULL, %s)", (episode_id, release_id)).fetchone()[0]
+        conn.execute("INSERT INTO audit_log (actor, action, entity, entity_id, detail) VALUES (%s, %s, %s, %s, %s::jsonb)",
+                     (editor, "approval.final_release", "episode", episode_code,
+                      json.dumps({"render_id": render_id, "render_sha256": sha, "approval_id": approval_id,
+                                  "release_id": release_id})))
+    return {"approval_id": approval_id, "release_id": release_id, "publish_job_id": job_id}
+
+
+def awaiting_approval(conn) -> list[tuple]:
+    """Final renders with a passing review and no active approval."""
+    return conn.execute(
+        """SELECT e.episode_code, r.id, r.sha256, a.object_key
+           FROM renders r JOIN episodes e ON e.id = r.episode_id JOIN assets a ON a.id = r.media_asset_id
+           WHERE r.kind = 'final'
+             AND EXISTS (SELECT 1 FROM reviews v WHERE v.render_id = r.id AND v.stage = 'final' AND v.decision = 'pass')
+             AND NOT EXISTS (SELECT 1 FROM approvals ap WHERE ap.render_id = r.id AND ap.invalidated_at IS NULL)
+           ORDER BY r.created_at""").fetchall()

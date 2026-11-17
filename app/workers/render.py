@@ -136,10 +136,11 @@ def _escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "’")
 
 
-def render_fixture_preview(settings: Settings, kristen_dir: Path, out_dir: Path) -> tuple[Path, Path, RenderChecks]:
+def render_fixture_preview(settings: Settings, kristen_dir: Path, out_dir: Path,
+                           name: str = "fixture_preview") -> tuple[Path, Path, RenderChecks]:
     """Render the five-panel test animatic: Kristen poses, panel labels, a tone as temp narration."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    media, captions = out_dir / "fixture_preview.mp4", out_dir / "fixture_preview.vtt"
+    media, captions = out_dir / f"{name}.mp4", out_dir / f"{name}.vtt"
     font = str(settings.render_font_file)
     if not settings.render_font_file.exists():
         raise RenderError(f"pinned font missing: {font}")
@@ -174,3 +175,120 @@ def render_fixture_preview(settings: Settings, kristen_dir: Path, out_dir: Path)
         raise RenderError(f"ffmpeg failed: {result.stderr.strip()[:500]}")
     write_fixture_captions(captions)
     return media, captions, probe(settings, media, captions)
+
+
+# ---------------------------------------------------------------------------
+# Stage handlers: animatic (rough preview) and render (final cut)
+# ---------------------------------------------------------------------------
+
+def _kristen_assets(ctx) -> list[tuple[str, int, str, Path]]:
+    """Register Kristen's approved poses as shared, cleared assets. Returns (asset_key, id, sha, path)."""
+    from app.adapters.storage import ObjectExists, sha256_file, shared_key
+    from app.workers.base import register_asset
+    from app.workers.fixtures import KRISTEN_POSES
+
+    from app.config import REPO_ROOT
+
+    out = []
+    for pose in KRISTEN_POSES:
+        path = REPO_ROOT / "tests" / "fixtures" / "kristen" / f"{pose}.png"
+        key = shared_key(ctx.settings.app_env.value, "kristen", path.name)
+        try:
+            ctx.store.put_immutable(key, path, "image/png")
+        except ObjectExists:
+            pass
+        sha = sha256_file(path)
+        asset_key = f"KRISTEN-{pose.upper().replace('_', '-')}"
+        asset_id = register_asset(ctx, asset_key, key, sha, path.stat().st_size, "kristen_reference", "image/png",
+                                  {"origin": "kristen_reference", "created_by": "content_formatting_guide"},
+                                  shared=True)
+        out.append((asset_key, asset_id, sha, path))
+    return out
+
+
+def _ensure_cleared(ctx, asset_id: int, reference: str) -> None:
+    exists = ctx.conn.execute(
+        """SELECT 1 FROM asset_clearances WHERE asset_id = %s AND intended_use = 'production'
+           AND status = 'cleared'""", (asset_id,)).fetchone()
+    if not exists:
+        ctx.conn.execute(
+            """INSERT INTO asset_clearances (asset_id, intended_use, status, reference, decided_by)
+               VALUES (%s, 'production', 'cleared', %s, %s)""", (asset_id, reference, ctx.worker_id))
+
+
+class _RenderStage:
+    kind = "animatic"
+    next_stage = "editorial_animatic"
+
+    def produce(self, ctx):
+        from app.config import Providers, REPO_ROOT
+        from app.workers.base import Blocked
+
+        status = ctx.conn.execute("SELECT handoff_status FROM document_revisions WHERE id = %s",
+                                  (ctx.claim.input_revision_id,)).fetchone()[0]
+        if status != "ready_for_production":
+            raise Blocked("script", f"storyboard revision {ctx.claim.input_revision_id} is {status}")
+        if ctx.settings.providers is not Providers.fixture:
+            raise Blocked("operator", "live illustration and narration are not wired yet (Milestone 3)")
+        media, captions, checks = render_fixture_preview(
+            ctx.settings, REPO_ROOT / "tests" / "fixtures" / "kristen", ctx.workdir, name=self.kind)
+        ctx.log("rendered", kind=self.kind, seconds=checks.duration_seconds, checks_passed=checks.passed,
+                errors=checks.errors)
+        if not checks.passed:
+            raise Blocked("production", f"{self.kind} failed technical checks: {checks.errors}")
+        return media, captions, checks
+
+    def register(self, ctx, produced):
+        from app.workers.base import Done, register_asset, register_revision, upload
+        from app.workers.fixtures import FIXTURE_CLEARANCE
+
+        media, captions, checks = produced
+        sb_rev = ctx.conn.execute("SELECT revision FROM document_revisions WHERE id = %s",
+                                  (ctx.claim.input_revision_id,)).fetchone()[0]
+        kristen = _kristen_assets(ctx)
+        for _, asset_id, _, _ in kristen:
+            _ensure_cleared(ctx, asset_id, "content-guide:approved-kristen-reference")
+
+        key, sha, size = upload(ctx, media, sb_rev, "video/mp4")
+        prefix = f"{ctx.claim.episode_code}-{self.kind.upper()}-R{sb_rev}-A{ctx.claim.attempt_no}"
+        media_id = register_asset(ctx, f"{prefix}-MP4", key, sha, size, "render" if self.kind == "final" else "preview",
+                                  "video/mp4", {"origin": "render", "created_by": ctx.worker_id,
+                                                "tool": ffmpeg_build(ctx.settings)})
+        captions_id = manifest_id = None
+        if self.kind == "final":
+            ckey, csha, csize = upload(ctx, captions, sb_rev, "text/vtt")
+            captions_id = register_asset(ctx, f"{prefix}-VTT", ckey, csha, csize, "captions", "text/vtt",
+                                         {"origin": "render", "created_by": ctx.worker_id})
+            manifest = {
+                "schema_version": "asset_manifest/1", "episode_code": ctx.claim.episode_code,
+                "storyboard_revision_id": ctx.claim.input_revision_id,
+                "entries": [{"asset_key": k, "sha256": s, "kind": "kristen_reference",
+                             "clearance_ref": "content-guide:approved-kristen-reference", "beats": []}
+                            for k, _, s, _ in kristen],
+                # The fixture's temporary narration is a generated test tone mixed by FFmpeg, not a stored asset.
+                "fixture_note": f"FIXTURE render; temp narration is a synthetic tone ({FIXTURE_CLEARANCE})",
+            }
+            manifest_id, _ = register_revision(ctx, "asset_manifest", "asset_manifest/1", manifest, "approved",
+                                               input_revision_id=ctx.claim.input_revision_id)
+
+        render_id = ctx.conn.execute(
+            """INSERT INTO renders (episode_id, kind, storyboard_revision_id, manifest_revision_id, renderer_image,
+                                    ffmpeg_build, settings, media_asset_id, captions_asset_id, sha256, checks,
+                                    job_attempt_id)
+               VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s::jsonb, %s) RETURNING id""",
+            (ctx.claim.episode_id, self.kind, ctx.claim.input_revision_id, manifest_id,
+             f"local:{ctx.settings.worker_version}", ffmpeg_build(ctx.settings), json.dumps(PRESET),
+             media_id, captions_id, sha, checks.model_dump_json(), ctx.attempt_id)).fetchone()[0]
+        ctx.conn.execute("UPDATE episodes SET current_render_id = %s WHERE id = %s", (render_id, ctx.claim.episode_id))
+        ctx.log("registered render", render_id=render_id, kind=self.kind, sha256=sha[:12])
+        return Done(render_id=render_id, next_stages=(self.next_stage,), output_keys=(key,))
+
+
+class AnimaticHandler(_RenderStage):
+    kind = "animatic"
+    next_stage = "editorial_animatic"
+
+
+class FinalRenderHandler(_RenderStage):
+    kind = "final"
+    next_stage = "editorial_final"

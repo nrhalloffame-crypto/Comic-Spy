@@ -28,6 +28,26 @@ def next_topics(conn, limit: int = 5) -> list[EligibleTopic]:
     return [EligibleTopic(*row) for row in rows]
 
 
+def tick(conn, max_in_progress: int = 3) -> list[str]:
+    """Queue research for the next eligible topics, keeping at most `max_in_progress` episodes active."""
+    paused = conn.execute("SELECT paused FROM scheduler_state").fetchone()[0]
+    heartbeat(conn)
+    if paused:
+        return []
+    active = conn.execute(
+        """SELECT count(DISTINCT episode_id) FROM jobs
+           WHERE status IN ('queued', 'claimed', 'retry_wait')""").fetchone()[0]
+    room = max(0, max_in_progress - active)
+    queued = []
+    for code, episode_id in conn.execute(
+            """SELECT e.episode_code, e.id FROM eligible_episodes e
+               WHERE NOT EXISTS (SELECT 1 FROM jobs j WHERE j.episode_id = e.id)
+               ORDER BY e.queue_position LIMIT %s""", (room,)).fetchall():
+        conn.execute("SELECT enqueue_job('research', %s)", (episode_id,))
+        queued.append(code)
+    return queued
+
+
 def heartbeat(conn) -> None:
     conn.execute("UPDATE scheduler_state SET heartbeat_at = now() WHERE id = 1")
 

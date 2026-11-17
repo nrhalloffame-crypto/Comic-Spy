@@ -6,13 +6,7 @@ The plan documents are in [`docs/plan/`](docs/plan/), and agents read [`FORMAT_P
 
 ## Status
 
-| Milestone (Implementation Guide §7) | State |
-| --- | --- |
-| 1 · Foundation: local stack, migrations, slate import, private storage, CI | **Built** (staging waits on the hosting decision) |
-| 2 · Queue and contracts: leases, retries, blockers | Contracts and schema in place; claim/lease logic next |
-| 3 · Real media pipeline: Short 001 research → storyboard → animatic → final → approval | Not started |
-| 4 · Release and memory: private upload, scheduling pause, reporting, GBrain | Not started |
-| 5 · Production readiness: alerts, restore, rollback, second episode | Not started |
+Progress is tracked step by step against the Implementation Guide in [`docs/progress.md`](docs/progress.md). **Section 1 (Pilot architecture) is complete:** see [decision 0001](docs/decisions/0001-pilot-dependencies.md) for the pilot dependencies (local hosting on a Mac, Claude + Firecrawl, an illustration bake-off, Qwen3-TTS through Voice Studio).
 
 ## Quick start (local)
 
@@ -31,7 +25,24 @@ comic-spy storage seed-references                   # Kristen's approved poses -
 comic-spy render fixture                            # five-panel fixture preview + ffprobe checks
 comic-spy slate next --limit 10
 comic-spy health
+
+scripts/trace_fixture.sh                            # Section 1.3: trace the synthetic CS-001 end to end
 ```
+
+### Running the pipeline
+
+```bash
+comic-spy schedule                      # queue research for the next eligible topics
+comic-spy worker run                    # production stages (research ... final review)
+comic-spy worker run --publisher        # isolated publisher; the only process with YouTube credentials
+comic-spy jobs list                     # status, attempts, blockers and their owners
+comic-spy jobs retry <job-id>           # re-queue a blocked or exhausted job
+comic-spy pending                       # final cuts waiting for the editor, with preview links
+comic-spy approve CS-001 --render <id> --sha256 <checksum>
+comic-spy trace show CS-001             # verify DB records, worker logs, stored media and the vault note
+```
+
+With `PROVIDERS=fixture` (the default in local/test), every stage produces synthetic outputs labeled FIXTURE. Live providers arrive in Milestone 3.
 
 Tests: `pytest` runs the contract, config, storage and render tests. Set `TEST_DATABASE_URL` to a disposable database whose name contains `test` to also run the migration, import and SQL contract suite (`tests/sql/test_schema.sql`).
 
