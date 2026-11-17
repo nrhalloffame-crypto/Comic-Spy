@@ -8,7 +8,7 @@ psycopg = pytest.importorskip("psycopg")
 
 
 @pytest.fixture
-def env(migrated, first_import, tmp_path):
+def env(migrated, first_import, logins, tmp_path):
     if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
         pytest.skip("ffmpeg/ffprobe not installed")
     from app.adapters.storage import LocalStore
@@ -20,11 +20,15 @@ def env(migrated, first_import, tmp_path):
         "RENDER_TMP_DIR": str(tmp_path / "render"), "LEASE_SECONDS": "60",
     })
     store = LocalStore(settings.local_storage_root, settings.max_upload_bytes)
-    return settings, store, (lambda: psycopg.connect(migrated, autocommit=True))
+
+    def as_login(login):
+        return lambda: psycopg.connect(logins[login], autocommit=True)
+
+    return settings, store, as_login
 
 
 def _job_report(connect) -> str:
-    with connect() as conn:
+    with connect() as conn:  # any login can read the control plane
         rows = conn.execute("""SELECT j.id, j.stage, j.status, j.failure_reason, j.blocked_detail,
                                       (SELECT a.log FROM job_attempts a WHERE a.job_id = j.id
                                        ORDER BY a.attempt_no DESC LIMIT 1)
@@ -36,42 +40,84 @@ def test_fixture_episode_traces_end_to_end(env):
     from app.control.approvals import ApprovalError, approve, awaiting_approval
     from app.control.trace import render_text, start, trace_report
     from app.workers.base import run_until_idle
-    from app.workers.registry import PRODUCTION_HANDLERS, PUBLISHER_HANDLERS
+    from app.workers.registry import PRODUCTION_HANDLERS, PUBLISHER_HANDLERS, RENDER_HANDLERS
 
-    settings, store, connect = env
-    with connect() as conn:
+    settings, store, as_login = env
+    operator, worker, render = as_login("operator_t"), as_login("worker_t"), as_login("render_t")
+    editor, publisher = as_login("editor_t"), as_login("publisher_t")
+
+    with operator() as conn:
         start(conn, "CS-001")
 
-    # Production stages run up to the human approval gate.
-    ran = run_until_idle(connect, settings, store, PRODUCTION_HANDLERS)
-    assert [c.stage for c in ran] == ["research", "script", "merchandising", "animatic", "editorial_animatic",
-                                      "render", "editorial_final"], _job_report(connect)
-    # The production worker never runs the publisher, and nothing is published without approval.
-    assert run_until_idle(connect, settings, store, PUBLISHER_HANDLERS) == []
+    # Production and render processes alternate until the human approval gate.
+    ran = []
+    while True:
+        step = (run_until_idle(worker, settings, store, PRODUCTION_HANDLERS)
+                + run_until_idle(render, settings, store, RENDER_HANDLERS))
+        if not step:
+            break
+        ran += [c.stage for c in step]
+    assert ran == ["research", "script", "merchandising", "animatic", "editorial_animatic", "render",
+                   "editorial_final"], _job_report(worker)
+    # Nothing is published without approval.
+    assert run_until_idle(publisher, settings, store, PUBLISHER_HANDLERS) == []
 
-    with connect() as conn:
+    with worker() as conn:
         (code, render_id, sha, _key), = awaiting_approval(conn)
-        assert code == "CS-001"
+    assert code == "CS-001"
+    with worker() as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        approve(conn, "CS-001", render_id, sha, "FIXTURE-CHANNEL")
+    with editor() as conn:
         with pytest.raises(ApprovalError, match="checksum mismatch"):
-            approve(conn, "CS-001", render_id, "0" * 64, "editor@test", "FIXTURE-CHANNEL")
-        approve(conn, "CS-001", render_id, sha, "editor@test", "FIXTURE-CHANNEL")
+            approve(conn, "CS-001", render_id, "0" * 64, "FIXTURE-CHANNEL")
+        result = approve(conn, "CS-001", render_id, sha, "FIXTURE-CHANNEL")
+    assert result["approved_by"] == "editor_t"
 
-    assert [c.stage for c in run_until_idle(connect, settings, store, PUBLISHER_HANDLERS)] == ["publish"], _job_report(connect)
-    assert [c.stage for c in run_until_idle(connect, settings, store, PRODUCTION_HANDLERS)] == ["reporting", "memory"], _job_report(connect)
+    assert [c.stage for c in run_until_idle(publisher, settings, store, PUBLISHER_HANDLERS)] == ["publish"], \
+        _job_report(worker)
+    assert [c.stage for c in run_until_idle(worker, settings, store, PRODUCTION_HANDLERS)] == ["reporting", "memory"], \
+        _job_report(worker)
 
-    with connect() as conn:
+    with operator() as conn:
         rep = trace_report(conn, store, settings.vault_path, "CS-001")
     print(render_text(rep))
     assert rep.ok, rep.problems
     assert rep.release["video_id"].startswith("FIXTURE-") and rep.release["status"] == "uploaded_private"
-    assert rep.approval["editor"] == "editor@test"
+    assert rep.approval["editor"] == "editor_t"
     assert rep.vault_note["verified"] and rep.vault_note["path"] == "episodes/_fixtures/CS-001.md"
     assert all(o["verified"] for o in rep.objects) and len(rep.objects) >= 8
+    with operator() as conn:
+        actors = dict(conn.execute("""SELECT action, db_user FROM audit_log
+                                      WHERE action IN ('approval.final_release', 'release.upload_private')""").fetchall())
+    assert actors == {"approval.final_release": "editor_t", "release.upload_private": "publisher_t"}
 
     # Tampering with a stored file is caught by the trace.
     final_key = next(o["object_key"] for o in rep.objects if o["kind"] == "render")
     (settings.local_storage_root / final_key).write_bytes(b"tampered")
-    with connect() as conn:
+    with operator() as conn:
         tampered = trace_report(conn, store, settings.vault_path, "CS-001")
     assert any("missing or altered" in p for p in tampered.problems)
 
+
+def test_scheduler_process(env):
+    """Runs after the trace: the scheduler heartbeats, and only queues topics when auto-assign is on."""
+    from app.control.scheduler import readiness, run_loop, set_auto_assign
+
+    _settings, _store, as_login = env
+    scheduler, operator = as_login("scheduler_t"), as_login("operator_t")
+
+    with operator() as conn:
+        before = conn.execute("SELECT count(*) FROM jobs").fetchone()[0]
+    run_loop(scheduler, once=True)
+    with operator() as conn:
+        report = readiness(conn)
+        assert report["scheduler_alive"] and not report["auto_assign_enabled"]
+        assert conn.execute("SELECT count(*) FROM jobs").fetchone()[0] == before  # nothing queued
+        set_auto_assign(conn, True, 2, "operator_t")
+    run_loop(scheduler, once=True)
+    with operator() as conn:
+        queued = [r[0] for r in conn.execute(
+            """SELECT e.episode_code FROM jobs j JOIN episodes e ON e.id = j.episode_id
+               WHERE j.stage = 'research' AND j.status = 'queued' ORDER BY e.slate_number""").fetchall()]
+        db_user = conn.execute("SELECT db_user FROM audit_log WHERE action = 'schedule.assign'").fetchone()[0]
+    assert queued == ["CS-002", "CS-003"] and db_user == "scheduler_t"

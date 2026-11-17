@@ -8,43 +8,49 @@ The plan documents are in [`docs/plan/`](docs/plan/), and agents read [`FORMAT_P
 
 Progress is tracked step by step against the Implementation Guide in [`docs/progress.md`](docs/progress.md). **Section 1 (Pilot architecture) is complete:** see [decision 0001](docs/decisions/0001-pilot-dependencies.md) for the pilot dependencies (local hosting on a Mac, Claude + Firecrawl, an illustration bake-off, Qwen3-TTS through Voice Studio).
 
-## Quick start (local)
+## Quick start (local, on your Mac)
 
-Requirements: Python 3.12+, Docker, FFmpeg/ffprobe, `psql`.
-
-```bash
-cp .env.example .env && set -a && . ./.env && set +a
-docker compose -f infra/compose.yaml up -d         # PostgreSQL 16 + MinIO with a private bucket
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-
-comic-spy db migrate                                # apply db/migrations
-comic-spy slate import                              # Shorts 001-125, idempotent
-comic-spy storage check                             # private bucket reachable and writable
-comic-spy storage seed-references                   # Kristen's approved poses -> shared assets
-comic-spy render fixture                            # five-panel fixture preview + ffprobe checks
-comic-spy slate next --limit 10
-comic-spy health
-
-scripts/trace_fixture.sh                            # Section 1.3: trace the synthetic CS-001 end to end
-```
-
-### Running the pipeline
+Requirements: Docker Desktop. For running the CLI natively instead of in containers: Python 3.12+ and FFmpeg.
 
 ```bash
-comic-spy schedule                      # queue research for the next eligible topics
-comic-spy worker run                    # production stages (research ... final review)
-comic-spy worker run --publisher        # isolated publisher; the only process with YouTube credentials
-comic-spy jobs list                     # status, attempts, blockers and their owners
-comic-spy jobs retry <job-id>           # re-queue a blocked or exhausted job
-comic-spy pending                       # final cuts waiting for the editor, with preview links
-comic-spy approve CS-001 --render <id> --sha256 <checksum>
-comic-spy trace show CS-001             # verify DB records, worker logs, stored media and the vault note
+cp .env.example .env             # set OPERATOR_LOGIN / OPERATOR_PASSWORD (you are operator and editor)
+set -a && . ./.env && set +a
+
+scripts/trace_fixture.sh --fresh # Section 1.3: build, migrate, start every service, trace CS-001 end to end
 ```
 
-With `PROVIDERS=fixture` (the default in local/test), every stage produces synthetic outputs labeled FIXTURE. Live providers arrive in Milestone 3.
+That script brings up the whole pilot stack (`infra/compose.yaml`):
 
-Tests: `pytest` runs the contract, config, storage and render tests. Set `TEST_DATABASE_URL` to a disposable database whose name contains `test` to also run the migration, import and SQL contract suite (`tests/sql/test_schema.sql`).
+| Service | Login | What it does |
+| --- | --- | --- |
+| `db`, `storage` | — | PostgreSQL 16 and MinIO (private, versioned bucket), bound to localhost |
+| `migrate` | owner | Migrations, then creates the service logins |
+| `scheduler` | `svc_scheduler` | Heartbeat. Queues eligible topics only when auto-assign is on (off by default). |
+| `worker` | `svc_worker` | Research, script, merchandising, Editorial, reporting, memory |
+| `render` | `svc_render` | FFmpeg in its own container: `RENDER_CPUS`, `RENDER_MEMORY`, 4 GB `/scratch` tmpfs |
+| `publisher` | `svc_publisher` | The only container given YouTube credentials |
+| `cli` (tools) | **your login** | Operator and editor commands. The database records your login on approvals and audit entries. |
+
+Day to day:
+
+```bash
+alias cs='docker compose -f infra/compose.yaml --profile pipeline --profile tools run --rm -e DATABASE_URL=postgresql://$OPERATOR_LOGIN:$OPERATOR_PASSWORD@db:5432/comicspy cli'
+docker compose -f infra/compose.yaml --profile pipeline up -d    # start or keep the services running
+cs access whoami
+cs slate next --limit 10
+cs schedule                              # queue the next eligible topics now
+cs scheduling auto-assign on --max-in-progress 3   # or let the scheduler do it
+cs jobs list                             # status, attempts, blockers and their owners
+cs jobs retry <job-id>
+cs pending                               # final cuts waiting for you, with preview links
+cs approve CS-001 --render <id> --sha256 <checksum>
+cs trace show CS-001
+cs health                                # database, scheduler heartbeat, queue, storage
+```
+
+With `PROVIDERS=fixture` (the local default), every stage produces synthetic outputs labeled FIXTURE. Live providers arrive in Milestone 3.
+
+Tests: `pytest` runs the contract, config, storage and render tests. With `TEST_DATABASE_URL` set to a disposable database whose name contains `test`, it also runs the migrations, the SQL suites (`tests/sql/`), and the full trace under separate logins. CI also runs `scripts/trace_fixture.sh` against the Compose stack.
 
 ## How it fits together
 

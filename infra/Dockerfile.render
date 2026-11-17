@@ -18,5 +18,5 @@ COPY assets ./assets
 COPY FORMAT_PLAYBOOK.md ./
 COPY tests/fixtures/kristen ./tests/fixtures/kristen
 USER render
-ENTRYPOINT ["comic-spy", "render"]
-CMD ["fixture", "--out", "/scratch/fixture"]
+ENTRYPOINT ["comic-spy"]
+CMD ["worker", "run", "--role", "render"]

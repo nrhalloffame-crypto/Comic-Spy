@@ -1,4 +1,6 @@
-"""Stage name -> handler. The publisher is listed separately so it can run in its own process."""
+"""Stage name -> handler, grouped by the process that runs them (Implementation Guide §1):
+production workers, a separate render process (FFmpeg, its own CPU/disk limits) and the
+isolated publisher (the only holder of YouTube credentials)."""
 from __future__ import annotations
 
 from app.workers.editorial import EditorialHandler
@@ -14,14 +16,18 @@ PRODUCTION_HANDLERS = {
     "research": ResearchHandler(),
     "script": ScriptHandler(),
     "merchandising": MerchandisingHandler(),
-    "animatic": AnimaticHandler(),
     "editorial_animatic": EditorialHandler("animatic"),
-    "render": FinalRenderHandler(),
     "editorial_final": EditorialHandler("final"),
     "reporting": ReportingHandler(),
     "memory": MemoryHandler(),
 }
 
+RENDER_HANDLERS = {
+    "animatic": AnimaticHandler(),
+    "render": FinalRenderHandler(),
+}
+
 PUBLISHER_HANDLERS = {"publish": PublishHandler()}
 
-ALL_HANDLERS = {**PRODUCTION_HANDLERS, **PUBLISHER_HANDLERS}
+ROLES = {"production": PRODUCTION_HANDLERS, "render": RENDER_HANDLERS, "publisher": PUBLISHER_HANDLERS}
+ALL_HANDLERS = {**PRODUCTION_HANDLERS, **RENDER_HANDLERS, **PUBLISHER_HANDLERS}
