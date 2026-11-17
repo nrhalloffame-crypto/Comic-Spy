@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Mapping
 
-from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator, model_validator
 
 # Where db/, data/, FORMAT_PLAYBOOK.md and fixtures live. Images set COMIC_SPY_HOME=/app.
 REPO_ROOT = Path(os.environ.get("COMIC_SPY_HOME") or Path(__file__).resolve().parent.parent)
@@ -28,6 +28,11 @@ class AppEnv(str, Enum):
 class StorageBackend(str, Enum):
     s3 = "s3"
     local = "local"
+
+
+class Providers(str, Enum):
+    fixture = "fixture"   # synthetic, clearly labeled outputs for tests and traces (local/test only)
+    live = "live"         # real research, illustration and voice providers
 
 
 class Settings(BaseModel, frozen=True):
@@ -49,9 +54,16 @@ class Settings(BaseModel, frozen=True):
 
     ffmpeg_bin: str = "ffmpeg"
     ffprobe_bin: str = "ffprobe"
-    render_font_file: Path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+    render_font_file: Path = REPO_ROOT / "assets" / "fonts" / "DejaVuSans-Bold.ttf"  # pinned, bundled
     render_tmp_dir: Path = Path("/tmp/comic-spy-render")
     render_tmp_max_mb: int = Field(default=4096, gt=0)
+
+    providers: Providers | None = None   # default: fixture in local/test, live elsewhere
+    anthropic_api_key: SecretStr | None = None
+    firecrawl_api_key: SecretStr | None = None
+    voicestudio_url: str = "http://127.0.0.1:3900"
+    voicestudio_api_key: SecretStr | None = None
+    youtube_channel_id: str | None = None  # channel only; OAuth lives with the publisher
 
     worker_version: str = "dev"
     lease_seconds: int = Field(default=300, ge=30)
@@ -66,6 +78,11 @@ class Settings(BaseModel, frozen=True):
 
     @model_validator(mode="after")
     def _environment_rules(self) -> "Settings":
+        if self.providers is None:
+            fixture_ok = self.app_env in (AppEnv.local, AppEnv.test)
+            object.__setattr__(self, "providers", Providers.fixture if fixture_ok else Providers.live)
+        if self.providers is Providers.fixture and self.app_env not in (AppEnv.local, AppEnv.test):
+            raise ValueError("fixture providers are only allowed in local and test environments")
         if self.storage_backend is StorageBackend.s3 and not self.s3_bucket:
             raise ValueError("S3_BUCKET is required when STORAGE_BACKEND=s3")
         if self.app_env in (AppEnv.staging, AppEnv.production):

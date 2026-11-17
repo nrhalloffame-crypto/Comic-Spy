@@ -1,59 +1,39 @@
-"""Runs against a real PostgreSQL (TEST_DATABASE_URL). CI provides one; locally use `make test-db`."""
-import os
+"""Migrations, slate import, queue order and the SQL contract suites against real PostgreSQL."""
+import json
 import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 psycopg = pytest.importorskip("psycopg")
-URL = os.environ.get("TEST_DATABASE_URL")
-pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
-
 ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.fixture(scope="module")
-def migrated():
-    from app.db import migrate
-
-    assert "test" in URL.rsplit("/", 1)[-1], "TEST_DATABASE_URL must name a disposable *test* database"
-    with psycopg.connect(URL, autocommit=True) as conn:
-        conn.execute("DROP SCHEMA public CASCADE")
-        conn.execute("CREATE SCHEMA public")
-    applied = migrate(URL, "ci")
-    assert applied == ["0001_core.sql", "0002_slate_import.sql"]
-    assert migrate(URL, "ci") == []  # second run is a no-op
-    return URL
-
-
-def test_slate_import_is_idempotent(migrated):
+def test_slate_import_is_idempotent(migrated, first_import):
     from app.control.slate_import import import_slate
 
+    assert (first_import["episodes_inserted"], first_import["holds_created"]) == (125, 25)
     with psycopg.connect(migrated) as conn:
-        first = import_slate(conn, ROOT / "data" / "slate" / "round1.yaml", "ci")
         second = import_slate(conn, ROOT / "data" / "slate" / "round1.yaml", "ci")
-    assert (first["episodes_inserted"], first["holds_created"]) == (125, 25)
     assert (second["episodes_unchanged"], second["holds_created"], second["conflicts"]) == (125, 0, [])
 
 
-def test_queue_skips_held_playlist(migrated):
+def test_queue_skips_held_playlist(migrated, first_import):
     from app.control.scheduler import next_topics, readiness
 
     with psycopg.connect(migrated) as conn:
-        codes = [t.episode_code for t in next_topics(conn, 100)]
+        codes = [t.episode_code for t in next_topics(conn, 125)]
         report = readiness(conn)
-    assert codes[49:51] == ["CS-050", "CS-076"]
+    assert not any(f"CS-{n:03d}" in codes for n in range(51, 76))
+    assert codes[codes.index("CS-050") + 1] == "CS-076"
     assert report["held_episodes"] == 25 and report["scheduling_enabled"] is False
 
 
-def test_sql_contract_suite(migrated):
-    import json
-
-    import yaml
-
+@pytest.mark.parametrize("suite", ["test_schema.sql", "test_queue.sql"])
+def test_sql_suites(migrated, first_import, suite):
     doc = json.dumps(yaml.safe_load((ROOT / "data" / "slate" / "round1.yaml").read_text()))
     result = subprocess.run(["psql", migrated, "-v", "ON_ERROR_STOP=1", "-v", f"doc={doc}",
-                             "-f", str(ROOT / "tests" / "sql" / "test_schema.sql")],
-                            capture_output=True, text=True)
+                             "-f", str(ROOT / "tests" / "sql" / suite)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
-    assert "schema tests passed" in result.stdout
+    assert "tests passed" in result.stdout
