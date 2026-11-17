@@ -29,7 +29,7 @@ mkdir -p vault/episodes vault/lessons && chmod -R a+rwX vault 2>/dev/null || tru
 echo "== build images and start database + storage"
 "${C[@]}" build
 "${C[@]}" up -d --wait db storage
-"${C[@]}" up storage-init
+"${C[@]}" run --rm storage-init
 
 echo "== migrate and create service logins"
 "${C[@]}" run --rm migrate

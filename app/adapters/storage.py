@@ -61,6 +61,7 @@ def sha256_file(path: Path) -> str:
 
 
 class ObjectStore(Protocol):
+    def ensure_bucket(self, wait_seconds: int = 60) -> str: ...
     def put_immutable(self, key: str, path: Path, content_type: str) -> StoredObject: ...
     def fetch(self, key: str, dest: Path) -> Path: ...
     def exists(self, key: str) -> bool: ...
@@ -90,6 +91,10 @@ class LocalStore:
         if self.root.resolve() not in p.parents:
             raise StorageError("key escapes the storage root")
         return p
+
+    def ensure_bucket(self, wait_seconds: int = 60) -> str:
+        self.root.mkdir(parents=True, exist_ok=True)
+        return f"local store ready at {self.root}"
 
     def put_immutable(self, key: str, path: Path, content_type: str) -> StoredObject:
         size = _validate(path, content_type, self.max_bytes)
@@ -131,6 +136,35 @@ class S3Store:
         self.bucket = bucket
         self.max_bytes = max_bytes
         self.client = boto3.client("s3", endpoint_url=endpoint_url, region_name=region)
+
+    def ensure_bucket(self, wait_seconds: int = 60) -> str:
+        """Create the private bucket with versioning on (idempotent). Waits for the server to come up."""
+        import time
+
+        from botocore.exceptions import ClientError, EndpointConnectionError
+
+        deadline = time.monotonic() + wait_seconds
+        while True:
+            try:
+                self.client.head_bucket(Bucket=self.bucket)
+                created = False
+                break
+            except EndpointConnectionError:
+                if time.monotonic() > deadline:
+                    raise StorageError("storage server did not become reachable") from None
+                time.sleep(2)
+            except ClientError as exc:
+                if exc.response.get("Error", {}).get("Code") not in ("404", "NoSuchBucket", "NotFound"):
+                    raise
+                self.client.create_bucket(Bucket=self.bucket)
+                created = True
+                break
+        self.client.put_bucket_versioning(Bucket=self.bucket, VersioningConfiguration={"Status": "Enabled"})
+        try:  # no bucket policy means private: no anonymous access
+            self.client.delete_bucket_policy(Bucket=self.bucket)
+        except ClientError:
+            pass
+        return f"bucket {self.bucket} {'created' if created else 'exists'}; versioning enabled; no public policy"
 
     def put_immutable(self, key: str, path: Path, content_type: str) -> StoredObject:
         from botocore.exceptions import ClientError

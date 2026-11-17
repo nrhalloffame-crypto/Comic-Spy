@@ -131,6 +131,15 @@ def storage() -> None:
     """Private media storage."""
 
 
+@storage.command("init")
+@click.option("--wait", default=60, show_default=True, help="Seconds to wait for the storage server.")
+def storage_init(wait: int) -> None:
+    """Create the private, versioned bucket if needed (idempotent)."""
+    from app.adapters.storage import store_from_settings
+
+    click.echo(store_from_settings(get_settings()).ensure_bucket(wait))
+
+
 @storage.command("check")
 def storage_check() -> None:
     """Verify private storage is reachable and writable."""
