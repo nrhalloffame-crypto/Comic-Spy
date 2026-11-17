@@ -11,6 +11,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -31,8 +32,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install FFmpeg, fonts and psql
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg postgresql-client
+      - name: Install FFmpeg and psql
+        timeout-minutes: 8
+        run: |
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends ffmpeg postgresql-client
       - name: Install package
         run: pip install -e ".[dev]"
       - name: Validate slate and contracts
@@ -68,6 +72,7 @@ jobs:
     # each service on its own database login.
     needs: test
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - name: Trace CS-001 through the Compose services
