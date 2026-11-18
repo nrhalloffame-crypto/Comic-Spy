@@ -1,0 +1,42 @@
+{
+  "_fixture": "FIXTURE mock response. Shape approximates the provider API for offline tests; verify against the provider's current docs when the live adapter is built (Milestone 3). Not research.",
+  "provider": "anthropic",
+  "endpoint": "POST /v1/messages",
+  "response": {
+    "id": "msg_FIXTURE",
+    "type": "message",
+    "role": "assistant",
+    "model": "FIXTURE-MODEL",
+    "stop_reason": "tool_use",
+    "content": [
+      {
+        "type": "tool_use",
+        "id": "toolu_FIXTURE",
+        "name": "submit_research_brief",
+        "input": {
+          "schema_version": "research_brief/1",
+          "episode_code": "CS-001",
+          "slate_number": 1,
+          "character": "Peter Parker",
+          "status": "needs_research",
+          "claims": [
+            {
+              "claim_id": "CS-001-C01",
+              "statement": "FIXTURE claim awaiting verification.",
+              "kind": "observation",
+              "status": "needs_research",
+              "gap": "FIXTURE: screen timestamp and Amazing Fantasy #15 page not yet verified."
+            }
+          ],
+          "failed_searches": [
+            "FIXTURE search with no usable result"
+          ]
+        }
+      }
+    ],
+    "usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  }
+}

@@ -124,6 +124,27 @@ def slate_resolve_hold(episode_code: str, reason: str, actor: str | None) -> Non
     click.echo(f"hold released for {episode_code}")
 
 
+@main.command("seed")
+@click.option("--slate", "slate_path", type=click.Path(exists=True, path_type=Path))
+@click.option("--as", "actor")
+def seed_cmd(slate_path: Path | None, actor: str | None) -> None:
+    """Initialize pilot data: slate, Kristen references and rights records, test narration, provider mocks."""
+    from app.adapters.storage import store_from_settings
+    from app.control.seed import seed
+    from app.db import connect
+
+    settings = get_settings()
+    with connect(settings.database_url, autocommit=True) as conn:
+        report = seed(conn, store_from_settings(settings), settings, _identity(actor), slate_path)
+    s = report.slate
+    click.echo(f"slate: {s['episodes_inserted']} inserted, {s['episodes_unchanged']} unchanged, "
+               f"{s['holds_created']} holds created, {len(s['conflicts'])} conflicts")
+    for a in report.assets:
+        state = "new" if a["registered"] else "exists"
+        click.echo(f"  {state:<6} {a['asset_key']:<44} sha {a['sha256']}"
+                   + (f"  cleared: {a['clearance']}" if a["clearance"] else ""))
+
+
 # --- storage -----------------------------------------------------------------
 
 @main.group()

@@ -46,7 +46,13 @@ def test_fixture_episode_traces_end_to_end(env):
     operator, worker, render = as_login("operator_t"), as_login("worker_t"), as_login("render_t")
     editor, publisher = as_login("editor_t"), as_login("publisher_t")
 
+    from app.control.seed import seed
+
     with operator() as conn:
+        report = seed(conn, store, settings, "operator_t")
+        assert report.slate["conflicts"] == [] and len(report.assets) == 8 + 1 + 5
+        again = seed(conn, store, settings, "operator_t")  # idempotent
+        assert not any(a["registered"] or a["uploaded"] for a in again.assets)
         start(conn, "CS-001")
 
     # Production and render processes alternate until the human approval gate.
@@ -85,7 +91,8 @@ def test_fixture_episode_traces_end_to_end(env):
     assert rep.release["video_id"].startswith("FIXTURE-") and rep.release["status"] == "uploaded_private"
     assert rep.approval["editor"] == "editor_t"
     assert rep.vault_note["verified"] and rep.vault_note["path"] == "episodes/_fixtures/CS-001.md"
-    assert all(o["verified"] for o in rep.objects) and len(rep.objects) >= 8
+    assert all(o["verified"] for o in rep.objects) and len(rep.objects) >= 9
+    assert any(o["asset_key"] == "FIXTURE-TEST-NARRATION" for o in rep.objects)
     with operator() as conn:
         actors = dict(conn.execute("""SELECT action, db_user FROM audit_log
                                       WHERE action IN ('approval.final_release', 'release.upload_private')""").fetchall())

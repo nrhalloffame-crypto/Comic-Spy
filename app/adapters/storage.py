@@ -130,12 +130,18 @@ class LocalStore:
 class S3Store:
     """Private S3-compatible bucket (AWS S3, MinIO, R2...)."""
 
-    def __init__(self, bucket: str, endpoint_url: str | None, region: str, max_bytes: int):
+    def __init__(self, bucket: str, endpoint_url: str | None, region: str, max_bytes: int,
+                 public_endpoint_url: str | None = None):
         import boto3  # lazy: only needed when S3 is configured
+        from botocore.config import Config
 
         self.bucket = bucket
         self.max_bytes = max_bytes
-        self.client = boto3.client("s3", endpoint_url=endpoint_url, region_name=region)
+        path_style = Config(s3={"addressing_style": "path"})
+        self.client = boto3.client("s3", endpoint_url=endpoint_url, region_name=region, config=path_style)
+        # Preview links are signed for an endpoint the person's browser can reach (e.g. localhost).
+        self.presigner = (boto3.client("s3", endpoint_url=public_endpoint_url, region_name=region, config=path_style)
+                          if public_endpoint_url else self.client)
 
     def ensure_bucket(self, wait_seconds: int = 60) -> str:
         """Create the private bucket with versioning on (idempotent). Waits for the server to come up."""
@@ -199,7 +205,7 @@ class S3Store:
             return False
 
     def preview_url(self, key: str, ttl_seconds: int) -> str:
-        return self.client.generate_presigned_url(
+        return self.presigner.generate_presigned_url(
             "get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=ttl_seconds
         )
 
@@ -229,4 +235,5 @@ def _is_aws(client) -> bool:
 def store_from_settings(settings: Settings) -> ObjectStore:
     if settings.storage_backend is StorageBackend.local:
         return LocalStore(settings.local_storage_root, settings.max_upload_bytes)
-    return S3Store(settings.s3_bucket, settings.s3_endpoint_url, settings.s3_region, settings.max_upload_bytes)
+    return S3Store(settings.s3_bucket, settings.s3_endpoint_url, settings.s3_region, settings.max_upload_bytes,
+                   settings.s3_public_endpoint_url)

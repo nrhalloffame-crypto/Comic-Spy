@@ -18,7 +18,7 @@ done
 : "${OPERATOR_PASSWORD:?set OPERATOR_PASSWORD}"
 TIMEOUT=${TRACE_TIMEOUT:-300}
 
-C=(docker compose -f infra/compose.yaml --profile pipeline --profile tools)
+C=(docker compose -f infra/compose.yaml --profile publish --profile tools)
 ME="postgresql://${OPERATOR_LOGIN}:${OPERATOR_PASSWORD}@db:5432/comicspy"
 cli() { "${C[@]}" run --rm -T -e DATABASE_URL="$ME" cli "$@"; }
 
@@ -37,8 +37,8 @@ echo "== migrate and create service logins"
   access add "$OPERATOR_LOGIN" --role operator --role editor --password-env OPERATOR_PASSWORD
 cli access whoami
 
-echo "== slate and fixture episode (as ${OPERATOR_LOGIN})"
-cli slate import
+echo "== seed pilot data and queue the fixture episode (as ${OPERATOR_LOGIN})"
+cli seed
 cli trace start CS-001
 
 echo "== start scheduler, workers and publisher"

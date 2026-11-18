@@ -7,22 +7,26 @@ acceptance test for the system.
 
 | **Component**      | **Pilot implementation**                                                                                                                                                                           |
 |--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Operator interface | An authenticated internal CLI for slate import, job status, retries, review and release controls. The editor opens private preview links and records decisions with their own identity.            |
+| Operator interface | A local command-line interface imports the slate, checks jobs, retries failures and records reviews. Preview output through local files or localhost.                                              |
 | Control plane      | A Python scheduler and PostgreSQL manage episode state, job leases, versions, approvals and release records.                                                                                       |
 | Execution          | Containerized Python workers run agent stages. A separate rendering process runs pinned FFmpeg and ffprobe with its own CPU and storage limits. A dedicated publisher holds YouTube authorization. |
-| Persistence        | Managed PostgreSQL for structured records and private S3-compatible object storage for media. A project Obsidian vault holds Markdown lessons, which GBrain indexes.                               |
+| Persistence        | Local PostgreSQL and a local S3-compatible storage emulator use persistent volumes. The project Obsidian vault holds Markdown lessons for GBrain indexing.                                         |
 | Integrations       | Workers call model, research, illustration and voice providers through adapters. Publishing connects to YouTube. Merchandising starts with approved Associates tools.                              |
 
 ## Implementation steps
 
-**1.1 Confirm pilot dependencies** Choose the hosting provider and
-region, managed PostgreSQL, object storage and provider accounts. Start
-with one private application host and separate render and publishing
-processes.
+**1.1 Run the pilot locally** Run Comic Spy on one development computer
+with Docker Compose. Use local PostgreSQL and a local S3-compatible
+storage emulator with persistent volumes. Start the scheduler and
+workers locally, run FFmpeg in the render worker, and operate the
+pipeline from the command line. Use local files or localhost for
+previews. Defer cloud hosting and a standalone app until after the local
+pilot.
 
-**1.2 Connect the services** Wire the operator CLI to the scheduler and
-PostgreSQL. Give workers access to approved inputs and private media
-storage. Keep YouTube authorization with the publisher.
+**1.2 Connect the local services** Wire the local CLI to the scheduler
+and PostgreSQL. Use fixture responses for the first run and add provider
+credentials only when testing an integration. Keep YouTube scheduling
+disabled and use a simulated release record for the local smoke test.
 
 **1.3 Trace an episode** Import one fixture, enqueue an eligible job,
 and follow its exact revision through artifact registration, review and
@@ -32,7 +36,7 @@ respective inputs.
 **Completion check** One fixture can be traced across the database,
 worker logs and private media artifacts.
 
-# 2. Build the repository and environments
+# 2. Build the local repository and setup
 
 ## Implementation steps
 
@@ -42,7 +46,6 @@ fixture commands in README.md.
 
 comic-spy/  
 ├── README.md, pyproject.toml, .env.example  
-├── .github/workflows/ci.yml \# tests, fixture render, image build  
 ├── app/  
 │ ├── config.py \# validated environment settings  
 │ ├── control/ \# CLI, scheduler and queue  
@@ -59,9 +62,8 @@ comic-spy/
 │ └── illustration.py, voice.py, youtube.py, gbrain.py  
 ├── db/migrations/ \# versioned PostgreSQL schema  
 ├── infra/  
-│ ├── compose.yaml \# local database and storage emulator  
-│ ├── Dockerfile, Dockerfile.render \# app and pinned FFmpeg images  
-│ └── iac/ \# staging and production resources  
+│ ├── compose.yaml \# local database, storage and workers  
+│ └── Dockerfile, Dockerfile.render \# app and pinned FFmpeg images  
 └── tests/  
 ├── fixtures/ \# synthetic slate, media and responses  
 ├── unit/, integration/  
@@ -71,28 +73,24 @@ Comma-separated names are separate files or directories. Add Python
 package markers, keep secrets in the environment, and give the
 publishing worker its own runtime credentials.
 
-**2.2 Start the local stack** Run PostgreSQL and a storage emulator in
-Docker Compose. Apply migrations and seed fixture episodes, rights
-records, test narration and mock provider responses. Render a fixture
-preview.
+**2.2 Start the local services** Start PostgreSQL and the storage
+emulator with Docker Compose and persist their data in named volumes.
+Give the operator CLI localhost access. Start the scheduler and workers
+with publishing disabled.
 
-**2.3 Provision separate environments** Use infrastructure as code for
-the host, private database access, storage, identities, secrets and
-backups. Separate staging data, media and OAuth credentials. Use cleared
-test assets and private uploads on the authorized test channel.
+**2.3 Initialize the pilot data** Apply migrations, seed fixture
+episodes and rights records, and load test narration and mock provider
+responses. Use the CLI to queue one fixture episode.
 
-**2.4 Build and deploy in CI** Validate contracts, test against
-PostgreSQL, and render and probe a fixture. Build an immutable image and
-deploy its digest to staging. Apply migrations once under a dedicated
-identity before starting workers.
+**2.4 Verify the build locally** Run contract and PostgreSQL tests.
+Render a fixture preview with FFmpeg and confirm that it opens locally.
 
-**2.5 Record the deployment** Verify database, storage and queue
-readiness. Save the image digest, migration version and configuration
-revision. Keep credentials out of images, source control, notes and
-logs.
+**2.5 Record the local build** Document startup and shutdown, the local
+configuration and migration version in the README. Add CI or shared
+staging after the local pilot when the team needs it.
 
-**Completion check** A fresh checkout works locally, and the same tested
-image passes staging readiness checks.
+**Completion check** A fresh checkout starts the local stack, applies
+migrations and renders the fixture preview.
 
 # 3. Implement the data and job contracts
 
@@ -213,10 +211,10 @@ ID, the pause works, and a reviewed lesson resolves to its source.
 
 ## Implementation steps
 
-**6.1 Set operating targets** Confirm provider, region, services, test
-media, budget, retention, recovery targets and authorized editor and
-staging channel. Use the Short 001 benchmark to size render CPU and
-disk.
+**6.1 Set operating targets** Confirm the local machine, disk capacity,
+test media, budget, retention and recovery targets. Use the Short 001
+benchmark to size rendering. Choose a provider, region and staging
+channel only if moving to shared hosting.
 
 **6.2 Instrument the stack** Set readiness and scheduler heartbeat
 checks. Baseline queue age, render duration, retries and spend. Set
@@ -240,11 +238,11 @@ scheduling pause with actionable alerts and recorded owners.
 
 | **Milestone**            | **Acceptance evidence**                                                                                                                                                                                                           |
 |--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1 · Foundation           | From a clean checkout, start the environment, apply migrations, import fixture data and verify private storage access. Provision staging from source-controlled definitions.                                                      |
+| 1 · Foundation           | From a clean checkout, start Docker Compose locally, apply migrations, import fixture data and verify local storage access.                                                                                                       |
 | 2 · Queue and contracts  | Dispatch a fixture through two workers. Stop one during execution and verify lease recovery, bounded retries and one accepted output. Confirm a blocked job routes to the right owner.                                            |
 | 3 · Real media pipeline  | Run Short 001 through verified evidence, storyboard, rough animatic, final render and human approval. Confirm all artifact links resolve and the render checksum matches the approved record.                                     |
 | 4 · Release and memory   | Privately upload the approved cut. Simulate a lost acknowledgement and verify a single video ID. Exercise the scheduling pause, attach a report fixture to the correct window, and retrieve a reviewed lesson in a fresh session. |
-| 5 · Production readiness | Deploy the staged image, verify alerts, restore a backup, rehearse rollback and run a second episode from the queue. Record operator and editor sign-off before broader pilot use.                                                |
+| 5 · Production readiness | Restore a local backup, rehearse rollback, and run a second episode. Record sign-off before considering a shared deployment.                                                                                                      |
 
 ## Short 001 acceptance steps
 

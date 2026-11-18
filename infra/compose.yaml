@@ -1,8 +1,10 @@
-# Local pilot stack (decision 0001: local hosting first).
+# Local pilot stack (Implementation Guide §1.1, §2.2; decision 0001).
 #
-#   docker compose -f infra/compose.yaml up -d                    # database + private storage only
-#   docker compose -f infra/compose.yaml --profile pipeline up -d # + migrate, scheduler, workers, publisher
-#   docker compose -f infra/compose.yaml run --rm cli <command>   # operator CLI (profile "tools")
+#   docker compose -f infra/compose.yaml up -d        # database, storage, migrations, scheduler, workers
+#                                                      # (publishing stays disabled: no publisher running)
+#   docker compose -f infra/compose.yaml --profile publish up -d publisher   # simulated private upload
+#   docker compose -f infra/compose.yaml run --rm cli <command>             # operator CLI (profile "tools")
+#   docker compose -f infra/compose.yaml down          # stop; data stays in the named volumes
 #
 # Each service connects with its own database login (migration 0004). Service passwords come
 # from the environment (see .env.example). The local-only defaults below are for a single-user
@@ -60,10 +62,9 @@ services:
       DATABASE_URL: postgresql://unused@db/unused
     command: ["storage", "init", "--wait", "90"]
 
-  # --- pipeline ------------------------------------------------------------------------
+  # --- services ------------------------------------------------------------------------
 
   migrate:  # one-shot: schema migrations (owner identity) and the service logins
-    profiles: [pipeline]
     image: comic-spy-app:local
     depends_on:
       db: {condition: service_healthy}
@@ -84,7 +85,6 @@ services:
         comic-spy access add svc_scheduler --role scheduler --password-env SVC_SCHEDULER_PASSWORD
 
   scheduler:
-    profiles: [pipeline]
     image: comic-spy-app:local
     depends_on: {migrate: {condition: service_completed_successfully}}
     restart: unless-stopped
@@ -94,7 +94,6 @@ services:
     command: ["scheduler", "run"]
 
   worker:  # research, script, merchandising, editorial, reporting, memory
-    profiles: [pipeline]
     image: comic-spy-app:local
     depends_on: {migrate: {condition: service_completed_successfully}}
     restart: unless-stopped
@@ -107,7 +106,6 @@ services:
     command: ["worker", "run", "--role", "production"]
 
   render:  # FFmpeg in its own process with its own CPU, memory and scratch-disk limits
-    profiles: [pipeline]
     build: {context: .., dockerfile: infra/Dockerfile.render}
     image: comic-spy-render:local
     depends_on: {migrate: {condition: service_completed_successfully}}
@@ -125,8 +123,8 @@ services:
       - /scratch:size=4g,mode=1777
     command: ["worker", "run", "--role", "render"]
 
-  publisher:  # the only service that can see YouTube credentials
-    profiles: [pipeline]
+  publisher:  # the only service that can see YouTube credentials; off unless the "publish" profile is used
+    profiles: [publish]
     image: comic-spy-app:local
     depends_on: {migrate: {condition: service_completed_successfully}}
     restart: unless-stopped
@@ -147,7 +145,22 @@ services:
       MIGRATION_DATABASE_URL: postgresql://comicspy:${POSTGRES_PASSWORD:-comicspy-local-only}@db:5432/comicspy
       YOUTUBE_CHANNEL_ID: ${YOUTUBE_CHANNEL_ID:-}
       OPERATOR_IDENTITY: ${OPERATOR_IDENTITY:-}
-    volumes: ["../vault:/vault"]
+      S3_PUBLIC_ENDPOINT_URL: http://localhost:9000   # preview links you can open on this computer
+    volumes: ["../vault:/vault", "../build:/app/build"]
+
+  test:  # §2.4 local verification (scripts/verify_local.sh); uses a disposable comicspy_test database
+    profiles: [tools]
+    build: {context: .., dockerfile: infra/Dockerfile.test}
+    image: comic-spy-test:local
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      APP_ENV: test
+      STORAGE_BACKEND: local
+      OWNER_URL: postgresql://comicspy:${POSTGRES_PASSWORD:-comicspy-local-only}@db:5432/comicspy
+      DATABASE_URL: postgresql://comicspy:${POSTGRES_PASSWORD:-comicspy-local-only}@db:5432/comicspy_test
+      TEST_DATABASE_URL: postgresql://comicspy:${POSTGRES_PASSWORD:-comicspy-local-only}@db:5432/comicspy_test
+    volumes: ["../build:/app/build"]
 
 secrets:
   youtube_oauth:

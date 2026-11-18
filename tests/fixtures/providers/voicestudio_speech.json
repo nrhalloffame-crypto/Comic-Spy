@@ -1,0 +1,15 @@
+{
+  "_fixture": "FIXTURE mock response. Shape approximates the provider API for offline tests; verify against the provider's current docs when the live adapter is built (Milestone 3). Not research.",
+  "provider": "voicestudio",
+  "endpoint": "POST /v1/audio/speech",
+  "request": {
+    "model": "FIXTURE (Qwen3-TTS Base in Milestone 3)",
+    "voice": "kristen",
+    "input": "FIXTURE line",
+    "response_format": "wav"
+  },
+  "response": {
+    "content_type": "audio/wav",
+    "body_file": "tests/fixtures/narration/fixture_test_narration.wav"
+  }
+}
