@@ -5,9 +5,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends postgresql-clie
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 comicspy
 WORKDIR /app
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md requirements.lock ./
 COPY app ./app
-RUN pip install .
+RUN pip install -r requirements.lock && pip install --no-deps . && pip check
 COPY db ./db
 COPY data ./data
 COPY FORMAT_PLAYBOOK.md ./

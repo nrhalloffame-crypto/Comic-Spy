@@ -11,9 +11,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10002 render && mkdir /scratch && chown render /scratch
 WORKDIR /app
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md requirements.lock ./
 COPY app ./app
-RUN pip install .
+RUN pip install -r requirements.lock && pip install --no-deps . && pip check
 COPY assets ./assets
 COPY FORMAT_PLAYBOOK.md ./
 COPY tests/fixtures/kristen ./tests/fixtures/kristen
