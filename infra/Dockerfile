@@ -12,6 +12,7 @@ COPY db ./db
 COPY data ./data
 COPY FORMAT_PLAYBOOK.md ./
 COPY assets ./assets
+COPY tests/fixtures ./tests/fixtures
 USER comicspy
 ENTRYPOINT ["comic-spy"]
 CMD ["health"]
