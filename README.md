@@ -8,58 +8,89 @@ The plan documents are in [`docs/plan/`](docs/plan/), and agents read [`FORMAT_P
 
 Progress is tracked step by step against the Implementation Guide in [`docs/progress.md`](docs/progress.md). **Section 1 (Pilot architecture) is complete:** see [decision 0001](docs/decisions/0001-pilot-dependencies.md) for the pilot dependencies (local hosting on a Mac, Claude + Firecrawl, an illustration bake-off, Qwen3-TTS through Voice Studio).
 
-## Quick start (local, on your Mac)
+## Local setup (Implementation Guide §2)
 
-Requirements: Docker Desktop. For running the CLI natively instead of in containers: Python 3.12+ and FFmpeg.
+Comic Spy runs as a **local pilot** on one computer with Docker Compose (decision 0001). Requirements: Docker Desktop (Apple Silicon Mac) and `git`. Nothing else is installed on the host.
+
+### First run
 
 ```bash
-cp .env.example .env             # set OPERATOR_LOGIN / OPERATOR_PASSWORD (you are operator and editor)
+git clone https://github.com/nrhalloffame-crypto/Comic-Spy.git && cd Comic-Spy
+cp .env.example .env          # set OPERATOR_LOGIN and OPERATOR_PASSWORD (you are operator and editor)
 set -a && . ./.env && set +a
 
-scripts/trace_fixture.sh --fresh # Section 1.3: build, migrate, start every service, trace CS-001 end to end
+scripts/verify_local.sh       # §2.4: tests on the local stack, renders the fixture preview and opens it
+scripts/trace_fixture.sh --fresh   # §1.3: CS-001 end to end; asks you to approve the cut
 ```
 
-That script brings up the whole pilot stack (`infra/compose.yaml`):
+`trace_fixture.sh` does the §2.3 initialization: migrations, service logins, your login, `seed`, and queueing CS-001.
 
-| Service | Login | What it does |
-| --- | --- | --- |
-| `db`, `storage` | — | PostgreSQL 16 and MinIO (private, versioned bucket), bound to localhost |
-| `migrate` | owner | Migrations, then creates the service logins |
-| `scheduler` | `svc_scheduler` | Heartbeat. Queues eligible topics only when auto-assign is on (off by default). |
-| `worker` | `svc_worker` | Research, script, merchandising, Editorial, reporting, memory |
-| `render` | `svc_render` | FFmpeg in its own container: `RENDER_CPUS`, `RENDER_MEMORY`, 4 GB `/scratch` tmpfs |
-| `publisher` | `svc_publisher` | The only container given YouTube credentials |
-| `cli` (tools) | **your login** | Operator and editor commands. The database records your login on approvals and audit entries. |
+### Startup and shutdown
 
-Day to day:
+| Action | Command |
+| --- | --- |
+| Start everything (publishing disabled) | `docker compose -f infra/compose.yaml up -d` |
+| Start the publisher (simulated private upload only) | `docker compose -f infra/compose.yaml --profile publish up -d publisher` |
+| See what's running | `docker compose -f infra/compose.yaml ps` |
+| Follow logs | `docker compose -f infra/compose.yaml logs -f worker render` |
+| Stop (keeps all data) | `docker compose -f infra/compose.yaml --profile publish down` |
+| Wipe everything and start over | `docker compose -f infra/compose.yaml --profile publish down -v` |
+
+`up -d` runs, in order: `db` and `storage` (named volumes `db-data` and `storage-data`), `storage-init` (private, versioned bucket), `migrate` (schema and service logins), then `scheduler`, `worker` and `render`.
+
+### Operating from the command line
 
 ```bash
-alias cs='docker compose -f infra/compose.yaml --profile pipeline --profile tools run --rm -e DATABASE_URL=postgresql://$OPERATOR_LOGIN:$OPERATOR_PASSWORD@db:5432/comicspy cli'
-docker compose -f infra/compose.yaml --profile pipeline up -d    # start or keep the services running
-cs access whoami
-cs slate next --limit 10
-cs schedule                              # queue the next eligible topics now
-cs scheduling auto-assign on --max-in-progress 3   # or let the scheduler do it
-cs jobs list                             # status, attempts, blockers and their owners
-cs jobs retry <job-id>
-cs pending                               # final cuts waiting for you, with preview links
+alias cs='docker compose -f infra/compose.yaml run --rm -e DATABASE_URL=postgresql://$OPERATOR_LOGIN:$OPERATOR_PASSWORD@db:5432/comicspy cli'
+cs access whoami                 # which login you are and its roles
+cs seed                          # §2.3 pilot data (idempotent)
+cs trace start CS-001            # queue one fixture episode
+cs jobs list                     # status, attempts, blockers and their owners
+cs pending                       # final cuts waiting for you, with localhost preview links
 cs approve CS-001 --render <id> --sha256 <checksum>
 cs trace show CS-001
-cs health                                # database, scheduler heartbeat, queue, storage
+cs health                        # database, scheduler heartbeat, queue, storage
+cs db version                    # current migration version
 ```
 
-With `PROVIDERS=fixture` (the local default), every stage produces synthetic outputs labeled FIXTURE. Live providers arrive in Milestone 3.
+Previews open from `http://localhost:9000/...` links (`cs pending`) or as files under `build/`. You can also run the CLI natively (Python 3.12 + `pip install -e .`) with `DATABASE_URL=postgresql://…@localhost:5432/comicspy`, `S3_ENDPOINT_URL=http://localhost:9000`.
 
-Tests: `pytest` runs the contract, config, storage and render tests. With `TEST_DATABASE_URL` set to a disposable database whose name contains `test`, it also runs the migrations, the SQL suites (`tests/sql/`), and the full trace under separate logins. CI also runs `scripts/trace_fixture.sh` against the Compose stack.
+### Local configuration
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `OPERATOR_LOGIN`, `OPERATOR_PASSWORD` | none (required) | Your database login. It gets the operator and editor roles, and approvals and audit entries record it. |
+| `POSTGRES_PASSWORD` | `comicspy-local-only` | Database owner (migrations). |
+| `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | `comicspy` / `comicspy-local-only` | Storage emulator. |
+| `SVC_WORKER_PASSWORD`, `SVC_RENDER_PASSWORD`, `SVC_PUBLISHER_PASSWORD`, `SVC_SCHEDULER_PASSWORD` | local-only values | One login per service. |
+| `PROVIDERS` | `fixture` | `fixture`: synthetic, labeled outputs. `live`: real providers (from Milestone 3). |
+| `RENDER_CPUS`, `RENDER_MEMORY` | `2`, `4g` | Render container limits. Scratch space is a 4 GB tmpfs. |
+| `ANTHROPIC_API_KEY`, `FIRECRAWL_API_KEY`, `VOICESTUDIO_URL`, `VOICESTUDIO_API_KEY` | empty | Only needed when testing a live integration. |
+| `YOUTUBE_CHANNEL_ID`, `PUBLISHER_CREDENTIALS_FILE` | empty | Publisher only. Scheduling stays disabled during the pilot. |
+
+Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console `9001`).
+
+### Migration version
+
+The schema is at **0004** (`cs db version`):
+
+| Version | Adds |
+| --- | --- |
+| 0001_core | Episodes, holds, immutable revisions, claims, assets and clearance, jobs, renders, reviews, approvals, releases, metrics, audit |
+| 0002_slate_import | Idempotent slate import, `resolve_hold` |
+| 0003_queue | Leases, claim tokens, retries with backoff, blockers, operator retry |
+| 0004_access | Per-person and per-service logins; approvals and audit entries record the login |
+
+CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 
 ## How it fits together
 
 | Component | Implementation |
 | --- | --- |
-| Operator CLI | `comic-spy` (`app/control/cli.py`). State-changing commands record `OPERATOR_IDENTITY` or `--as`. |
+| Operator CLI | `comic-spy` (`app/control/cli.py`). Identity is your database login. |
 | Control plane | PostgreSQL holds episodes, holds, immutable document revisions, claims, assets and clearance, jobs and attempts, renders, reviews, checksum-bound approvals, releases and metric windows. |
-| Execution | Containerized Python workers (`app/workers/`). Rendering runs from `infra/Dockerfile.render` with pinned FFmpeg and fonts. Publishing gets its own process and credentials. |
-| Persistence | Private S3-compatible storage with write-once, attempt-specific keys (`{env}/episodes/{code}/{stage}/r{rev}/a{attempt}/…`). The Obsidian vault in `vault/` holds episode summaries and lessons. |
+| Execution | Containerized workers (`app/workers/`) by role: production, render (pinned FFmpeg and bundled font, with resource limits) and publisher (its own process and credentials). Plus a scheduler with a heartbeat. |
+| Persistence | Local S3-compatible storage with write-once, attempt-specific keys (`{env}/episodes/{code}/{stage}/r{rev}/a{attempt}/…`). The Obsidian vault in `vault/` holds episode summaries and lessons. |
 | Contracts | Versioned Pydantic handoffs in `app/contracts/`: `research_brief/1`, `storyboard/1` (five panels plus shot list and render effects), `editorial/1`, `affiliate/1`, `asset_manifest/1`, `release_request/1`. |
 
 ### Rules enforced by the database
@@ -75,9 +106,8 @@ Tests: `pytest` runs the contract, config, storage and render tests. With `TEST_
 
 `data/slate/round1.yaml` was extracted from the Content Formatting Guide: 125 Shorts across 25 source clips, in publisher order Marvel → DC Comics → Image Comics → IDW Publishing → Dark Horse Comics. Mark Grayson's topics (051–075) import with a source hold because their leads are Prime Video uploads. The `eligible_episodes` view skips held topics, so the queue moves from CS-050 to CS-076 and fills those slots from the backlog, as the Business Plan specifies. `comic-spy slate resolve-hold CS-051 --reason "…"` records the lead's decision. Re-importing never recreates a resolved hold or overwrites an episode that has started production.
 
-## Open decisions
+## Open items
 
-1. Hosting provider and region, managed PostgreSQL and object storage (blocks staging and `infra/iac/`).
-2. Model, deep-research (Firecrawl), illustration and voice provider accounts (block Milestone 3).
-3. Authorized editor identity and the staging YouTube channel (block Milestone 4).
-4. Playback review of the five inspiration Shorts (CS-REF-01…05) for the Reference Library.
+1. Before Milestone 3: create the Anthropic, Firecrawl and illustration-provider accounts, install Voice Studio with Qwen3-TTS, and check the model license (decision 0001).
+2. Before Milestone 4: a test YouTube channel and its OAuth credentials for the publisher.
+3. Playback review of the five inspiration Shorts (CS-REF-01…05) for the Reference Library.

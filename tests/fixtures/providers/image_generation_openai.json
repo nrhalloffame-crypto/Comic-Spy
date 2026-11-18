@@ -1,0 +1,19 @@
+{
+  "_fixture": "FIXTURE mock response. Shape approximates the provider API for offline tests; verify against the provider's current docs when the live adapter is built (Milestone 3). Not research.",
+  "provider": "openai",
+  "purpose": "illustration bake-off (decision 0001)",
+  "request": {
+    "prompt": "FIXTURE panel P1: Kristen asks the question",
+    "reference_assets": [
+      "KRISTEN-REFERENCE-PORTRAIT"
+    ]
+  },
+  "response": {
+    "data": [
+      {
+        "mime_type": "image/png",
+        "asset_hint": "use tests/fixtures/kristen/walking_toward_camera.png"
+      }
+    ]
+  }
+}

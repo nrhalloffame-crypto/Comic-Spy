@@ -136,9 +136,10 @@ def _escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "’")
 
 
-def render_fixture_preview(settings: Settings, kristen_dir: Path, out_dir: Path,
-                           name: str = "fixture_preview") -> tuple[Path, Path, RenderChecks]:
-    """Render the five-panel test animatic: Kristen poses, panel labels, a tone as temp narration."""
+def render_fixture_preview(settings: Settings, kristen_dir: Path, out_dir: Path, name: str = "fixture_preview",
+                           narration: Path | None = None) -> tuple[Path, Path, RenderChecks]:
+    """Render the five-panel test animatic: Kristen poses and panel labels, with the seeded test
+    narration (padded with silence to the panel length) or, without one, a quiet tone."""
     out_dir.mkdir(parents=True, exist_ok=True)
     media, captions = out_dir / f"{name}.mp4", out_dir / f"{name}.vtt"
     font = str(settings.render_font_file)
@@ -163,12 +164,18 @@ def render_fixture_preview(settings: Settings, kristen_dir: Path, out_dir: Path,
     total = sum(p.seconds for p in FIXTURE_PANELS)
     concat_in = "".join(f"[v{i}]" for i in range(len(FIXTURE_PANELS)))
     filters.append(f"{concat_in}concat=n={len(FIXTURE_PANELS)}:v=1:a=0[vout]")
-    args += ["-f", "lavfi", "-t", f"{total}", "-i", "sine=frequency=330:sample_rate=48000",
-             "-filter_complex", ";".join(filters),
-             "-map", "[vout]", "-map", f"{len(FIXTURE_PANELS)}:a",
+    n = len(FIXTURE_PANELS)
+    if narration is not None:
+        args += ["-i", str(narration)]
+        filters.append(f"[{n}:a]aresample=48000,apad=whole_dur={total}[aout]")
+    else:
+        args += ["-f", "lavfi", "-t", f"{total}", "-i", "sine=frequency=330:sample_rate=48000"]
+        filters.append(f"[{n}:a]volume=0.05[aout]")
+    args += ["-filter_complex", ";".join(filters),
+             "-map", "[vout]", "-map", "[aout]",
              "-c:v", PRESET["vcodec"], "-preset", PRESET["preset"], "-crf", str(PRESET["crf"]),
              "-pix_fmt", PRESET["pix_fmt"], "-c:a", PRESET["acodec"], "-b:a", PRESET["audio_bitrate"],
-             "-af", "volume=0.05", "-movflags", "+faststart", "-shortest", str(media)]
+             "-movflags", "+faststart", "-t", f"{total}", str(media)]
 
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode != 0:
@@ -181,39 +188,44 @@ def render_fixture_preview(settings: Settings, kristen_dir: Path, out_dir: Path,
 # Stage handlers: animatic (rough preview) and render (final cut)
 # ---------------------------------------------------------------------------
 
-def _kristen_assets(ctx) -> list[tuple[str, int, str, Path]]:
-    """Register Kristen's approved poses as shared, cleared assets. Returns (asset_key, id, sha, path)."""
-    from app.adapters.storage import ObjectExists, sha256_file, shared_key
-    from app.workers.base import register_asset
+def _cleared_asset(ctx, asset_key: str) -> tuple[int, str, str]:
+    """An asset seeded by the operator with production clearance: (id, sha256, object_key).
+
+    Workers never clear assets themselves; a missing or uncleared asset blocks on the operator.
+    """
+    from app.workers.base import Blocked
+
+    row = ctx.conn.execute(
+        """SELECT a.id, a.sha256, a.object_key FROM assets a
+           WHERE a.asset_key = %s AND EXISTS (
+               SELECT 1 FROM asset_clearances c WHERE c.asset_id = a.id
+                 AND c.intended_use = 'production' AND c.status = 'cleared')""", (asset_key,)).fetchone()
+    if row is None:
+        raise Blocked("operator", f"{asset_key} is not seeded or not cleared for production (run `comic-spy seed`)")
+    return row
+
+
+def _fetch_inputs(ctx) -> tuple[Path, Path, list[tuple[str, str]]]:
+    """Fetch Kristen poses and the test narration, verifying each checksum. Returns
+    (kristen_dir, narration_path, [(asset_key, sha256)] for the manifest)."""
+    from app.control.seed import NARRATION_ASSET, kristen_asset_key
+    from app.workers.base import verify_object
     from app.workers.fixtures import KRISTEN_POSES
 
-    from app.config import REPO_ROOT
-
-    out = []
+    kristen_dir = ctx.workdir / "kristen"
+    kristen_dir.mkdir(exist_ok=True)
+    used = []
     for pose in KRISTEN_POSES:
-        path = REPO_ROOT / "tests" / "fixtures" / "kristen" / f"{pose}.png"
-        key = shared_key(ctx.settings.app_env.value, "kristen", path.name)
-        try:
-            ctx.store.put_immutable(key, path, "image/png")
-        except ObjectExists:
-            pass
-        sha = sha256_file(path)
-        asset_key = f"KRISTEN-{pose.upper().replace('_', '-')}"
-        asset_id = register_asset(ctx, asset_key, key, sha, path.stat().st_size, "kristen_reference", "image/png",
-                                  {"origin": "kristen_reference", "created_by": "content_formatting_guide"},
-                                  shared=True)
-        out.append((asset_key, asset_id, sha, path))
-    return out
-
-
-def _ensure_cleared(ctx, asset_id: int, reference: str) -> None:
-    exists = ctx.conn.execute(
-        """SELECT 1 FROM asset_clearances WHERE asset_id = %s AND intended_use = 'production'
-           AND status = 'cleared'""", (asset_id,)).fetchone()
-    if not exists:
-        ctx.conn.execute(
-            """INSERT INTO asset_clearances (asset_id, intended_use, status, reference, decided_by)
-               VALUES (%s, 'production', 'cleared', %s, %s)""", (asset_id, reference, ctx.worker_id))
+        key = kristen_asset_key(pose)
+        _, sha, object_key = _cleared_asset(ctx, key)
+        fetched = verify_object(ctx, object_key, sha)
+        fetched.rename(kristen_dir / f"{pose}.png")
+        used.append((key, sha))
+    _, nsha, nkey = _cleared_asset(ctx, NARRATION_ASSET)
+    narration = verify_object(ctx, nkey, nsha)
+    used.append((NARRATION_ASSET, nsha))
+    ctx.log("fetched cleared inputs", assets=len(used))
+    return kristen_dir, narration, used
 
 
 class _RenderStage:
@@ -221,7 +233,7 @@ class _RenderStage:
     next_stage = "editorial_animatic"
 
     def produce(self, ctx):
-        from app.config import Providers, REPO_ROOT
+        from app.config import Providers
         from app.workers.base import Blocked
 
         status = ctx.conn.execute("SELECT handoff_status FROM document_revisions WHERE id = %s",
@@ -230,24 +242,22 @@ class _RenderStage:
             raise Blocked("script", f"storyboard revision {ctx.claim.input_revision_id} is {status}")
         if ctx.settings.providers is not Providers.fixture:
             raise Blocked("operator", "live illustration and narration are not wired yet (Milestone 3)")
+        kristen_dir, narration, used = _fetch_inputs(ctx)
         media, captions, checks = render_fixture_preview(
-            ctx.settings, REPO_ROOT / "tests" / "fixtures" / "kristen", ctx.workdir, name=self.kind)
+            ctx.settings, kristen_dir, ctx.workdir, name=self.kind, narration=narration)
         ctx.log("rendered", kind=self.kind, seconds=checks.duration_seconds, checks_passed=checks.passed,
                 errors=checks.errors)
         if not checks.passed:
             raise Blocked("production", f"{self.kind} failed technical checks: {checks.errors}")
-        return media, captions, checks
+        return media, captions, checks, used
 
     def register(self, ctx, produced):
+        from app.control.seed import FIXTURE_CLEARANCE, KRISTEN_CLEARANCE
         from app.workers.base import Done, register_asset, register_revision, upload
-        from app.workers.fixtures import FIXTURE_CLEARANCE
 
-        media, captions, checks = produced
+        media, captions, checks, used = produced
         sb_rev = ctx.conn.execute("SELECT revision FROM document_revisions WHERE id = %s",
                                   (ctx.claim.input_revision_id,)).fetchone()[0]
-        kristen = _kristen_assets(ctx)
-        for _, asset_id, _, _ in kristen:
-            _ensure_cleared(ctx, asset_id, "content-guide:approved-kristen-reference")
 
         key, sha, size = upload(ctx, media, sb_rev, "video/mp4")
         prefix = f"{ctx.claim.episode_code}-{self.kind.upper()}-R{sb_rev}-A{ctx.claim.attempt_no}"
@@ -262,11 +272,11 @@ class _RenderStage:
             manifest = {
                 "schema_version": "asset_manifest/1", "episode_code": ctx.claim.episode_code,
                 "storyboard_revision_id": ctx.claim.input_revision_id,
-                "entries": [{"asset_key": k, "sha256": s, "kind": "kristen_reference",
-                             "clearance_ref": "content-guide:approved-kristen-reference", "beats": []}
-                            for k, _, s, _ in kristen],
-                # The fixture's temporary narration is a generated test tone mixed by FFmpeg, not a stored asset.
-                "fixture_note": f"FIXTURE render; temp narration is a synthetic tone ({FIXTURE_CLEARANCE})",
+                "entries": [
+                    {"asset_key": k, "sha256": sha_, "beats": ["B01", "B02", "B03", "B04", "B05"],
+                     "kind": "temp_narration" if k.startswith("FIXTURE") else "kristen_reference",
+                     "clearance_ref": FIXTURE_CLEARANCE if k.startswith("FIXTURE") else KRISTEN_CLEARANCE}
+                    for k, sha_ in used],
             }
             manifest_id, _ = register_revision(ctx, "asset_manifest", "asset_manifest/1", manifest, "approved",
                                                input_revision_id=ctx.claim.input_revision_id)

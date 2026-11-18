@@ -42,6 +42,7 @@ class Settings(BaseModel, frozen=True):
 
     storage_backend: StorageBackend = StorageBackend.s3
     s3_endpoint_url: str | None = None
+    s3_public_endpoint_url: str | None = None  # host-reachable endpoint for preview links (e.g. localhost)
     s3_bucket: str | None = None
     s3_region: str = "us-east-1"
     local_storage_root: Path = REPO_ROOT / ".local-storage"

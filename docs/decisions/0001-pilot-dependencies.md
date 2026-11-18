@@ -1,10 +1,10 @@
 # 0001 · Pilot dependencies (Implementation Guide §1.1)
 
-**Status:** accepted · 2026-11-17 · decided by the channel owner (operator and editor for the pilot)
+**Status:** accepted · 2026-11-17 · updated 2026-11-18 for the local-pilot guide · decided by the channel owner (operator and editor for the pilot)
 
 | Area | Decision | Notes |
 | --- | --- | --- |
-| Hosting | **Local first**, on the owner's Apple Silicon Mac | Docker Compose runs PostgreSQL 16 and MinIO (private, versioned bucket). Workers run natively. A cloud staging environment is deferred; `infra/iac/` stays a placeholder until then. |
+| Hosting | **Local pilot** on the owner's Apple Silicon Mac | Docker Compose runs PostgreSQL 16, an S3-compatible storage emulator (MinIO build), the scheduler and the workers, all with persistent named volumes. The updated Implementation Guide (2026-11-18) makes this the plan. Cloud hosting, shared staging and a standalone app come after the local pilot. |
 | Database | PostgreSQL 16 in Docker (`infra/compose.yaml`) | Managed PostgreSQL comes with the cloud move. Back up with `pg_dump` until then (Section 6). |
 | Media storage | MinIO (S3-compatible), bucket `comic-spy-local` | Same write-once (`If-None-Match`) code path as S3. |
 | Language model | **Claude** via the Anthropic API for Agents 1 and 2 | `ANTHROPIC_API_KEY`. |
@@ -29,5 +29,5 @@
 
 ## Consequences
 
-- Staging readiness (§2.3–2.5) and cloud backup and restore (§6.3) are deferred until the cloud move. The local stack is the pilot environment.
+- There's no staging environment or infrastructure-as-code during the pilot (the updated guide removes `infra/iac/`). CI is kept as an extra safety net. The guide adds it "after the local pilot", but it costs nothing and catches regressions.
 - Config: `ANTHROPIC_API_KEY`, `FIRECRAWL_API_KEY`, `VOICESTUDIO_URL`, `VOICESTUDIO_API_KEY`, `YOUTUBE_CHANNEL_ID`. Publisher OAuth is read only by the publisher, from `PUBLISHER_CREDENTIALS_FILE`.

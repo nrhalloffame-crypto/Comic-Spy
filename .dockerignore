@@ -1,0 +1,9 @@
+.git
+.venv
+build
+.local-storage
+**/__pycache__
+.pytest_cache
+.env
+infra/secrets
+vault/episodes/_fixtures

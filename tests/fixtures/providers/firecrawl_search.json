@@ -1,0 +1,16 @@
+{
+  "_fixture": "FIXTURE mock response. Shape approximates the provider API for offline tests; verify against the provider's current docs when the live adapter is built (Milestone 3). Not research.",
+  "provider": "firecrawl",
+  "endpoint": "POST /v1/search",
+  "response": {
+    "success": true,
+    "data": [
+      {
+        "url": "https://example.invalid/fixture-source",
+        "title": "FIXTURE source page",
+        "description": "FIXTURE search result used only in tests.",
+        "markdown": "FIXTURE page body."
+      }
+    ]
+  }
+}

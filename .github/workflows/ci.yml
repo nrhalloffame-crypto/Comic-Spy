@@ -43,12 +43,20 @@ jobs:
         run: comic-spy slate validate
       - name: Tests (unit, database, fixture render)
         run: pytest
+      - name: Export fully resolved dependency versions
+        run: |
+          mkdir -p build
+          python -m venv /tmp/rt && /tmp/rt/bin/pip install -q . && /tmp/rt/bin/pip freeze --exclude comic-spy > build/requirements.lock
+          python -m venv /tmp/dev && /tmp/dev/bin/pip install -q ".[dev]" && /tmp/dev/bin/pip freeze --exclude comic-spy > build/requirements-dev.lock
+          cat build/requirements.lock
       - name: Render and probe fixture preview
         run: comic-spy render fixture --out build/fixture
       - uses: actions/upload-artifact@v5
         with:
-          name: fixture-preview
-          path: build/fixture/
+          name: fixture-preview-and-locks
+          path: |
+            build/fixture/
+            build/requirements*.lock
           retention-days: 7
 
   images:
@@ -82,7 +90,7 @@ jobs:
         run: scripts/trace_fixture.sh --yes --fresh
       - name: Verify process isolation and render limits
         run: |
-          C="docker compose -f infra/compose.yaml --profile pipeline"
+          C="docker compose -f infra/compose.yaml --profile publish"
           render=$($C ps -q render); worker=$($C ps -q worker); publisher=$($C ps -q publisher)
           docker inspect -f 'render cpus={{.HostConfig.NanoCpus}} memory={{.HostConfig.Memory}} tmpfs={{json .HostConfig.Tmpfs}}' "$render"
           test "$(docker inspect -f '{{.HostConfig.NanoCpus}}' "$render")" -gt 0
@@ -95,4 +103,19 @@ jobs:
           echo "isolation and limits verified"
       - name: Service logs
         if: always()
-        run: docker compose -f infra/compose.yaml --profile pipeline logs --no-color --tail 200
+        run: docker compose -f infra/compose.yaml --profile publish logs --no-color --tail 200
+
+  verify-local:
+    # Implementation Guide §2 completion check from a fresh checkout: start the local stack,
+    # run contract + PostgreSQL tests, render the fixture preview with FFmpeg.
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: scripts/verify_local.sh
+        run: scripts/verify_local.sh
+      - name: Preview exists and decodes
+        run: |
+          ls -l build/fixture/
+          docker run --rm -v "$PWD/build:/b" comic-spy-test:local ffprobe -v error -show_entries stream=codec_type,width,height -of compact /b/fixture/fixture_preview.mp4
