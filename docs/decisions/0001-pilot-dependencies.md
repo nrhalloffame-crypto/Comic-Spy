@@ -7,7 +7,7 @@
 | Hosting | **Local pilot** on the owner's Apple Silicon Mac | Docker Compose runs PostgreSQL 16, an S3-compatible storage emulator (MinIO build), the scheduler and the workers, all with persistent named volumes. The updated Implementation Guide (2026-11-18) makes this the plan. Cloud hosting, shared staging and a standalone app come after the local pilot. |
 | Database | PostgreSQL 16 in Docker (`infra/compose.yaml`) | Managed PostgreSQL comes with the cloud move. Back up with `pg_dump` until then (Section 6). |
 | Media storage | MinIO (S3-compatible), bucket `comic-spy-local` | Same write-once (`If-None-Match`) code path as S3. |
-| Language model | **Claude** via the Anthropic API for Agents 1 and 2 | `ANTHROPIC_API_KEY`. |
+| Language model | **Claude** via the Anthropic API for Agents 1 and 2 (Agent 4 assists later) | `ANTHROPIC_API_KEY` from a Claude Console organization linked to the owner's **Ultra** plan. It's paid from the plan's included monthly API credit ($200, refreshed each billing cycle, no rollover). Auto-reload stays **off**, so when the credit runs out, requests stop instead of charging. The worker turns that into a transient failure and retries after the next refresh. Decided 2026-11-18 over plan login through Claude Code (shares chat limits) and manual chat steps. |
 | Deep research | **Firecrawl** for the pinned deep-research wrapper | `FIRECRAWL_API_KEY`. |
 | Illustration | **Bake-off on Short 001**: Google Gemini image vs OpenAI GPT Image | Same panels and Kristen references in both. The editor picks the more consistent Kristen and records the decision as 0002. |
 | Voice | **Qwen3-TTS through Voice Studio**, running locally | See below. |
