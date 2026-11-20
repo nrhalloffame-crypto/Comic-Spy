@@ -55,7 +55,7 @@ class PublishHandler:
             "SELECT paused, scheduling_enabled FROM scheduler_state").fetchone()
         ctx.log("pre-upload checks passed", release_id=release_id, scheduling_enabled=enabled, paused=paused)
 
-        if ctx.settings.providers is not Providers.fixture:
+        if ctx.live:
             load_publisher_credentials()
             raise Blocked("operator", "live YouTube upload is not wired yet (Milestone 4)")
 
@@ -76,5 +76,5 @@ class PublishHandler:
         ctx.conn.execute(
             "INSERT INTO audit_log (actor, action, entity, entity_id, detail) VALUES (%s, %s, 'release', %s, %s::jsonb)",
             (ctx.worker_id, "release.upload_private", str(result["release_id"]),
-             json.dumps({"video_id": result["video_id"], "fixture": ctx.settings.providers is Providers.fixture})))
+             json.dumps({"video_id": result["video_id"], "fixture": not ctx.live})))
         return Done(release_id=result["release_id"], next_stages=("reporting",))

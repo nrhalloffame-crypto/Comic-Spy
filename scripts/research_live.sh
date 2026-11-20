@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Run live research (Agent 1) for one episode and print the brief.
+#
+#   scripts/research_live.sh CS-001 --fresh      (reads OPERATOR_LOGIN/OPERATOR_PASSWORD and keys from .env)
+#
+# Uses the real Claude and Firecrawl keys from .env. The episode is marked LIVE, so it never mixes
+# with fixture data. --fresh deletes the local stack's data first (the fixture trace marks CS-001 as
+# started, so Short 001 needs a clean stack); you'll be asked to confirm unless you add --yes.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ -f .env ]] || { echo ".env not found in $(pwd)"; exit 1; }
+set -a; . ./.env; set +a    # keys and your login for Docker Compose; never printed
+
+CODE=""; FRESH=false; YES=false
+for arg in "$@"; do
+  case "$arg" in --fresh) FRESH=true ;; --yes) YES=true ;; CS-*) CODE="$arg" ;;
+    *) echo "unknown option $arg"; exit 2 ;; esac
+done
+: "${CODE:?usage: scripts/research_live.sh CS-001 [--fresh] [--yes]}"
+: "${OPERATOR_LOGIN:?set OPERATOR_LOGIN (your database login)}"
+: "${OPERATOR_PASSWORD:?set OPERATOR_PASSWORD}"
+TIMEOUT=${RESEARCH_TIMEOUT:-600}
+
+for k in ANTHROPIC_API_KEY FIRECRAWL_API_KEY; do
+  [[ -n "${!k:-}" ]] || { echo "$k is missing from .env"; exit 1; }
+done
+
+C=(docker compose -f infra/compose.yaml --profile tools)
+ME="postgresql://${OPERATOR_LOGIN}:${OPERATOR_PASSWORD}@db:5432/comicspy"
+cli() { "${C[@]}" run --rm -T -e DATABASE_URL="$ME" cli "$@"; }
+
+if $FRESH; then
+  if ! $YES; then
+    read -r -p "This deletes ALL local Comic Spy data (database and stored media, including the fixture trace). Continue? [y/N] " a
+    [[ "$a" == "y" ]] || { echo "stopped; nothing deleted"; exit 1; }
+  fi
+  "${C[@]}" --profile publish down -v --remove-orphans
+fi
+mkdir -p vault/episodes vault/lessons && chmod -R a+rwX vault 2>/dev/null || true
+
+echo "== build images and start database + storage"
+"${C[@]}" build
+"${C[@]}" up -d --wait db storage
+"${C[@]}" run --rm storage-init
+
+echo "== migrate, your login, seed"
+"${C[@]}" run --rm migrate
+"${C[@]}" run --rm -T -e OPERATOR_PASSWORD="$OPERATOR_PASSWORD" cli \
+  access add "$OPERATOR_LOGIN" --role operator --role editor --password-env OPERATOR_PASSWORD
+cli seed
+
+echo "== start ${CODE} live and the workers"
+cli research start "$CODE"
+"${C[@]}" up -d scheduler worker render
+
+echo "== researching (web search + Claude); this usually takes a minute or two"
+deadline=$((SECONDS + TIMEOUT))
+until status=$(cli jobs list --episode "$CODE" | awk '$3=="research"{print $4}' | tail -1) \
+      && [[ "$status" == "blocked" || "$status" == "succeeded" || "$status" == "exhausted" ]]; do
+  if (( SECONDS > deadline )); then echo "timed out"; cli jobs list --episode "$CODE"; exit 1; fi
+  sleep 5
+done
+cli jobs list --episode "$CODE"
+echo
+cli research show "$CODE" || true

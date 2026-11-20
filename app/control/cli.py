@@ -458,6 +458,104 @@ def approve_cmd(episode_code: str, render_id: int, sha: str) -> None:
 
 # --- trace -------------------------------------------------------------------------
 
+# --- research (Agent 1, live) ----------------------------------------------------
+
+@main.group()
+def research() -> None:
+    """Live research: start an episode, read its brief, confirm or reject claims first-hand."""
+
+
+def _research_call(fn):
+    from app.control.research import ResearchCommandError
+
+    try:
+        return fn()
+    except ResearchCommandError as exc:
+        raise click.ClickException(str(exc)) from None
+
+
+@research.command("start")
+@click.argument("episode_code")
+def research_start(episode_code: str) -> None:
+    """Mark an eligible episode LIVE (real Claude + Firecrawl) and queue its research job."""
+    from app.control.research import start_live
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        job = _research_call(lambda: start_live(conn, episode_code))
+    click.echo(f"{episode_code} is live; queued research job {job}")
+
+
+@research.command("show")
+@click.argument("episode_code")
+@click.option("--json", "as_json", is_flag=True)
+def research_show(episode_code: str, as_json: bool) -> None:
+    """Show the current research brief and what still needs a first-hand check."""
+    from app.control.research import current_brief, decisions_for, format_brief
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        cb = _research_call(lambda: current_brief(conn, episode_code))
+        if as_json:
+            _echo_json(cb.brief.model_dump(mode="json"))
+            return
+        click.echo(format_brief(cb, decisions_for(conn, cb)))
+
+
+def _after_decision(conn, cb, open_claims, actor) -> None:
+    from app.control.research import requeue_research
+
+    if open_claims:
+        click.echo(f"still to decide: {', '.join(open_claims)}")
+        return
+    job = requeue_research(conn, cb, actor)
+    click.echo(f"every open claim has a decision; research job {job} re-queued to merge them"
+               if job else "every open claim has a decision; no blocked research job found to re-queue")
+
+
+@research.command("confirm")
+@click.argument("episode_code")
+@click.option("--claim", "claim_key", required=True, help="Claim ID, e.g. CS-001-C01")
+@click.option("--release", required=True, help="Release or cut you watched, e.g. 'Movieclips upload of the 2002 theatrical cut'")
+@click.option("--start", "screen_start", required=True, help="Timestamp where the moment starts, e.g. 0:41")
+@click.option("--end", "screen_end", help="Timestamp where it ends")
+@click.option("--screen-shows", required=True, help="What you saw on screen, in one sentence")
+@click.option("--page", "comic_page", required=True, help="Comic page you checked")
+@click.option("--panel", "comic_panel", help="Panel on that page")
+@click.option("--comic-shows", required=True, help="What the comic shows, in one sentence")
+@click.option("--note")
+@click.option("--as", "actor")
+def research_confirm(episode_code, claim_key, release, screen_start, screen_end, screen_shows, comic_page,
+                     comic_panel, comic_shows, note, actor) -> None:
+    """Editor: record that you checked a claim first-hand (both the scene and the comic page)."""
+    from app.control.research import record_decision
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        cb, open_claims = _research_call(lambda: record_decision(
+            conn, episode_code, claim_key, "confirmed", screen_release=release, screen_start=screen_start,
+            screen_end=screen_end, screen_shows=screen_shows, comic_page=comic_page, comic_panel=comic_panel,
+            comic_shows=comic_shows, note=note))
+        click.echo(f"{claim_key} confirmed")
+        _after_decision(conn, cb, open_claims, _identity(actor))
+
+
+@research.command("reject")
+@click.argument("episode_code")
+@click.option("--claim", "claim_key", required=True)
+@click.option("--note", required=True, help="Why it doesn't hold up first-hand")
+@click.option("--as", "actor")
+def research_reject(episode_code, claim_key, note, actor) -> None:
+    """Editor: record that a claim does not hold up when checked first-hand."""
+    from app.control.research import record_decision
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        cb, open_claims = _research_call(lambda: record_decision(conn, episode_code, claim_key, "rejected", note=note))
+        click.echo(f"{claim_key} rejected")
+        _after_decision(conn, cb, open_claims, _identity(actor))
+
+
 @main.group()
 def trace() -> None:
     """Section 1.3: follow one episode end to end."""

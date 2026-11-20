@@ -21,7 +21,7 @@ class ScriptHandler:
             (ctx.claim.episode_id,)).fetchone()
         version = fixtures.playbook_version(ctx.settings)
         ctx.log("read playbook", path=str(ctx.settings.playbook_path.name), version=version)
-        if ctx.settings.providers is not Providers.fixture:
+        if ctx.live:
             raise Blocked("operator", "live script drafting is not wired yet (Milestone 3: Instructor + Claude)")
         return fixtures.storyboard(code, number, f"{publisher} · {character}", ctx.claim.input_revision_id, version)
 
