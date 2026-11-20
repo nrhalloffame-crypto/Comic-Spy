@@ -125,6 +125,8 @@ services:
       GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
       GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
       VERTEX_KEY_FILE: /run/secrets/vertex_sa
+      REFERENCE_MODEL: ${REFERENCE_MODEL:-gemini-2.5-flash}
+      REFERENCE_MAX_COST_USD: ${REFERENCE_MAX_COST_USD:-1.0}
       VOICESTUDIO_URL: ${VOICESTUDIO_URL:-http://host.docker.internal:3900}
       VOICESTUDIO_API_KEY: ${VOICESTUDIO_API_KEY:-}
     secrets: [vertex_sa]

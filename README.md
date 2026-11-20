@@ -38,6 +38,16 @@ cs research confirm CS-001 --claim CS-001-C01 --release "…" --start 1:11 --end
 cs research reject CS-001 --claim CS-001-C02 --note "…"
 ```
 
+### Reference Library (inspiration Shorts)
+
+```bash
+scripts/reference_study.sh                 # Gemini on Vertex AI studies CS-REF-01…05 and proposes moments
+cs references list --status proposed       # review them (each links to the Short and its timestamps)
+cs references list --guides                # each Short's style guide
+cs references approve CS-REF-01-M01 …      # or: --all-proposed [--source CS-REF-01]
+cs references reject CS-REF-01-M02 --note "…"
+```
+
 Live episodes are marked live in the database and never mix with fixture output. The agent reads only the approved
 sites (Grand Comics Database, Wikipedia, Wikidata, Open Library, TVmaze) through their official APIs, every finding must quote its page word for word, and no claim is verified until you (the editor) confirm the
 scene timestamp and comic page yourself. When every open claim has a decision, the research job re-queues itself and
@@ -92,7 +102,7 @@ Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console 
 
 ### Migration version
 
-The schema is at **0007** (`cs db version`):
+The schema is at **0008** (`cs db version`):
 
 | Version | Adds |
 | --- | --- |
@@ -102,7 +112,8 @@ The schema is at **0007** (`cs db version`):
 | 0004_access | Per-person and per-service logins; approvals and audit entries record the login |
 | 0005_invalidation | Approvals invalidated automatically when brief, storyboard, cut, clearance or release copy changes |
 | 0006_live_research | Per-episode live flag, editor-only first-hand research confirmations, cost recorded on blocked jobs |
-| 0007_comic_from_sources | Comic side may be verified from quoted sources (two websites, one publisher/database) |
+| 0007_comic_from_sources | Comic side may be verified from quoted sources (two approved sites, one database) |
+| 0008_reference_library | Reference Library: style guides and editor-reviewed technique moments from the inspiration Shorts |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

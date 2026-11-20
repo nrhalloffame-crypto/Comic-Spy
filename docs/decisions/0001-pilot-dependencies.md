@@ -45,6 +45,18 @@ never from the model's label. Such claims record a scene locator, not a page or 
 **No exact wording from the comics**: briefs paraphrase, Kristen never quotes comic dialogue or captions, and nothing
 on screen reproduces comic text. Claims about exact wording or fine visual detail can't be verified this way.
 
+## Reference study (2026-11-20, owner's choice)
+
+Agent 2 learns technique from the five inspiration Shorts (CS-REF-01…05 in the Format Playbook) through a **reference
+study**: Gemini on Vertex AI (`REFERENCE_MODEL`, default `gemini-2.5-flash`) receives each public YouTube URL and Google
+fetches the video itself; nothing is downloaded. It returns a style guide (hook, pacing, captions, sound, structure,
+ending) and up to eight timestamped technique moments per Short, recorded as reviewed through an **AI timestamped
+breakdown**. **No transcripts**: answers are paraphrased and any quote over eight words is removed, so another
+creator's narration never enters Comic Spy's records or scripts. Per the Playbook, **only moments an editor approves**
+(`comic-spy references approve`) enter Agent 2's lookup; decisions are final and record the editor's login. The study
+runs in the render service (the only service with the Vertex key), is capped by `REFERENCE_MAX_COST_USD` (default $1)
+per run, and sits under the $70/month Vertex AI spend cap. Token prices used for cost estimates are configurable.
+
 ## Consequences
 
 - There's no staging environment or infrastructure-as-code during the pilot (the updated guide removes `infra/iac/`). CI is kept as an extra safety net. The guide adds it "after the local pilot", but it costs nothing and catches regressions.

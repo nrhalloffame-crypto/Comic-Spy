@@ -576,6 +576,119 @@ def research_reject(episode_code, claim_key, note, actor) -> None:
         _after_decision(conn, cb, open_claims, _identity(actor))
 
 
+# --- reference library (Format Playbook: inspiration Shorts) ------------------------
+
+@main.group()
+def references() -> None:
+    """Study the inspiration Shorts and review the technique moments they yield."""
+
+
+def _ref_call(fn):
+    from app.control.references import ReferenceError
+
+    try:
+        return fn()
+    except ReferenceError as exc:
+        raise click.ClickException(str(exc)) from None
+
+
+@references.command("study")
+@click.option("--only", multiple=True, help="Study only these sources, e.g. --only CS-REF-01")
+def references_study(only: tuple[str, ...]) -> None:
+    """Gemini watches each CS-REF Short in the Format Playbook (runs in the render service, which holds the
+    Vertex key) and records a style guide plus proposed moments for review."""
+    from app.adapters.http import ProviderError
+    from app.adapters.vertex import GeminiVertex, ServiceAccountToken
+    from app.control.references import study
+    from app.db import connect
+
+    s = get_settings()
+    if not s.vertex_key_file:
+        raise click.ClickException("VERTEX_KEY_FILE is not set; run this in the render service "
+                                   "(scripts/reference_study.sh)")
+    try:
+        token = ServiceAccountToken(s.vertex_key_file, timeout=60)
+        gemini = GeminiVertex(token, project=s.google_cloud_project or "", location=s.google_cloud_location,
+                              timeout=s.provider_timeout_seconds, usd_per_mtok_in=s.gemini_usd_per_mtok_in,
+                              usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+        with connect(s.database_url) as conn:
+            outcomes = _ref_call(lambda: study(conn, gemini, model=s.reference_model, playbook=s.playbook_path,
+                                               only=list(only) or None, max_cost=s.reference_max_cost_usd))
+    except ProviderError as exc:
+        raise click.ClickException(str(exc)) from None
+    total = 0.0
+    for o in outcomes:
+        total += o.cost
+        click.echo(f"{o.source_id}: " + (f"FAILED - {o.error}" if o.error else f"{o.moments} moments proposed")
+                   + f"  (~${o.cost:.4f})")
+    click.echo(f"estimated cost: ~${total:.4f}. Review with: comic-spy references list --status proposed")
+
+
+@references.command("list")
+@click.option("--status", type=click.Choice(["proposed", "approved", "rejected"]))
+@click.option("--source", help="e.g. CS-REF-01")
+@click.option("--guides", is_flag=True, help="Show each Short's style guide instead of moments")
+def references_list(status: str | None, source: str | None, guides: bool) -> None:
+    """List reference moments (or style guides)."""
+    from app.control.references import latest_guides, list_moments
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        if guides:
+            for g in latest_guides(conn):
+                if source and g["source_id"] != source:
+                    continue
+                sg = g["guide"].get("style_guide", {})
+                click.echo(f"\n{g['source_id']} · {g['guide'].get('video_title', '')} · {g['url']}")
+                for k in ("hook_pattern", "narration_pace", "sentence_style", "caption_style", "sound",
+                          "ending_pattern"):
+                    if sg.get(k):
+                        click.echo(f"  {k.replace('_', ' ')}: {sg[k]}")
+                for k in ("borrow", "avoid"):
+                    for item in sg.get(k) or []:
+                        click.echo(f"  {k}: {item}")
+            return
+        rows = list_moments(conn, status, source)
+    if not rows:
+        click.echo("no moments" + (f" with status {status}" if status else ""))
+    for m in rows:
+        click.echo(f"\n[{m['ref_id']}] {m['status'].upper()} · {m['start']}–{m['end']} · {', '.join(m['formats'])}"
+                   f" · {m['evidence_type']}\n  technique: {m['technique']}\n  setup: {m['setup']}\n"
+                   f"  reveal: {m['reveal']}\n  cue: {m['cue']} · hold: {m['hold']}\n  helps when: {m['when']}\n"
+                   f"  watch: {m['url']}" + (f"\n  decided by {m['decided_by']}" if m["decided_by"] else "")
+                   + (f": {m['note']}" if m["note"] else ""))
+
+
+@references.command("approve")
+@click.argument("ref_ids", nargs=-1)
+@click.option("--all-proposed", "all_proposed", is_flag=True, help="Approve every proposed moment (of --source)")
+@click.option("--source")
+def references_approve(ref_ids: tuple[str, ...], all_proposed: bool, source: str | None) -> None:
+    """Editor: approve moments so Agent 2 can use them."""
+    from app.control.references import decide, proposed_ids
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        ids = list(ref_ids) or (proposed_ids(conn, source) if all_proposed else [])
+        if not ids:
+            raise click.UsageError("name moments to approve, or use --all-proposed")
+        done = _ref_call(lambda: decide(conn, ids, "approved"))
+    click.echo(f"approved {len(done)}: {', '.join(done)}")
+
+
+@references.command("reject")
+@click.argument("ref_ids", nargs=-1, required=True)
+@click.option("--note", required=True, help="Why it doesn't hold up")
+def references_reject(ref_ids: tuple[str, ...], note: str) -> None:
+    """Editor: reject moments (with a reason)."""
+    from app.control.references import decide
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        done = _ref_call(lambda: decide(conn, list(ref_ids), "rejected", note))
+    click.echo(f"rejected {len(done)}: {', '.join(done)}")
+
+
 @main.group()
 def trace() -> None:
     """Section 1.3: follow one episode end to end."""
