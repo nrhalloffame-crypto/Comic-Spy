@@ -58,13 +58,16 @@ def _register(conn, store: ObjectStore, settings: Settings, path: Path, collecti
         asset_id = row[0]
     cleared = None
     if clearance:
+        # Record the initial clearance only once: never override a later decision (e.g. a withdrawal).
         exists = conn.execute(
-            """SELECT 1 FROM asset_clearances WHERE asset_id = %s AND intended_use = 'production'
-               AND status = 'cleared'""", (asset_id,)).fetchone()
+            "SELECT 1 FROM asset_clearances WHERE asset_id = %s AND intended_use = 'production'",
+            (asset_id,)).fetchone()
         if not exists:
             conn.execute("""INSERT INTO asset_clearances (asset_id, intended_use, status, reference, decided_by)
                             VALUES (%s, 'production', 'cleared', %s, %s)""", (asset_id, clearance, actor))
-        cleared = clearance
+        cleared = conn.execute(
+            "SELECT status FROM current_asset_clearances WHERE asset_id = %s AND intended_use = 'production'",
+            (asset_id,)).fetchone()[0]
     return {"asset_key": asset_key, "object_key": key, "sha256": sha[:12], "uploaded": uploaded,
             "registered": row is not None, "clearance": cleared}
 

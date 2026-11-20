@@ -55,7 +55,7 @@ class EditorialHandler:
             uncleared = ctx.conn.execute(
                 """SELECT e->>'asset_key' FROM document_revisions d, jsonb_array_elements(d.content->'entries') e
                    WHERE d.id = %s AND NOT EXISTS (
-                       SELECT 1 FROM assets a JOIN asset_clearances ac ON ac.asset_id = a.id
+                       SELECT 1 FROM assets a JOIN current_asset_clearances ac ON ac.asset_id = a.id
                        WHERE a.asset_key = e->>'asset_key' AND a.sha256 = e->>'sha256'
                          AND ac.intended_use = 'production' AND ac.status = 'cleared')""",
                 (r["manifest_revision_id"],)).fetchall()

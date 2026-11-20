@@ -98,6 +98,29 @@ def test_fixture_episode_traces_end_to_end(env):
                                       WHERE action IN ('approval.final_release', 'release.upload_private')""").fetchall())
     assert actors == {"approval.final_release": "editor_t", "release.upload_private": "publisher_t"}
 
+    # Once uploaded, the episode cannot be approved again.
+    with editor() as conn, pytest.raises(ApprovalError, match="already uploaded"):
+        approve(conn, "CS-001", render_id, sha, "FIXTURE-CHANNEL")
+
+    # Storage cleanup (§3.3): an old object nothing refers to is listed, then deleted only with apply.
+    import os
+    import time
+
+    from app.control.storage_gc import gc
+
+    orphan_src = settings.local_storage_root.parent / "orphan.vtt"
+    orphan_src.write_text("WEBVTT\n")
+    orphan = "test/episodes/CS-001/render/r9/a9/orphan.vtt"
+    store.put_immutable(orphan, orphan_src, "text/vtt")
+    old = time.time() - 30 * 86400
+    os.utime(settings.local_storage_root / orphan, (old, old))
+    with operator() as conn:
+        dry = gc(conn, store, "test", 7, apply=False, actor="operator_t")
+        assert [k for k, _ in dry.candidates] == [orphan] and store.exists(orphan)
+        done = gc(conn, store, "test", 7, apply=True, actor="operator_t")
+        assert done.deleted == 1 and not store.exists(orphan)
+        assert trace_report(conn, store, settings.vault_path, "CS-001").ok  # referenced objects untouched
+
     # Tampering with a stored file is caught by the trace.
     final_key = next(o["object_key"] for o in rep.objects if o["kind"] == "render")
     (settings.local_storage_root / final_key).write_bytes(b"tampered")

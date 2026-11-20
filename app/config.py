@@ -62,6 +62,8 @@ class Settings(BaseModel, frozen=True):
     providers: Providers | None = None   # default: fixture in local/test, live elsewhere
     anthropic_api_key: SecretStr | None = None
     firecrawl_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None      # illustrations (Google Gemini image, decision 0001)
+    max_image_attempts_per_panel: int = Field(default=3, ge=1, le=10)  # caps image spend per Short
     voicestudio_url: str = "http://127.0.0.1:3900"
     voicestudio_api_key: SecretStr | None = None
     youtube_channel_id: str | None = None  # channel only; OAuth lives with the publisher

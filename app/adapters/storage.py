@@ -11,6 +11,8 @@ import hashlib
 import re
 import shutil
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Iterator
 from pathlib import Path
 from typing import Protocol
 
@@ -67,6 +69,8 @@ class ObjectStore(Protocol):
     def exists(self, key: str) -> bool: ...
     def preview_url(self, key: str, ttl_seconds: int) -> str: ...
     def readiness(self) -> None: ...
+    def list_keys(self, prefix: str) -> Iterator[tuple[str, datetime]]: ...
+    def delete(self, key: str) -> None: ...
 
 
 def _validate(path: Path, content_type: str, max_bytes: int) -> int:
@@ -125,6 +129,20 @@ class LocalStore:
         probe = self.root / ".readiness"
         probe.write_text("ok")
         probe.unlink()
+
+
+    # used only by `comic-spy storage gc`
+    def list_keys(self, prefix: str) -> Iterator[tuple[str, datetime]]:
+        base = self._path(prefix.rstrip("/")) if prefix else self.root
+        if not base.exists():
+            return
+        for p in sorted(base.rglob("*")):
+            if p.is_file() and not p.name.startswith("."):
+                yield (p.relative_to(self.root).as_posix(),
+                       datetime.fromtimestamp(p.stat().st_mtime, tz=timezone.utc))
+
+    def delete(self, key: str) -> None:
+        self._path(key).unlink()
 
 
 class S3Store:
@@ -208,6 +226,19 @@ class S3Store:
         return self.presigner.generate_presigned_url(
             "get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=ttl_seconds
         )
+
+    def list_keys(self, prefix: str) -> Iterator[tuple[str, datetime]]:
+        for page in self.client.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, Prefix=prefix):
+            for obj in page.get("Contents", []):
+                yield obj["Key"], obj["LastModified"]
+
+    def delete(self, key: str) -> None:
+        """Remove every version of the object (the bucket is versioned), so space is actually freed."""
+        versions = self.client.list_object_versions(Bucket=self.bucket, Prefix=key)
+        targets = [{"Key": v["Key"], "VersionId": v["VersionId"]}
+                   for v in versions.get("Versions", []) + versions.get("DeleteMarkers", []) if v["Key"] == key]
+        if targets:
+            self.client.delete_objects(Bucket=self.bucket, Delete={"Objects": targets, "Quiet": True})
 
     def readiness(self) -> None:
         self.client.head_bucket(Bucket=self.bucket)

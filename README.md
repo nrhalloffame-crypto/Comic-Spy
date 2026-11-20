@@ -51,6 +51,8 @@ cs approve CS-001 --render <id> --sha256 <checksum>
 cs trace show CS-001
 cs health                        # database, scheduler heartbeat, queue, storage
 cs db version                    # current migration version
+cs approvals                     # approvals, and why any were invalidated
+cs storage gc                    # list unreferenced stored files (add --apply to delete)
 ```
 
 Previews open from `http://localhost:9000/...` links (`cs pending`) or as files under `build/`. You can also run the CLI natively (Python 3.12 + `pip install -e .`) with `DATABASE_URL=postgresql://…@localhost:5432/comicspy`, `S3_ENDPOINT_URL=http://localhost:9000`.
@@ -72,7 +74,7 @@ Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console 
 
 ### Migration version
 
-The schema is at **0004** (`cs db version`):
+The schema is at **0005** (`cs db version`):
 
 | Version | Adds |
 | --- | --- |
@@ -80,6 +82,7 @@ The schema is at **0004** (`cs db version`):
 | 0002_slate_import | Idempotent slate import, `resolve_hold` |
 | 0003_queue | Leases, claim tokens, retries with backoff, blockers, operator retry |
 | 0004_access | Per-person and per-service logins; approvals and audit entries record the login |
+| 0005_invalidation | Approvals invalidated automatically when brief, storyboard, cut, clearance or release copy changes |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

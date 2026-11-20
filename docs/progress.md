@@ -23,15 +23,21 @@ Each numbered step from `docs/plan/implementation_guide.md` (the local-pilot ver
 - ✅ **2.5 Record the local build.** The README documents startup, shutdown, local configuration and the migration version (0004).
 - ✅ **Completion check:** a fresh checkout starts the stack, applies migrations and renders the fixture preview (CI `verify-local` and `compose-trace` jobs).
 
-## 3 · Data and job contracts 🟡
+## 3 · Data and job contracts ✅
 - ✅ 3.1 Tables and idempotent slate import with holds preserved
 - ✅ 3.2 Atomic claims with expiring, renewable leases and claim-token checks
-- 🟡 3.3 Outputs and the next stage are committed in one transaction. Cleanup of unreferenced objects is still to do.
+- ✅ 3.3 Outputs and the next stage are committed in one transaction. `comic-spy storage gc` lists, and with `--apply` deletes, episode objects no record refers to after the retention period (default 7 days).
 - ✅ 3.4 Capped exponential backoff, blockers routed to owners, operator retry by job ID
-- ⬜ 3.5 Approval invalidation when claims, cuts, assets or copy change (the schema supports it)
+- ✅ 3.5 Approvals are invalidated automatically (migration 0005) when:
+  - the research brief, storyboard or current cut changes
+  - an asset in the approved cut loses clearance
+  - release copy changes without a new approval
+
+  Re-approval reuses the release record. `comic-spy approvals` shows why an approval was invalidated.
+- ✅ **Completion check:** lease recovery and single-output acceptance are tested in SQL (`tests/sql/test_queue.sql`) and with real workers (`tests/integration/test_queue_recovery.py`).
 
 ## 4 · Agents and media ⬜ (Milestone 3)
-Fixture versions of every stage exist. The real agents need the provider accounts from decision 0001.
+Fixture versions of every stage exist. Provider keys are in place on the owner's Mac: Claude, Firecrawl and Gemini. Voice Studio and Kristen's voice are still to do.
 
 ## 5 · Publishing and memory 🟡
 - 🟡 5.1–5.3 Checks are enforced before upload, the session reference is saved before sending, scheduling starts disabled and can be paused. Real uploads are Milestone 4.
@@ -43,5 +49,5 @@ Fixture versions of every stage exist. The real agents need the provider account
 
 ## 7 · Sequence and validate
 - Milestone 1 · Foundation ✅
-- Milestone 2 · Queue and contracts 🟡: lease recovery and one accepted output are proven in the SQL suite, and blockers route to owners. A two-worker stop-and-recover drill in Python is next.
+- Milestone 2 · Queue and contracts ✅: two workers, one stopped mid-job, the other recovers it, exactly one output is accepted, and blocked work names its owner.
 - Milestones 3–5 ⬜

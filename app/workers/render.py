@@ -198,7 +198,7 @@ def _cleared_asset(ctx, asset_key: str) -> tuple[int, str, str]:
     row = ctx.conn.execute(
         """SELECT a.id, a.sha256, a.object_key FROM assets a
            WHERE a.asset_key = %s AND EXISTS (
-               SELECT 1 FROM asset_clearances c WHERE c.asset_id = a.id
+               SELECT 1 FROM current_asset_clearances c WHERE c.asset_id = a.id
                  AND c.intended_use = 'production' AND c.status = 'cleared')""", (asset_key,)).fetchone()
     if row is None:
         raise Blocked("operator", f"{asset_key} is not seeded or not cleared for production (run `comic-spy seed`)")
