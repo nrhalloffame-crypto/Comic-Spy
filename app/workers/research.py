@@ -104,7 +104,9 @@ as findings marked as conflicts.
 propose the narrower comparison they do support. A plausible but unsupported idea goes in \
 unsupported_ideas, not in claims.
 - Production will use original illustrated reconstructions. List clearance needs for any source \
-media someone might want to show (film frames, comic panels)."""
+media someone might want to show (film frames, comic panels).
+- Be concise: 1 to 3 claims, at most 4 findings per claim, one or two sentences per field. The \
+brief is a checklist for a person, not an essay."""
 
 LOCATOR_SCREEN = {
     "type": "object",
@@ -132,7 +134,7 @@ BRIEF_SCHEMA = {
     "type": "object",
     "properties": {
         "claims": {
-            "type": "array", "minItems": 1, "maxItems": 4,
+            "type": "array", "minItems": 1, "maxItems": 3,
             "items": {
                 "type": "object",
                 "properties": {
@@ -287,7 +289,7 @@ def research_live(ctx: Context, lead: Lead) -> ResearchResult:
 
     # Keep the prompt inside the per-brief spend cap (about 4 characters per token, plus output).
     sources = list(run.sources)
-    max_out = 8000
+    max_out = s.research_max_output_tokens
     budget_in_tokens = (s.research_max_cost_usd * 1_000_000 - max_out * s.anthropic_usd_per_mtok_out) \
         / max(s.anthropic_usd_per_mtok_in, 1e-9)
     prompt = user_prompt(lead, sources)
