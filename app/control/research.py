@@ -67,7 +67,8 @@ def format_brief(cb: CurrentBrief, decisions: dict[str, str]) -> str:
                     f"          {c.screen.scene_locator or ''}".rstrip(),
                     f"          clip: {c.screen.source_url or '-'}"]
         if c.comic:
-            out += [f"  Comic:  {c.comic.title} #{c.comic.issue} ({c.comic.continuity if isinstance(c.comic.continuity, str) else c.comic.continuity.value})"
+            issue = c.comic.issue.lstrip("#").strip()
+            out += [f"  Comic:  {c.comic.title} #{issue} ({c.comic.continuity if isinstance(c.comic.continuity, str) else c.comic.continuity.value})"
                     f" · page {c.comic.page or '?'}{', panel ' + c.comic.panel if c.comic.panel else ''}",
                     f"          {c.comic.scene_locator or ''}".rstrip()]
         if c.screen_shows:
