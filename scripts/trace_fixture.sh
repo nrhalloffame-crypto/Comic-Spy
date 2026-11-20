@@ -59,6 +59,7 @@ fi
 cli approve CS-001 --render "$render_id" --sha256 "$sha"
 
 echo "== waiting for publish, reporting and memory"
+deadline=$((SECONDS + TIMEOUT))   # time spent at the approval prompt doesn't count
 until cli trace show CS-001 >/tmp/comic-spy-trace.txt 2>&1; do
   if (( SECONDS > deadline )); then cat /tmp/comic-spy-trace.txt; cli jobs list --episode CS-001; exit 1; fi
   sleep 5
