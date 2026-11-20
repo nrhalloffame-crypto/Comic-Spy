@@ -25,6 +25,21 @@ scripts/trace_fixture.sh --fresh   # §1.3: CS-001 end to end; asks you to appro
 
 `trace_fixture.sh` does the §2.3 initialization: migrations, service logins, your login, `seed`, and queueing CS-001.
 
+### Live research (Milestone 3, Agent 1)
+
+```bash
+scripts/research_live.sh CS-001 --fresh   # real Claude + Firecrawl research; --fresh wipes local data (asks first)
+cs research show CS-001                   # the brief, its quoted sources, and what to check first-hand
+cs research confirm CS-001 --claim CS-001-C01 --release "…" --start 0:41 --end 0:47 \
+   --screen-shows "…" --page 4 --panel 2 --comic-shows "…"
+cs research reject CS-001 --claim CS-001-C02 --note "…"
+```
+
+Live episodes are marked live in the database and never mix with fixture output. Claude reads only the pages Firecrawl
+returns, every finding must quote its page word for word, and no claim is verified until you (the editor) confirm the
+scene timestamp and comic page yourself. When every open claim has a decision, the research job re-queues itself and
+merges your checks into a new revision; a verified brief queues Script and Merchandising.
+
 ### Startup and shutdown
 
 | Action | Command |
@@ -74,7 +89,7 @@ Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console 
 
 ### Migration version
 
-The schema is at **0005** (`cs db version`):
+The schema is at **0006** (`cs db version`):
 
 | Version | Adds |
 | --- | --- |
@@ -83,6 +98,7 @@ The schema is at **0005** (`cs db version`):
 | 0003_queue | Leases, claim tokens, retries with backoff, blockers, operator retry |
 | 0004_access | Per-person and per-service logins; approvals and audit entries record the login |
 | 0005_invalidation | Approvals invalidated automatically when brief, storyboard, cut, clearance or release copy changes |
+| 0006_live_research | Per-episode live flag, editor-only first-hand research confirmations, cost recorded on blocked jobs |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

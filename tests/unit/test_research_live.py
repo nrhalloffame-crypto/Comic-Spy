@@ -1,0 +1,226 @@
+"""Live research (Agent 1) without network: adapters with fake transports, brief building, merging."""
+import io
+import json
+import urllib.error
+
+import pytest
+
+from app.adapters import http
+from app.adapters.deep_research import FirecrawlClient, SearchRun, WebSource, gather
+from app.adapters.http import ProviderError
+from app.adapters.models import ClaudeClient
+from app.workers.research import (Lead, build_live_brief, merge_confirmations, quote_in_source,
+                                  search_queries, user_prompt)
+
+LEAD = Lead("CS-001", 1, "Peter Parker", "Marvel", "What Peter's first dodge tells him about his new reflexes",
+            "Opening exchanges with Flash", "Amazing Fantasy #15, Peter discovers his reflexes",
+            "Spider-Man (2002)", "Peter vs. Flash", "https://www.youtube.com/watch?v=jM7Eou4bV-Q")
+
+S1 = WebSource("S1", "q1", "https://example.org/film", "Spider-Man (2002) plot",
+               "Plot summary", "In the school hallway, Flash Thompson swings at Peter, who dodges every punch "
+                               "with his new reflexes before knocking Flash across the hall.")
+S2 = WebSource("S2", "q2", "https://example.org/comic", "Amazing Fantasy #15",
+               "", "After the spider bite, Peter discovers he can cling to walls and leap great distances.")
+
+
+def draft(**over):
+    d = {
+        "claims": [{
+            "statement": "Peter dodges Flash's punches using reflexes from the spider bite.",
+            "kind": "observation",
+            "screen": {"release_or_cut": "theatrical cut", "timestamp_start": None,
+                       "scene_locator": "school hallway, after Flash swings"},
+            "comic": {"title": "Amazing Fantasy", "issue": "15", "continuity": "Earth-616",
+                      "page": None, "scene_locator": "after the bite, Peter tests his powers"},
+            "screen_shows": "Peter dodges a series of punches.",
+            "comic_shows": "Peter discovers new abilities after the bite.",
+            "findings": [
+                {"source_id": "S1", "excerpt": "Flash Thompson swings at Peter, who dodges every punch",
+                 "source_type": "firsthand_screen", "relation": "supports"},
+                {"source_id": "S2", "excerpt": "Peter discovers he can cling to walls",
+                 "source_type": "database", "relation": "supports"},
+                {"source_id": "S2", "excerpt": "Peter dodges a car on page 4", "source_type": "database",
+                 "relation": "supports"},            # not in the page: must be dropped
+                {"source_id": "S9", "excerpt": "anything", "source_type": "other", "relation": "supports"},
+            ],
+            "gap": "Watch the linked clip for the first dodge; open AF #15 to the powers sequence.",
+        }],
+        "supported_comparison": "Both show Peter discovering heightened abilities right after the bite.",
+        "observations": ["Peter dodges in the hallway."], "interpretations": [],
+        "unsupported_ideas": ["Flash appears in the same comic scene"], "lesson_note": "Plot pages located the scene.",
+    }
+    d.update(over)
+    return d
+
+
+def test_queries_respect_limit():
+    q = search_queries(LEAD, 3)
+    assert len(q) == 3 and "Spider-Man (2002)" in q[0] and "Amazing Fantasy #15" in q[2]
+
+
+def test_quote_check_is_whitespace_and_case_tolerant():
+    assert quote_in_source("flash THOMPSON swings   at Peter", S1)
+    assert not quote_in_source("Peter swings at Flash", S1)
+    assert not quote_in_source("Peter", S1)  # too short to prove anything
+
+
+def test_live_brief_keeps_only_quoted_findings_and_never_self_verifies():
+    run = SearchRun(sources=[S1, S2], empty_queries=["q3"], failed_queries=["q4 (timeout)"], calls=4)
+    brief, notes = build_live_brief(LEAD, draft(), run)
+    assert brief.status == "needs_research"
+    (c,) = brief.claims
+    assert c.claim_id == "CS-001-C01" and c.status.value == "needs_research"
+    assert [f.url for f in c.findings] == [S1.url, S2.url]
+    assert all(f.source_type not in ("firsthand_screen", "firsthand_comic") for f in c.findings)
+    assert sorted(notes["dropped_unquoted_findings"]) == ["C01:S2", "C01:S9"]
+    assert c.gap.startswith("First-hand check needed:")
+    assert c.screen.timestamp_start is None and c.screen.scene_locator
+    assert any(s.startswith("failed: q4") for s in brief.failed_searches)
+    assert any(s.startswith("no useful results: q3") for s in brief.failed_searches)
+    assert any("no idea supported" in s for s in brief.failed_searches)
+
+
+def test_claim_without_quotes_says_so():
+    d = draft()
+    d["claims"][0]["findings"] = []
+    brief, _ = build_live_brief(LEAD, d, SearchRun(sources=[S1]))
+    assert brief.claims[0].gap.startswith("First-hand check needed: No quoted source")
+
+
+def _conf(**kw):
+    base = {"claim_key": "CS-001-C01", "decision": "confirmed", "screen_release": "Movieclips upload",
+            "screen_start": "0:41", "screen_end": "0:47", "screen_shows": "Peter dodges three punches",
+            "comic_page": "4", "comic_panel": "2", "comic_shows": "Peter feels his new reflexes",
+            "note": None, "confirmed_by": "heka"}
+    base.update(kw)
+    return base
+
+
+def test_merge_confirmed_claim_verifies_brief():
+    brief, _ = build_live_brief(LEAD, draft(), SearchRun(sources=[S1, S2]))
+    merged = merge_confirmations(brief, [_conf()], LEAD)
+    assert merged.status == "verified"
+    (c,) = merged.claims
+    assert c.status.value == "verified" and c.gap is None
+    assert c.screen.timestamp_start == "0:41" and c.comic.page == "4"
+    kinds = [f.source_type for f in c.findings]
+    assert kinds[-2:] == ["firsthand_screen", "firsthand_comic"] and "heka" in c.findings[-1].excerpt
+
+
+def test_merge_rejected_claim_cannot_verify_alone():
+    d = draft()
+    second = json.loads(json.dumps(d["claims"][0]))
+    second["statement"] = "Second claim"
+    d["claims"].append(second)
+    brief, _ = build_live_brief(LEAD, d, SearchRun(sources=[S1, S2]))
+    only_rejected = merge_confirmations(
+        brief, [_conf(claim_key="CS-001-C02", decision="rejected", note="Not in the clip")], LEAD)
+    assert only_rejected.status == "needs_research"         # C01 still open
+    assert only_rejected.claims[1].status.value == "unsupported"
+    both = merge_confirmations(brief, [_conf(), _conf(claim_key="CS-001-C02", decision="rejected", note="no")], LEAD)
+    assert both.status == "verified"
+    all_rejected = merge_confirmations(brief, [_conf(decision="rejected", note="no"),
+                                               _conf(claim_key="CS-001-C02", decision="rejected", note="no")], LEAD)
+    assert all_rejected.status == "needs_research"          # nothing verified: still a research problem
+
+
+def test_merge_without_confirmations_is_none():
+    brief, _ = build_live_brief(LEAD, draft(), SearchRun(sources=[S1]))
+    assert merge_confirmations(brief, [], LEAD) is None
+
+
+def test_prompt_lists_every_source():
+    p = user_prompt(LEAD, [S1, S2])
+    assert "=== S1" in p and "=== S2" in p and LEAD.clip_url in p
+
+
+# --- adapters -----------------------------------------------------------------
+
+def test_claude_client_parses_tool_output_and_costs():
+    seen = {}
+
+    def transport(provider, url, payload, headers, timeout):
+        seen.update(payload=payload, headers=headers)
+        return {"model": "claude-sonnet-5-5", "stop_reason": "tool_use",
+                "usage": {"input_tokens": 100_000, "output_tokens": 2_000},
+                "content": [{"type": "tool_use", "name": "research_brief", "input": {"ok": True}}]}
+
+    c = ClaudeClient("sk-test", "claude-sonnet-5-5", timeout=5, usd_per_mtok_in=2, usd_per_mtok_out=10,
+                     transport=transport)
+    r = c.structured(system="s", user="u", tool_name="research_brief", tool_description="d", schema={"type": "object"})
+    assert r.data == {"ok": True} and r.usage.cost_usd == pytest.approx(0.22)
+    assert seen["payload"]["tool_choice"] == {"type": "tool", "name": "research_brief"}
+    assert seen["headers"]["x-api-key"] == "sk-test"
+
+
+def test_claude_client_rejects_truncated_output():
+    def transport(*a):
+        return {"stop_reason": "max_tokens", "usage": {},
+                "content": [{"type": "tool_use", "name": "t", "input": {}}]}
+    c = ClaudeClient("k", "m", timeout=5, usd_per_mtok_in=2, usd_per_mtok_out=10, transport=transport)
+    with pytest.raises(ProviderError) as e:
+        c.structured(system="s", user="u", tool_name="t", tool_description="d", schema={})
+    assert e.value.kind == "request"
+
+
+def test_missing_keys_are_auth_errors():
+    with pytest.raises(ProviderError) as e:
+        ClaudeClient("", "m", timeout=1, usd_per_mtok_in=1, usd_per_mtok_out=1)
+    assert e.value.kind == "auth"
+    with pytest.raises(ProviderError):
+        FirecrawlClient("", timeout=1)
+
+
+def test_gather_dedupes_and_separates_failed_from_empty():
+    calls = []
+
+    def transport(provider, url, payload, headers, timeout):
+        q = payload["query"]
+        calls.append(q)
+        if q == "boom":
+            raise ProviderError("firecrawl", "transient", "timeout")
+        if q == "empty":
+            return {"success": True, "data": {"web": []}}
+        return {"success": True, "data": {"web": [
+            {"url": "https://a.example/x#frag", "title": "A", "markdown": "page text " * 400},
+            {"url": "https://a.example/x", "title": "dup", "markdown": "dup"}]}}
+
+    client = FirecrawlClient("fc-test", timeout=5, transport=transport)
+    run = gather(client, ["one", "boom", "empty", "two"], per_query=3, max_chars=100)
+    assert calls == ["one", "boom", "empty", "two"] and run.calls == 4
+    assert [s.source_id for s in run.sources] == ["S1"] and len(run.sources[0].text) == 100
+    assert run.failed_queries == ["boom (timeout)"] and run.empty_queries == ["empty", "two"]
+
+
+def test_gather_stops_on_quota():
+    def transport(*a):
+        raise ProviderError("firecrawl", "quota", "Payment required", 402)
+    with pytest.raises(ProviderError) as e:
+        gather(FirecrawlClient("k", timeout=1, transport=transport), ["q"], per_query=1, max_chars=10)
+    assert e.value.kind == "quota"
+
+
+@pytest.mark.parametrize("status,body,kind", [
+    (401, {"error": {"message": "invalid x-api-key"}}, "auth"),
+    (400, {"error": {"message": "Your credit balance is too low"}}, "quota"),
+    (402, {"error": "Payment Required"}, "quota"),
+    (429, {"error": {"message": "rate limited"}}, "transient"),
+    (529, {"error": {"message": "overloaded"}}, "transient"),
+    (400, {"error": {"message": "bad schema"}}, "request"),
+])
+def test_http_errors_are_sorted(monkeypatch, status, body, kind):
+    def fake_urlopen(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, status, "x", {}, io.BytesIO(json.dumps(body).encode()))
+    monkeypatch.setattr(http.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(ProviderError) as e:
+        http.post_json("p", "https://api.example/x", {}, {"x-api-key": "secret-key"}, 1)
+    assert e.value.kind == kind and "secret-key" not in str(e.value)
+
+
+def test_network_failure_is_transient(monkeypatch):
+    def fake_urlopen(req, timeout):
+        raise urllib.error.URLError("connection refused")
+    monkeypatch.setattr(http.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(ProviderError) as e:
+        http.post_json("p", "https://api.example/x", {}, {}, 1)
+    assert e.value.kind == "transient"

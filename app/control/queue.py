@@ -75,10 +75,12 @@ def fail(conn, c: Claim, error: str, transient: bool, log: list[dict] = ()) -> s
         raise
 
 
-def block(conn, c: Claim, owner: str, detail: str, log: list[dict] = ()) -> None:
+def block(conn, c: Claim, owner: str, detail: str, log: list[dict] = (), provider_calls: int = 0,
+          cost: float = 0.0) -> None:
     try:
-        conn.execute("SELECT block_job(%s, %s, %s, %s, %s::jsonb)",
-                     (c.job_id, c.claim_token, owner, detail, json.dumps(list(log), default=str)))
+        conn.execute("SELECT block_job(%s, %s, %s, %s, %s::jsonb, %s::int, %s::numeric)",
+                     (c.job_id, c.claim_token, owner, detail, json.dumps(list(log), default=str),
+                      provider_calls, cost))
     except Exception as exc:
         if _is_stale(exc):
             raise StaleClaim(str(exc)) from None

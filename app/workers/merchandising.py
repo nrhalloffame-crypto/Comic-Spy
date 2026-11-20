@@ -13,7 +13,7 @@ from app.workers.base import Blocked, Context, Done, register_revision
 
 class MerchandisingHandler:
     def produce(self, ctx: Context) -> AffiliatePackage:
-        if ctx.settings.providers is not Providers.fixture:
+        if ctx.live:
             raise Blocked("operator", "live merchandising is not wired yet (Milestone 4)")
         return AffiliatePackage.model_validate({
             "episode_code": ctx.claim.episode_code, "revision": 1, "placement": "none",

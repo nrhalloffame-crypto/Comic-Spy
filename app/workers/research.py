@@ -1,48 +1,456 @@
 """Agent 1 · Research and fact-checking.
 
-Input: the slate topic. Output: research_brief/1 revision plus claim rows; next stages are
+Input: the slate topic. Output: a research_brief/1 revision plus claim rows; the next stages are
 script (Agent 2) and merchandising (Agent 6), as in the Playbook flow.
-Live research (Claude + Firecrawl deep-research) arrives in Milestone 3; until then live
-mode blocks with a clear owner instead of guessing.
+
+Fixture episodes get a labeled fixture brief. Live episodes run in two passes:
+
+1. Research. Firecrawl searches the web for the screen moment and the comic anchor; Claude reads
+   only those pages and proposes claims with candidate locators. Every finding must quote its
+   source word for word; quotes that are not in the fetched page are dropped. Claude can't watch
+   the scene or open the comic, so every claim leaves this pass as needs_research and the job
+   blocks for the editor, naming exactly what to check.
+2. Confirmation. The editor watches the clip and checks the comic, then records each claim with
+   `comic-spy research confirm` (or rejects it). Retrying the job merges those first-hand checks
+   into a new revision without new provider calls. When no claim is left unresolved and at least
+   one is confirmed, the brief is verified and Script and Merchandising are queued.
 """
 from __future__ import annotations
 
-from app.config import Providers
-from app.workers import fixtures
-from app.workers.base import Blocked, Context, Done, register_revision
+import json
+import re
+from dataclasses import dataclass, field
+from typing import Any
 
+from app.adapters.deep_research import FirecrawlClient, SearchRun, WebSource, gather
+from app.adapters.http import ProviderError
+from app.adapters.models import ClaudeClient
+from app.contracts.handoffs import ResearchBrief
+from app.workers import fixtures
+from app.workers.base import Blocked, Context, Done, TransientError, register_revision
+
+SOURCE_TYPES = ("firsthand_screen", "firsthand_comic", "publisher", "database", "secondary", "other")
+
+
+@dataclass
+class ResearchResult:
+    brief: ResearchBrief
+    provider_calls: int = 0
+    cost: float = 0.0
+    notes: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Lead:
+    episode_code: str
+    slate_number: int
+    character: str
+    publisher: str
+    topic: str
+    moment_to_verify: str
+    comic_lead: str
+    film: str
+    clip_title: str
+    clip_url: str
+
+
+def load_lead(conn, episode_id: int) -> Lead:
+    row = conn.execute(
+        """SELECT e.episode_code, e.slate_number, e.character, e.publisher, e.topic, e.moment_to_verify,
+                  e.comic_lead, c.film, c.title, c.url
+           FROM episodes e JOIN source_clips c ON c.id = e.source_clip_id WHERE e.id = %s""",
+        (episode_id,)).fetchone()
+    return Lead(*row)
+
+
+# ---------------------------------------------------------------------------
+# Pass 1: web research
+# ---------------------------------------------------------------------------
+
+def search_queries(lead: Lead, limit: int) -> list[str]:
+    film_title = re.sub(r"\s*\(\d{4}\)\s*$", "", lead.film)
+    queries = [
+        f"{lead.film} {lead.clip_title} scene {lead.moment_to_verify}",
+        f"{film_title} movie {lead.character} {lead.moment_to_verify}",
+        f"{lead.comic_lead} {lead.character}",
+        f"{lead.comic_lead.split(',')[0]} comic synopsis pages",
+        f"{lead.character} {lead.topic} {film_title} comic comparison",
+    ]
+    return queries[:limit]
+
+
+SYSTEM_PROMPT = """You are Agent 1, the research and fact-checking agent for Comic Spy, a YouTube Shorts \
+channel that compares a superhero film moment with the comic it draws on. Your brief goes to the \
+script writer, so accuracy beats completeness.
+
+Rules:
+- Use ONLY the numbered web sources provided. Do not use outside knowledge to fill gaps; if a fact \
+is not in the sources, say it is missing.
+- Every finding must quote its source WORD FOR WORD (a short excerpt, under 300 characters, copied \
+exactly). Findings whose quote is not in the source are discarded automatically.
+- Never invent a timestamp, page or panel number. Give a timestamp or page only if a source states \
+it; otherwise describe a reproducible scene locator (what happens just before and after) and leave \
+the number empty.
+- You cannot watch the film clip or see the comic pages. A person will check each claim first-hand, \
+so write `gap` as precise instructions for that check: what to look for, where (the linked clip, \
+the comic issue), and what would confirm or refute it.
+- Separate observations (what is shown) from interpretations. Label thematic parallels as \
+interpretation or thematic_parallel, never as observation.
+- Name the specific release or cut for the screen side when sources identify it; otherwise say \
+which release must be identified.
+- Prefer firsthand and publisher or database sources over fan commentary; keep conflicting evidence \
+as findings marked as conflicts.
+- If the sources do not support the proposed comparison, say so in supported_comparison and \
+propose the narrower comparison they do support. A plausible but unsupported idea goes in \
+unsupported_ideas, not in claims.
+- Production will use original illustrated reconstructions. List clearance needs for any source \
+media someone might want to show (film frames, comic panels)."""
+
+LOCATOR_SCREEN = {
+    "type": "object",
+    "properties": {
+        "release_or_cut": {"type": "string", "description": "Specific release or cut, or what must be identified"},
+        "timestamp_start": {"type": ["string", "null"], "description": "Only if a source states it"},
+        "timestamp_end": {"type": ["string", "null"]},
+        "scene_locator": {"type": "string", "description": "Reproducible description of where the moment is"},
+    },
+    "required": ["release_or_cut", "scene_locator"],
+}
+LOCATOR_COMIC = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string"},
+        "issue": {"type": "string"},
+        "continuity": {"type": "string", "description": "Earth-616, Mirage, IDW or other"},
+        "page": {"type": ["string", "null"], "description": "Only if a source states it"},
+        "panel": {"type": ["string", "null"]},
+        "scene_locator": {"type": "string", "description": "Reproducible description of the comic moment"},
+    },
+    "required": ["title", "issue", "continuity", "scene_locator"],
+}
+BRIEF_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "claims": {
+            "type": "array", "minItems": 1, "maxItems": 4,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "statement": {"type": "string"},
+                    "kind": {"type": "string", "enum": ["observation", "interpretation", "thematic_parallel"]},
+                    "screen": LOCATOR_SCREEN,
+                    "comic": LOCATOR_COMIC,
+                    "screen_shows": {"type": "string", "description": "What the screen moment shows, per the sources"},
+                    "comic_shows": {"type": "string", "description": "What the comic moment shows, per the sources"},
+                    "findings": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "source_id": {"type": "string", "description": "S1, S2, ..."},
+                                "excerpt": {"type": "string", "description": "Exact quote from that source"},
+                                "source_type": {"type": "string", "enum": list(SOURCE_TYPES)},
+                                "relation": {"type": "string", "enum": ["supports", "conflicts"]},
+                            },
+                            "required": ["source_id", "excerpt", "source_type", "relation"],
+                        },
+                    },
+                    "gap": {"type": "string", "description": "What the editor must check first-hand, precisely"},
+                },
+                "required": ["statement", "kind", "screen", "comic", "screen_shows", "comic_shows", "findings", "gap"],
+            },
+        },
+        "supported_comparison": {"type": "string"},
+        "observations": {"type": "array", "items": {"type": "string"}},
+        "interpretations": {"type": "array", "items": {"type": "string"}},
+        "unsupported_ideas": {"type": "array", "items": {"type": "string"}},
+        "clearance_needs": {
+            "type": "array",
+            "items": {"type": "object", "properties": {
+                "description": {"type": "string"},
+                "intended_use": {"type": "string", "enum": ["production", "release"]},
+                "note": {"type": "string"}},
+                "required": ["description", "intended_use"]},
+        },
+        "lesson_note": {"type": "string", "description": "One line: what helped or hurt finding the evidence"},
+    },
+    "required": ["claims", "supported_comparison", "observations", "interpretations", "lesson_note"],
+}
+
+
+def user_prompt(lead: Lead, sources: list[WebSource]) -> str:
+    parts = [
+        f"Episode {lead.episode_code} (slate #{lead.slate_number}), {lead.publisher}, character: {lead.character}.",
+        f"Topic: {lead.topic}",
+        f"Screen moment to verify: {lead.moment_to_verify}",
+        f"Film: {lead.film}. Linked clip: \"{lead.clip_title}\" {lead.clip_url}",
+        f"Proposed comic anchor: {lead.comic_lead}",
+        "",
+        "Web sources (the only evidence you may use):",
+    ]
+    for s in sources:
+        parts += [f"\n=== {s.source_id} · {s.title} · {s.url}", f"Search: {s.query}",
+                  f"Summary: {s.description}" if s.description else "", s.text or "(no page text)"]
+    parts.append("\nFill in the research brief.")
+    return "\n".join(p for p in parts if p is not None)
+
+
+def _norm(text: str) -> str:
+    text = re.sub(r"[‘’]", "'", text)
+    text = re.sub(r"[“”]", '"', text)
+    text = re.sub(r"[*_`>#\[\]]", "", text)
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def quote_in_source(excerpt: str, source: WebSource) -> bool:
+    q = _norm(excerpt)
+    return len(q) >= 12 and q in _norm(f"{source.title} {source.description} {source.text}")
+
+
+def build_live_brief(lead: Lead, draft: dict, run: SearchRun) -> tuple[ResearchBrief, dict]:
+    """Turn Claude's draft into a contract brief: quotes checked, every claim needs_research."""
+    by_id = {s.source_id: s for s in run.sources}
+    dropped: list[str] = []
+    claims = []
+    for i, c in enumerate(draft.get("claims") or [], start=1):
+        findings = []
+        for f in c.get("findings") or []:
+            src = by_id.get(str(f.get("source_id", "")).strip())
+            excerpt = str(f.get("excerpt") or "").strip()
+            if not src or not quote_in_source(excerpt, src):
+                dropped.append(f"C{i:02d}:{f.get('source_id')}")
+                continue
+            claim_id = f"{lead.episode_code}-C{i:02d}"
+            st = f.get("source_type") if f.get("source_type") in SOURCE_TYPES else "other"
+            if st in ("firsthand_screen", "firsthand_comic"):
+                st = "secondary"   # a web page is never a first-hand look at the film or comic
+            findings.append({"url": src.url, "source_type": st, "excerpt": excerpt[:500],
+                             **({"conflicts_with": [claim_id]} if f.get("relation") == "conflicts"
+                                else {"supports_claim": claim_id})})
+        screen, comic = c.get("screen") or {}, c.get("comic") or {}
+        screen_loc = {"film": lead.film, "release_or_cut": screen.get("release_or_cut") or "release not identified",
+                      "source_url": lead.clip_url, "timestamp_start": screen.get("timestamp_start") or None,
+                      "timestamp_end": screen.get("timestamp_end") or None,
+                      "scene_locator": screen.get("scene_locator") or None}
+        comic_loc = {"title": comic.get("title") or lead.comic_lead, "issue": comic.get("issue") or "unknown",
+                     "continuity": comic.get("continuity") or "other", "page": comic.get("page") or None,
+                     "panel": comic.get("panel") or None, "scene_locator": comic.get("scene_locator") or None}
+        gap = (c.get("gap") or "").strip() or "Editor must confirm both locators first-hand."
+        if not findings:
+            gap = "No quoted source supports this claim. " + gap
+        claims.append({
+            "claim_id": f"{lead.episode_code}-C{i:02d}", "statement": c.get("statement", "").strip(),
+            "kind": c.get("kind") if c.get("kind") in ("observation", "interpretation", "thematic_parallel")
+            else "interpretation",
+            "status": "needs_research",
+            "screen": screen_loc if (screen_loc["timestamp_start"] or screen_loc["scene_locator"]) else None,
+            "comic": comic_loc if (comic_loc["page"] or comic_loc["scene_locator"]) else None,
+            "screen_shows": c.get("screen_shows"), "comic_shows": c.get("comic_shows"),
+            "gap": f"First-hand check needed: {gap}"[:2000], "findings": findings,
+        })
+    failed = [f"failed: {q}" for q in run.failed_queries] + [f"no useful results: {q}" for q in run.empty_queries]
+    failed += [f"no idea supported: {u}" for u in draft.get("unsupported_ideas") or []]
+    brief = ResearchBrief.model_validate({
+        "episode_code": lead.episode_code, "slate_number": lead.slate_number, "character": lead.character,
+        "status": "needs_research", "claims": claims,
+        "supported_comparison": draft.get("supported_comparison"),
+        "observations": draft.get("observations") or [], "interpretations": draft.get("interpretations") or [],
+        "clearance_needs": [n for n in draft.get("clearance_needs") or [] if n.get("description")],
+        "failed_searches": failed, "lesson_note": draft.get("lesson_note"),
+    })
+    return brief, {"dropped_unquoted_findings": dropped, "sources": len(run.sources)}
+
+
+def research_live(ctx: Context, lead: Lead) -> ResearchResult:
+    s = ctx.settings
+    key = lambda v: v.get_secret_value() if v else ""  # noqa: E731
+    try:
+        web = FirecrawlClient(key(s.firecrawl_api_key), timeout=s.provider_timeout_seconds)
+        model = ClaudeClient(key(s.anthropic_api_key), s.anthropic_model, timeout=s.provider_timeout_seconds,
+                             usd_per_mtok_in=s.anthropic_usd_per_mtok_in,
+                             usd_per_mtok_out=s.anthropic_usd_per_mtok_out)
+    except ProviderError as exc:
+        raise Blocked("operator", str(exc)) from None
+
+    queries = search_queries(lead, s.research_max_searches)
+    try:
+        run = gather(web, queries, per_query=s.research_results_per_search, max_chars=s.research_source_chars)
+    except ProviderError as exc:
+        _raise_provider(exc, calls=len(queries), cost=0.0)
+    ctx.log("web search finished", searches=run.calls, sources=len(run.sources),
+            empty=len(run.empty_queries), failed=len(run.failed_queries))
+    if not run.sources:
+        if run.failed_queries and not run.empty_queries:
+            raise TransientError(f"every search failed: {run.failed_queries}")
+        raise Blocked("research", f"no web sources found for {lead.episode_code}; searched: {queries}",
+                      provider_calls=run.calls)
+
+    # Keep the prompt inside the per-brief spend cap (about 4 characters per token, plus output).
+    sources = list(run.sources)
+    max_out = 8000
+    budget_in_tokens = (s.research_max_cost_usd * 1_000_000 - max_out * s.anthropic_usd_per_mtok_out) \
+        / max(s.anthropic_usd_per_mtok_in, 1e-9)
+    prompt = user_prompt(lead, sources)
+    while len(prompt) / 4 > budget_in_tokens and len(sources) > 1:
+        sources.pop()
+        prompt = user_prompt(lead, sources)
+    if len(prompt) / 4 > budget_in_tokens:
+        raise Blocked("operator", f"research prompt exceeds RESEARCH_MAX_COST_USD={s.research_max_cost_usd}",
+                      provider_calls=run.calls)
+
+    try:
+        result = model.structured(system=SYSTEM_PROMPT, user=prompt, tool_name="research_brief",
+                                  tool_description="Record the research brief for this episode.",
+                                  schema=BRIEF_SCHEMA, max_tokens=max_out)
+    except ProviderError as exc:
+        _raise_provider(exc, calls=run.calls + 1, cost=0.0)
+    calls, cost = run.calls + 1, result.usage.cost_usd
+    ctx.log("model finished", model=result.model, input_tokens=result.usage.input_tokens,
+            output_tokens=result.usage.output_tokens, est_cost_usd=cost)
+    try:
+        brief, notes = build_live_brief(lead, result.data, run)
+    except Exception as exc:  # the draft didn't fit the contract: keep the spend, route to research
+        raise Blocked("research", f"model draft did not fit research_brief/1: {exc}"[:900],
+                      provider_calls=calls, cost=cost) from None
+    notes.update(model=result.model, input_tokens=result.usage.input_tokens,
+                 output_tokens=result.usage.output_tokens, sources_used=len(sources))
+    ctx.log("brief drafted", claims=len(brief.claims), **{k: v for k, v in notes.items() if k != "model"})
+    return ResearchResult(brief, provider_calls=calls, cost=cost, notes=notes)
+
+
+def _raise_provider(exc: ProviderError, *, calls: int, cost: float):
+    if exc.kind == "transient":
+        raise TransientError(str(exc)) from None
+    if exc.kind == "quota":
+        raise Blocked("operator", f"{exc.provider} credit is used up ({exc.detail}); top up or wait for the "
+                      "monthly refresh, then retry this job", provider_calls=calls, cost=cost) from None
+    if exc.kind == "auth":
+        raise Blocked("operator", f"{exc.provider} key was rejected; fix it in .env and retry",
+                      provider_calls=calls, cost=cost) from None
+    raise Blocked("operator", str(exc)[:900], provider_calls=calls, cost=cost) from None
+
+
+# ---------------------------------------------------------------------------
+# Pass 2: merge the editor's first-hand confirmations
+# ---------------------------------------------------------------------------
+
+def merge_confirmations(brief: ResearchBrief, confirmations: list[dict], lead: Lead) -> ResearchBrief | None:
+    """New brief with confirmed/rejected claims applied, or None if nothing new was confirmed."""
+    latest = {}
+    for c in confirmations:  # ordered by id; the latest decision per claim wins
+        latest[c["claim_key"]] = c
+    if not latest:
+        return None
+    data = brief.model_dump(mode="json")
+    changed = False
+    for claim in data["claims"]:
+        conf = latest.get(claim["claim_id"])
+        if not conf or claim["status"] != "needs_research":
+            continue
+        changed = True
+        who = conf["confirmed_by"]
+        if conf["decision"] == "rejected":
+            claim["status"] = "unsupported"
+            claim["gap"] = f"Rejected by {who} on first-hand check: {conf['note']}"
+            continue
+        clip_url = lead.clip_url
+        screen = claim.get("screen") or {"film": lead.film, "source_url": clip_url}
+        screen.update(release_or_cut=conf["screen_release"], timestamp_start=conf["screen_start"],
+                      timestamp_end=conf["screen_end"], source_url=screen.get("source_url") or clip_url)
+        comic = claim.get("comic") or {"title": lead.comic_lead, "issue": "unknown", "continuity": "other"}
+        comic.update(page=conf["comic_page"], panel=conf["comic_panel"])
+        claim.update(status="verified", screen=screen, comic=comic, gap=None,
+                     screen_shows=conf["screen_shows"], comic_shows=conf["comic_shows"])
+        note = f" Note: {conf['note']}" if conf.get("note") else ""
+        claim["findings"] = list(claim.get("findings") or []) + [
+            {"url": screen.get("source_url") or clip_url, "source_type": "firsthand_screen",
+             "excerpt": f"Checked by {who} at {conf['screen_start']}: {conf['screen_shows']}{note}"[:500],
+             "supports_claim": claim["claim_id"]},
+            {"url": f"comic:{comic.get('title')} {comic.get('issue')} p.{conf['comic_page']}",
+             "source_type": "firsthand_comic",
+             "excerpt": f"Checked by {who}, page {conf['comic_page']}"
+                        f"{', panel ' + conf['comic_panel'] if conf.get('comic_panel') else ''}: "
+                        f"{conf['comic_shows']}"[:500],
+             "supports_claim": claim["claim_id"]},
+        ]
+    if not changed:
+        return None
+    statuses = [c["status"] for c in data["claims"]]
+    data["status"] = "verified" if "verified" in statuses and "needs_research" not in statuses else "needs_research"
+    return ResearchBrief.model_validate(data)
+
+
+def pending_confirmations(conn, episode_id: int, brief_revision_id: int) -> list[dict]:
+    rows = conn.execute(
+        """SELECT claim_key, decision, screen_release, screen_start, screen_end, screen_shows, comic_page,
+                  comic_panel, comic_shows, note, confirmed_by
+           FROM research_confirmations WHERE episode_id = %s AND brief_revision_id = %s ORDER BY id""",
+        (episode_id, brief_revision_id)).fetchall()
+    cols = ("claim_key", "decision", "screen_release", "screen_start", "screen_end", "screen_shows", "comic_page",
+            "comic_panel", "comic_shows", "note", "confirmed_by")
+    return [dict(zip(cols, r)) for r in rows]
+
+
+def needs_research_detail(brief: ResearchBrief) -> str:
+    open_ = [c.claim_id for c in brief.claims if c.status.value == "needs_research"]
+    return (f"needs_research: confirm or reject {open_} first-hand "
+            f"(comic-spy research show {brief.episode_code}), then retry this job")
+
+
+# ---------------------------------------------------------------------------
+# Handler
+# ---------------------------------------------------------------------------
 
 class ResearchHandler:
-    def produce(self, ctx: Context):
-        row = ctx.conn.execute(
-            """SELECT e.episode_code, e.slate_number, e.character, c.film, c.url, e.comic_lead
-               FROM episodes e JOIN source_clips c ON c.id = e.source_clip_id WHERE e.id = %s""",
-            (ctx.claim.episode_id,)).fetchone()
-        if ctx.settings.providers is not Providers.fixture:
-            raise Blocked("operator", "live research providers are not wired yet (Milestone 3: Claude + Firecrawl)")
-        brief = fixtures.research_brief(*row)
-        ctx.log("fixture brief prepared", claims=len(brief.claims))
-        return brief
+    def produce(self, ctx: Context) -> ResearchResult:
+        lead = load_lead(ctx.conn, ctx.claim.episode_id)
+        if not ctx.live:
+            brief = fixtures.research_brief(lead.episode_code, lead.slate_number, lead.character, lead.film,
+                                            lead.clip_url, lead.comic_lead)
+            ctx.log("fixture brief prepared", claims=len(brief.claims))
+            return ResearchResult(brief)
 
-    def register(self, ctx: Context, brief) -> Done:
+        current = ctx.conn.execute(
+            """SELECT r.id, r.content, r.handoff_status FROM episodes e
+               JOIN document_revisions r ON r.id = e.current_brief_revision_id WHERE e.id = %s""",
+            (ctx.claim.episode_id,)).fetchone()
+        if current and current[2] == "needs_research":
+            brief = ResearchBrief.model_validate(current[1])
+            merged = merge_confirmations(brief, pending_confirmations(ctx.conn, ctx.claim.episode_id, current[0]), lead)
+            if merged is None:
+                raise Blocked("editor", "no new confirmations recorded. " + needs_research_detail(brief))
+            ctx.log("merged editor confirmations", status=merged.status, from_revision=current[0])
+            return ResearchResult(merged, notes={"merged_from_revision": current[0]})
+        if current and current[2] == "verified":
+            raise Blocked("operator", f"{lead.episode_code} already has a verified brief (revision {current[0]})")
+        return research_live(ctx, lead)
+
+    def register(self, ctx: Context, result: ResearchResult) -> Done:
+        brief = result.brief
         content = brief.model_dump(mode="json")
-        rev_id, _ = register_revision(ctx, "research_brief", brief.schema_version, content, brief.status)
+        rev_id, _ = register_revision(ctx, "research_brief", brief.schema_version, content, brief.status,
+                                      input_revision_id=result.notes.get("merged_from_revision"))
         for c in brief.claims:
+            evidence = [f.model_dump(mode="json") for f in c.findings]
             ctx.conn.execute(
                 """INSERT INTO claims (episode_id, brief_revision_id, claim_key, statement, claim_kind,
                                        verification_status, screen_title, screen_release, screen_locator,
                                        comic_title, comic_issue, comic_continuity, comic_locator, evidence, gap)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '[]', %s)""",
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s)""",
                 (ctx.claim.episode_id, rev_id, c.claim_id, c.statement, c.kind.value, c.status.value,
                  c.screen.film if c.screen else None, c.screen.release_or_cut if c.screen else None,
                  (c.screen.timestamp_start or c.screen.scene_locator) if c.screen else None,
                  c.comic.title if c.comic else None, c.comic.issue if c.comic else None,
                  str(c.comic.continuity.value if hasattr(c.comic.continuity, "value") else c.comic.continuity)
                  if c.comic else None,
-                 (c.comic.page or c.comic.scene_locator) if c.comic else None, c.gap))
+                 (c.comic.page or c.comic.scene_locator) if c.comic else None,
+                 json.dumps(evidence), c.gap))
         ctx.conn.execute("UPDATE episodes SET current_brief_revision_id = %s WHERE id = %s",
                          (rev_id, ctx.claim.episode_id))
+        calls, cost = result.provider_calls, result.cost
         if brief.status != "verified":
-            unresolved = [c.claim_id for c in brief.claims if c.status.value != "verified"]
-            return Done(revision_id=rev_id, block=("research", f"needs_research: unresolved claims {unresolved}"))
-        return Done(revision_id=rev_id, next_stages=("script", "merchandising"))
+            owner = "editor" if ctx.live else "research"
+            detail = needs_research_detail(brief) if ctx.live else \
+                f"needs_research: unresolved claims {[c.claim_id for c in brief.claims if c.status.value != 'verified']}"
+            return Done(revision_id=rev_id, block=(owner, detail), provider_calls=calls, cost=cost)
+        return Done(revision_id=rev_id, next_stages=("script", "merchandising"), provider_calls=calls, cost=cost)

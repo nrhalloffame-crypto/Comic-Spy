@@ -44,10 +44,12 @@ class TransientError(RuntimeError):
 class Blocked(RuntimeError):
     """Needs a person or another stage: missing evidence, media, clearance or approval."""
 
-    def __init__(self, owner: str, detail: str):
+    def __init__(self, owner: str, detail: str, *, provider_calls: int = 0, cost: float = 0.0):
         super().__init__(detail)
         self.owner = owner
         self.detail = detail
+        self.provider_calls = provider_calls  # spend so far, recorded on the blocked attempt
+        self.cost = cost
 
 
 @dataclass(frozen=True)
@@ -82,6 +84,15 @@ class Context:
     def key(self, revision: int, filename: str) -> str:
         return episode_key(self.settings.app_env.value, self.claim.episode_code, self.claim.stage,
                            revision, self.claim.attempt_no, filename)
+
+    @property
+    def live(self) -> bool:
+        """Real providers for this episode: a live episode, or PROVIDERS=live for every episode."""
+        from app.config import Providers
+        if self.settings.providers is Providers.live:
+            return True
+        row = self.conn.execute("SELECT live FROM episodes WHERE id = %s", (self.claim.episode_id,)).fetchone()
+        return bool(row and row[0])
 
     @property
     def attempt_id(self) -> int:
@@ -218,7 +229,7 @@ def run_one(connect: Callable, settings: Settings, store: ObjectStore, handlers:
                     if done.block:
                         owner, detail = done.block
                         ctx.log("blocked", owner=owner, detail=detail)
-                        queue.block(conn, c, owner, detail, ctx.entries)
+                        queue.block(conn, c, owner, detail, ctx.entries, done.provider_calls, done.cost)
                         return c
                     ctx.log("completed", seconds=round(time.monotonic() - started, 2),
                             next_stages=list(done.next_stages))
@@ -230,7 +241,7 @@ def run_one(connect: Callable, settings: Settings, store: ObjectStore, handlers:
                 log.warning("job=%s attempt=%s lost its lease; output discarded", c.job_id, c.attempt_no)
             except Blocked as b:
                 ctx.log("blocked", owner=b.owner, detail=b.detail)
-                _settle(lambda: queue.block(conn, c, b.owner, b.detail, ctx.entries))
+                _settle(lambda: queue.block(conn, c, b.owner, b.detail, ctx.entries, b.provider_calls, b.cost))
             except TransientError as exc:
                 ctx.log("transient failure", error=str(exc))
                 _settle(lambda: queue.fail(conn, c, str(exc), True, ctx.entries))

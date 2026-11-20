@@ -34,7 +34,7 @@ def _summary(ctx: Context) -> tuple[str, dict]:
         "approval": {"id": release[4], "editor": release[5], "render_id": release[6], "render_sha256": release[2]},
         "release": {"id": release[0], "video_id": release[1], "status": release[3]},
     }
-    fixture = ctx.settings.providers is Providers.fixture
+    fixture = not ctx.live
     lines = [
         "---",
         f"episode: {code}",
@@ -66,7 +66,7 @@ class MemoryHandler:
     def produce(self, ctx: Context):
         text, links = _summary(ctx)
         folder = ctx.settings.vault_path / "episodes"
-        if ctx.settings.providers is Providers.fixture:
+        if not ctx.live:
             folder = folder / "_fixtures"
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"{ctx.claim.episode_code}.md"

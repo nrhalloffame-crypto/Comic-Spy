@@ -24,7 +24,7 @@ class ReportingHandler:
             (ctx.claim.input_release_id,)).fetchone()
         if not video_id:
             raise Blocked("publishing", f"release {ctx.claim.input_release_id} has no video ID yet")
-        if ctx.settings.providers is not Providers.fixture:
+        if ctx.live:
             raise Blocked("operator", "live YouTube Analytics reporting is not wired yet (Milestone 4)")
         start = uploaded.astimezone(timezone.utc) if uploaded else datetime.now(timezone.utc)
         ctx.log("fixture report window", video_id=video_id)

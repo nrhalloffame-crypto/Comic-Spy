@@ -62,6 +62,15 @@ class Settings(BaseModel, frozen=True):
     providers: Providers | None = None   # default: fixture in local/test, live elsewhere
     anthropic_api_key: SecretStr | None = None
     firecrawl_api_key: SecretStr | None = None
+    # Live research (Agent 1). Prices are the API list rates, used to estimate each job's cost.
+    anthropic_model: str = "claude-sonnet-5-5"
+    anthropic_usd_per_mtok_in: float = Field(default=2.0, ge=0)
+    anthropic_usd_per_mtok_out: float = Field(default=10.0, ge=0)
+    provider_timeout_seconds: float = Field(default=180.0, gt=0)
+    research_max_searches: int = Field(default=5, ge=1, le=12)        # Firecrawl searches per brief
+    research_results_per_search: int = Field(default=4, ge=1, le=10)
+    research_source_chars: int = Field(default=6000, ge=500, le=40000)  # page text kept per source
+    research_max_cost_usd: float = Field(default=1.0, gt=0)            # model spend cap per brief
     # Illustrations (Google Gemini image, decision 0001). "vertex" spends the Google Cloud Free Trial
     # credit; "studio" is the AI Studio key with prepaid credit (fallback after the trial).
     gemini_backend: Literal["vertex", "studio"] = "vertex"

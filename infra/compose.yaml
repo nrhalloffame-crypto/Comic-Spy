@@ -102,6 +102,9 @@ services:
       DATABASE_URL: postgresql://svc_worker:${SVC_WORKER_PASSWORD:-worker-local-only}@db:5432/comicspy
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      RESEARCH_MAX_SEARCHES: ${RESEARCH_MAX_SEARCHES:-5}
+      RESEARCH_MAX_COST_USD: ${RESEARCH_MAX_COST_USD:-1.0}
     volumes: ["../vault:/vault"]
     command: ["worker", "run", "--role", "production"]
 

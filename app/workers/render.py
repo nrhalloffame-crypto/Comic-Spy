@@ -240,7 +240,7 @@ class _RenderStage:
                                   (ctx.claim.input_revision_id,)).fetchone()[0]
         if status != "ready_for_production":
             raise Blocked("script", f"storyboard revision {ctx.claim.input_revision_id} is {status}")
-        if ctx.settings.providers is not Providers.fixture:
+        if ctx.live:
             raise Blocked("operator", "live illustration and narration are not wired yet (Milestone 3)")
         kristen_dir, narration, used = _fetch_inputs(ctx)
         media, captions, checks = render_fixture_preview(
