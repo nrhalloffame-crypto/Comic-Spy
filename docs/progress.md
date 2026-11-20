@@ -37,7 +37,7 @@ Each numbered step from `docs/plan/implementation_guide.md` (the local-pilot ver
 - ✅ **Completion check:** lease recovery and single-output acceptance are tested in SQL (`tests/sql/test_queue.sql`) and with real workers (`tests/integration/test_queue_recovery.py`).
 
 ## 4 · Agents and media ⬜ (Milestone 3)
-Fixture versions of every stage exist. Provider keys are in place on the owner's Mac: Claude, Firecrawl and Gemini (AI Studio, now the fallback). Images will go through Vertex AI on the Google Cloud Free Trial credit; the trial project and its service-account key are still to do. Voice Studio and Kristen's voice are still to do.
+Fixture versions of every stage exist. Provider keys are in place on the owner's Mac: Claude, Firecrawl and Gemini (AI Studio, now the fallback). Images go through Vertex AI on the Google Cloud credit: project, $70/month enforced spend cap, service account and key are in place (2026-11-20). Voice Studio and Kristen's voice are still to do.
 
 ## 5 · Publishing and memory 🟡
 - 🟡 5.1–5.3 Checks are enforced before upload, the session reference is saved before sending, scheduling starts disabled and can be paused. Real uploads are Milestone 4.
