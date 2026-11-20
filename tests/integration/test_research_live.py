@@ -112,6 +112,10 @@ def test_live_research_needs_first_hand_confirmation(env):
 
     # Pass 2: the editor confirms C01 and rejects C02; the job re-queues itself.
     with editor() as conn:
+        # The fake sources are all one website, so the comic side can't be verified from sources.
+        with pytest.raises(rc.ResearchCommandError, match="2 different websites"):
+            rc.record_decision(conn, CODE, "CS-030-C01", "confirmed", screen_release="r", screen_start="0:41",
+                               screen_shows="dodge", comic_basis="sources")
         cb, open_ = rc.record_decision(conn, CODE, "CS-030-C01", "confirmed", screen_release="Movieclips upload",
                                        screen_start="0:41", screen_end="0:47", screen_shows="Peter dodges",
                                        comic_page="4", comic_panel="2", comic_shows="Peter tests powers", note=None)

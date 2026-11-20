@@ -520,23 +520,30 @@ def _after_decision(conn, cb, open_claims, actor) -> None:
 @click.option("--start", "screen_start", required=True, help="Timestamp where the moment starts, e.g. 0:41")
 @click.option("--end", "screen_end", help="Timestamp where it ends")
 @click.option("--screen-shows", required=True, help="What you saw on screen, in one sentence")
-@click.option("--page", "comic_page", required=True, help="Comic page you checked")
+@click.option("--comic-from-sources", is_flag=True,
+              help="Verify the comic side from the brief's quoted sources (2+ websites, 1+ publisher/database) "
+                   "instead of a page you checked")
+@click.option("--page", "comic_page", help="Comic page you checked (not needed with --comic-from-sources)")
 @click.option("--panel", "comic_panel", help="Panel on that page")
-@click.option("--comic-shows", required=True, help="What the comic shows, in one sentence")
+@click.option("--comic-shows", help="What the comic shows, in one sentence, in your own words")
 @click.option("--note")
 @click.option("--as", "actor")
-def research_confirm(episode_code, claim_key, release, screen_start, screen_end, screen_shows, comic_page,
-                     comic_panel, comic_shows, note, actor) -> None:
-    """Editor: record that you checked a claim first-hand (both the scene and the comic page)."""
+def research_confirm(episode_code, claim_key, release, screen_start, screen_end, screen_shows, comic_from_sources,
+                     comic_page, comic_panel, comic_shows, note, actor) -> None:
+    """Editor: confirm a claim. You check the scene first-hand; the comic side is either a page you checked
+    or, with --comic-from-sources, the brief's quoted sources."""
     from app.control.research import record_decision
     from app.db import connect
 
+    if not comic_from_sources and not (comic_page and comic_shows):
+        raise click.UsageError("give --page and --comic-shows, or use --comic-from-sources")
     with connect(get_settings().database_url) as conn:
         cb, open_claims = _research_call(lambda: record_decision(
             conn, episode_code, claim_key, "confirmed", screen_release=release, screen_start=screen_start,
             screen_end=screen_end, screen_shows=screen_shows, comic_page=comic_page, comic_panel=comic_panel,
-            comic_shows=comic_shows, note=note))
-        click.echo(f"{claim_key} confirmed")
+            comic_shows=comic_shows, note=note,
+            comic_basis="sources" if comic_from_sources else "firsthand"))
+        click.echo(f"{claim_key} confirmed" + (" (comic side from sources)" if comic_from_sources else ""))
         _after_decision(conn, cb, open_claims, _identity(actor))
 
 

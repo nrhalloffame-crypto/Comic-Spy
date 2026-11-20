@@ -77,6 +77,11 @@ def format_brief(cb: CurrentBrief, decisions: dict[str, str]) -> str:
             out.append(f"  Comic shows:  {c.comic_shows}")
         if c.gap:
             out.append(f"  To check: {c.gap}")
+        if c.status.value == "needs_research":
+            from app.workers.research import comic_sources_check
+
+            ok, why = comic_sources_check(c)
+            out.append(f"  Comic from sources: {'eligible' if ok else 'not eligible'} ({why})")
         if c.claim_id in decisions:
             out.append(f"  Your decision so far: {decisions[c.claim_id]} (applied when the job reruns)")
         for f in c.findings:
@@ -112,6 +117,13 @@ def record_decision(conn, episode_code: str, claim_key: str, decision: str, **fi
                                    f"(claims: {[c.claim_id for c in cb.brief.claims]})")
     if claim.status.value != "needs_research":
         raise ResearchCommandError(f"{claim_key} is already {claim.status.value}")
+    if decision == "confirmed" and fields.get("comic_basis") == "sources":
+        from app.workers.research import comic_sources_check
+
+        ok, why = comic_sources_check(claim)
+        if not ok:
+            raise ResearchCommandError(f"{claim_key}: the comic side can't be verified from sources: {why}. "
+                                       "Check the comic first-hand (--page, --comic-shows) or reject the claim.")
     cols = ["episode_id", "brief_revision_id", "claim_key", "decision", *fields.keys()]
     conn.execute(f"INSERT INTO research_confirmations ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})",
                  (cb.episode_id, cb.revision_id, claim_key, decision, *fields.values()))

@@ -105,6 +105,12 @@ propose the narrower comparison they do support. A plausible but unsupported ide
 unsupported_ideas, not in claims.
 - Production will use original illustrated reconstructions. List clearance needs for any source \
 media someone might want to show (film frames, comic panels).
+- Never reproduce the comic's own dialogue, captions or sound effects, even when a source quotes \
+them: describe what happens in your own words. Your source excerpts quote the summary or article, \
+not the comic's text.
+- Prefer comic sources that a reader can check: publisher issue pages and comic databases (for \
+example the Grand Comics Database) as well as synopses. Comic claims are verified from at least two \
+independent sources, so look for a second source that agrees.
 - Be concise: 1 to 3 claims, at most 4 findings per claim, one or two sentences per field. The \
 brief is a checklist for a person, not an essay."""
 
@@ -334,6 +340,29 @@ def _raise_provider(exc: ProviderError, *, calls: int, cost: float):
 # Pass 2: merge the editor's first-hand confirmations
 # ---------------------------------------------------------------------------
 
+STRONG_SOURCE_TYPES = ("publisher", "database")
+
+
+def _domain(url: str) -> str:
+    host = re.sub(r"^[a-z]+://", "", url.lower()).split("/")[0].split(":")[0]
+    return host[4:] if host.startswith("www.") else host
+
+
+def comic_sources_check(claim) -> tuple[bool, str]:
+    """Comic side verified from sources: at least two quoted, supporting findings from different
+    websites, at least one of them a publisher page or comic database (decision 0001)."""
+    findings = claim["findings"] if isinstance(claim, dict) else [f.model_dump(mode="json") for f in claim.findings]
+    support = [f for f in findings if f.get("supports_claim") and not str(f.get("url", "")).startswith("comic:")
+               and f.get("source_type") not in ("firsthand_screen", "firsthand_comic")]
+    domains = {_domain(f["url"]) for f in support}
+    strong = [f for f in support if f.get("source_type") in STRONG_SOURCE_TYPES]
+    if len(domains) < 2:
+        return False, f"needs supporting quotes from at least 2 different websites (has {len(domains)})"
+    if not strong:
+        return False, "needs at least one supporting quote from a publisher page or comic database"
+    return True, f"{len(support)} quoted findings from {len(domains)} websites, {len(strong)} publisher/database"
+
+
 def merge_confirmations(brief: ResearchBrief, confirmations: list[dict], lead: Lead) -> ResearchBrief | None:
     """New brief with confirmed/rejected claims applied, or None if nothing new was confirmed."""
     latest = {}
@@ -358,21 +387,33 @@ def merge_confirmations(brief: ResearchBrief, confirmations: list[dict], lead: L
         screen.update(release_or_cut=conf["screen_release"], timestamp_start=conf["screen_start"],
                       timestamp_end=conf["screen_end"], source_url=screen.get("source_url") or clip_url)
         comic = claim.get("comic") or {"title": lead.comic_lead, "issue": "unknown", "continuity": "other"}
-        comic.update(page=conf["comic_page"], panel=conf["comic_panel"])
-        claim.update(status="verified", screen=screen, comic=comic, gap=None,
-                     screen_shows=conf["screen_shows"], comic_shows=conf["comic_shows"])
+        from_sources = conf.get("comic_basis") == "sources"
+        if from_sources:
+            ok, why = comic_sources_check(claim)
+            if not ok:  # the rule wasn't met: keep the claim open and say why
+                claim["gap"] = (f"{who} confirmed the screen side, but the comic side can't be verified from "
+                                f"sources: {why}. Check the comic first-hand or reject the claim.")[:2000]
+                continue
+            if not comic.get("page") and not comic.get("scene_locator"):
+                claim["gap"] = "The comic side has no scene locator to verify from sources."
+                continue
+        else:
+            comic.update(page=conf["comic_page"], panel=conf["comic_panel"])
+        claim.update(status="verified", screen=screen, comic=comic, gap=None, screen_shows=conf["screen_shows"],
+                     comic_shows=conf.get("comic_shows") or claim.get("comic_shows"))
         note = f" Note: {conf['note']}" if conf.get("note") else ""
         claim["findings"] = list(claim.get("findings") or []) + [
             {"url": screen.get("source_url") or clip_url, "source_type": "firsthand_screen",
              "excerpt": f"Checked by {who} at {conf['screen_start']}: {conf['screen_shows']}{note}"[:500],
-             "supports_claim": claim["claim_id"]},
-            {"url": f"comic:{comic.get('title')} {comic.get('issue')} p.{conf['comic_page']}",
-             "source_type": "firsthand_comic",
-             "excerpt": f"Checked by {who}, page {conf['comic_page']}"
-                        f"{', panel ' + conf['comic_panel'] if conf.get('comic_panel') else ''}: "
-                        f"{conf['comic_shows']}"[:500],
-             "supports_claim": claim["claim_id"]},
-        ]
+             "supports_claim": claim["claim_id"]}]
+        if not from_sources:
+            claim["findings"].append(
+                {"url": f"comic:{comic.get('title')} {comic.get('issue')} p.{conf['comic_page']}",
+                 "source_type": "firsthand_comic",
+                 "excerpt": f"Checked by {who}, page {conf['comic_page']}"
+                            f"{', panel ' + conf['comic_panel'] if conf.get('comic_panel') else ''}: "
+                            f"{conf['comic_shows']}"[:500],
+                 "supports_claim": claim["claim_id"]})
     if not changed:
         return None
     statuses = [c["status"] for c in data["claims"]]
@@ -383,11 +424,11 @@ def merge_confirmations(brief: ResearchBrief, confirmations: list[dict], lead: L
 def pending_confirmations(conn, episode_id: int, brief_revision_id: int) -> list[dict]:
     rows = conn.execute(
         """SELECT claim_key, decision, screen_release, screen_start, screen_end, screen_shows, comic_page,
-                  comic_panel, comic_shows, note, confirmed_by
+                  comic_panel, comic_shows, note, confirmed_by, comic_basis
            FROM research_confirmations WHERE episode_id = %s AND brief_revision_id = %s ORDER BY id""",
         (episode_id, brief_revision_id)).fetchall()
     cols = ("claim_key", "decision", "screen_release", "screen_start", "screen_end", "screen_shows", "comic_page",
-            "comic_panel", "comic_shows", "note", "confirmed_by")
+            "comic_panel", "comic_shows", "note", "confirmed_by", "comic_basis")
     return [dict(zip(cols, r)) for r in rows]
 
 

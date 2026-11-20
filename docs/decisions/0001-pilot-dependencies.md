@@ -35,6 +35,15 @@ checks both sides first-hand** and records the screen release and timestamp and 
 connected login, and can't be edited. Every web finding must quote its page word for word; quotes not found in the
 fetched text are dropped, and web pages are never labeled first-hand evidence.
 
+### Comic side from sources (2026-11-20, owner's choice)
+
+The editor confirms the **screen** side first-hand (release, timestamps, what happens). The **comic** side may be
+verified from published summaries instead of a page check (`research confirm --comic-from-sources`), only when the
+claim carries **quoted findings from at least two different websites, at least one a publisher page or comic
+database**; the worker re-checks this rule before verifying. Such claims record a scene locator, not a page or panel.
+**No exact wording from the comics**: briefs paraphrase, Kristen never quotes comic dialogue or captions, and nothing
+on screen reproduces comic text. Claims about exact wording or fine visual detail can't be verified this way.
+
 ## Consequences
 
 - There's no staging environment or infrastructure-as-code during the pilot (the updated guide removes `infra/iac/`). CI is kept as an extra safety net. The guide adds it "after the local pilot", but it costs nothing and catches regressions.
