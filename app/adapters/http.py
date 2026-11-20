@@ -42,6 +42,16 @@ def post_json(provider: str, url: str, payload: dict, headers: dict[str, str], t
     return _send(provider, req, timeout)
 
 
+def post_form(provider: str, url: str, form: dict[str, str], timeout: float) -> dict[str, Any]:
+    """POST application/x-www-form-urlencoded (OAuth token exchange)."""
+    import urllib.parse
+
+    req = urllib.request.Request(url, data=urllib.parse.urlencode(form).encode(), method="POST",
+                                 headers={"content-type": "application/x-www-form-urlencoded",
+                                          "accept": "application/json", "user-agent": "comic-spy/0.1"})
+    return _send(provider, req, timeout)
+
+
 def get_json(provider: str, url: str, headers: dict[str, str], timeout: float, *,
              not_found_ok: bool = False) -> Any:
     """GET a JSON document. With not_found_ok, a 404 returns None instead of raising."""
