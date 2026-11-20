@@ -5,8 +5,9 @@ script (Agent 2) and merchandising (Agent 6), as in the Playbook flow.
 
 Fixture episodes get a labeled fixture brief. Live episodes run in two passes:
 
-1. Research. Firecrawl searches the web for the screen moment and the comic anchor; Claude reads
-   only those pages and proposes claims with candidate locators. Every finding must quote its
+1. Research. The agent reads only the approved sites (Grand Comics Database, Wikipedia, Wikidata,
+   Open Library, TVmaze) through their official APIs; Claude reads only that text and proposes
+   claims with candidate locators. Every finding must quote its
    source word for word; quotes that are not in the fetched page are dropped. Claude can't watch
    the scene or open the comic, so every claim leaves this pass as needs_research and the job
    blocks for the editor, naming exactly what to check.
@@ -22,7 +23,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.adapters.deep_research import FirecrawlClient, SearchRun, WebSource, gather
+from app.adapters.approved_sources import APPROVED, ApprovedSources, approved_domain, gather_approved, source_type_for
+from app.adapters.deep_research import SearchRun, WebSource
 from app.adapters.http import ProviderError
 from app.adapters.models import ClaudeClient
 from app.contracts.handoffs import ResearchBrief
@@ -67,24 +69,14 @@ def load_lead(conn, episode_id: int) -> Lead:
 # Pass 1: web research
 # ---------------------------------------------------------------------------
 
-def search_queries(lead: Lead, limit: int) -> list[str]:
-    film_title = re.sub(r"\s*\(\d{4}\)\s*$", "", lead.film)
-    queries = [
-        f"{lead.film} {lead.clip_title} scene {lead.moment_to_verify}",
-        f"{film_title} movie {lead.character} {lead.moment_to_verify}",
-        f"{lead.comic_lead} {lead.character}",
-        f"{lead.comic_lead.split(',')[0]} comic synopsis pages",
-        f"{lead.character} {lead.topic} {film_title} comic comparison",
-    ]
-    return queries[:limit]
-
-
 SYSTEM_PROMPT = """You are Agent 1, the research and fact-checking agent for Comic Spy, a YouTube Shorts \
 channel that compares a superhero film moment with the comic it draws on. Your brief goes to the \
 script writer, so accuracy beats completeness.
 
 Rules:
-- Use ONLY the numbered web sources provided. Do not use outside knowledge to fill gaps; if a fact \
+- The sources come only from Comic Spy's approved sites: the Grand Comics Database (indexed from \
+actual copies), Wikipedia, Wikidata, Open Library and TVmaze.
+- Use ONLY the numbered sources provided. Do not use outside knowledge to fill gaps; if a fact \
 is not in the sources, say it is missing.
 - Every finding must quote its source WORD FOR WORD (a short excerpt, under 300 characters, copied \
 exactly). Findings whose quote is not in the source are discarded automatically.
@@ -108,9 +100,8 @@ media someone might want to show (film frames, comic panels).
 - Never reproduce the comic's own dialogue, captions or sound effects, even when a source quotes \
 them: describe what happens in your own words. Your source excerpts quote the summary or article, \
 not the comic's text.
-- Prefer comic sources that a reader can check: publisher issue pages and comic databases (for \
-example the Grand Comics Database) as well as synopses. Comic claims are verified from at least two \
-independent sources, so look for a second source that agrees.
+- A comic claim is verified from at least two of these sites agreeing, at least one of them the Grand \
+Comics Database, Wikidata or Open Library, so quote every site that supports a claim.
 - Be concise: 1 to 3 claims, at most 4 findings per claim, one or two sentences per field. The \
 brief is a checklist for a person, not an essay."""
 
@@ -229,9 +220,10 @@ def build_live_brief(lead: Lead, draft: dict, run: SearchRun) -> tuple[ResearchB
                 dropped.append(f"C{i:02d}:{f.get('source_id')}")
                 continue
             claim_id = f"{lead.episode_code}-C{i:02d}"
-            st = f.get("source_type") if f.get("source_type") in SOURCE_TYPES else "other"
-            if st in ("firsthand_screen", "firsthand_comic"):
-                st = "secondary"   # a web page is never a first-hand look at the film or comic
+            st = source_type_for(src.url)
+            if st is None:  # not an approved site: never used as evidence
+                dropped.append(f"C{i:02d}:{f.get('source_id')}")
+                continue
             findings.append({"url": src.url, "source_type": st, "excerpt": excerpt[:500],
                              **({"conflicts_with": [claim_id]} if f.get("relation") == "conflicts"
                                 else {"supports_claim": claim_id})})
@@ -256,7 +248,7 @@ def build_live_brief(lead: Lead, draft: dict, run: SearchRun) -> tuple[ResearchB
             "screen_shows": c.get("screen_shows"), "comic_shows": c.get("comic_shows"),
             "gap": f"First-hand check needed: {gap}"[:2000], "findings": findings,
         })
-    failed = [f"failed: {q}" for q in run.failed_queries] + [f"no useful results: {q}" for q in run.empty_queries]
+    failed = [f"lookup failed: {q}" for q in run.failed_queries] + [f"nothing found: {q}" for q in run.empty_queries]
     failed += [f"no idea supported: {u}" for u in draft.get("unsupported_ideas") or []]
     brief = ResearchBrief.model_validate({
         "episode_code": lead.episode_code, "slate_number": lead.slate_number, "character": lead.character,
@@ -273,25 +265,26 @@ def research_live(ctx: Context, lead: Lead) -> ResearchResult:
     s = ctx.settings
     key = lambda v: v.get_secret_value() if v else ""  # noqa: E731
     try:
-        web = FirecrawlClient(key(s.firecrawl_api_key), timeout=s.provider_timeout_seconds)
         model = ClaudeClient(key(s.anthropic_api_key), s.anthropic_model, timeout=s.provider_timeout_seconds,
                              usd_per_mtok_in=s.anthropic_usd_per_mtok_in,
                              usd_per_mtok_out=s.anthropic_usd_per_mtok_out)
     except ProviderError as exc:
         raise Blocked("operator", str(exc)) from None
-
-    queries = search_queries(lead, s.research_max_searches)
+    sites = ApprovedSources(contact=s.research_contact, timeout=min(s.provider_timeout_seconds, 60),
+                            max_chars=s.research_source_chars,
+                            gcd_auth=(s.gcd_email, key(s.gcd_password)) if s.gcd_email and s.gcd_password else None)
     try:
-        run = gather(web, queries, per_query=s.research_results_per_search, max_chars=s.research_source_chars)
+        run = gather_approved(sites, film=lead.film, clip_title=lead.clip_title, comic_lead=lead.comic_lead,
+                              character=lead.character)
     except ProviderError as exc:
-        _raise_provider(exc, calls=len(queries), cost=0.0)
-    ctx.log("web search finished", searches=run.calls, sources=len(run.sources),
+        _raise_provider(exc, calls=0, cost=0.0)
+    ctx.log("approved sources read", lookups=run.calls, sources=len(run.sources),
             empty=len(run.empty_queries), failed=len(run.failed_queries))
     if not run.sources:
         if run.failed_queries and not run.empty_queries:
-            raise TransientError(f"every search failed: {run.failed_queries}")
-        raise Blocked("research", f"no web sources found for {lead.episode_code}; searched: {queries}",
-                      provider_calls=run.calls)
+            raise TransientError(f"every approved-source lookup failed: {run.failed_queries}")
+        raise Blocked("research", f"the approved sites have nothing on {lead.episode_code} ({lead.comic_lead}; "
+                      f"{lead.film})", provider_calls=run.calls)
 
     # Keep the prompt inside the per-brief spend cap (about 4 characters per token, plus output).
     sources = list(run.sources)
@@ -340,27 +333,23 @@ def _raise_provider(exc: ProviderError, *, calls: int, cost: float):
 # Pass 2: merge the editor's first-hand confirmations
 # ---------------------------------------------------------------------------
 
-STRONG_SOURCE_TYPES = ("publisher", "database")
-
-
-def _domain(url: str) -> str:
-    host = re.sub(r"^[a-z]+://", "", url.lower()).split("/")[0].split(":")[0]
-    return host[4:] if host.startswith("www.") else host
+STRONG_SOURCE_TYPES = ("database",)
 
 
 def comic_sources_check(claim) -> tuple[bool, str]:
     """Comic side verified from sources: at least two quoted, supporting findings from different
     websites, at least one of them a publisher page or comic database (decision 0001)."""
     findings = claim["findings"] if isinstance(claim, dict) else [f.model_dump(mode="json") for f in claim.findings]
-    support = [f for f in findings if f.get("supports_claim") and not str(f.get("url", "")).startswith("comic:")
-               and f.get("source_type") not in ("firsthand_screen", "firsthand_comic")]
-    domains = {_domain(f["url"]) for f in support}
-    strong = [f for f in support if f.get("source_type") in STRONG_SOURCE_TYPES]
+    support = [f for f in findings if f.get("supports_claim") and approved_domain(str(f.get("url", "")))]
+    domains = {approved_domain(f["url"]) for f in support}
+    strong = {d for d in domains if APPROVED[d][1] in STRONG_SOURCE_TYPES}
     if len(domains) < 2:
-        return False, f"needs supporting quotes from at least 2 different websites (has {len(domains)})"
+        return False, (f"needs supporting quotes from at least 2 approved sites (has {len(domains)}"
+                       f"{': ' + ', '.join(sorted(APPROVED[d][0] for d in domains)) if domains else ''})")
     if not strong:
-        return False, "needs at least one supporting quote from a publisher page or comic database"
-    return True, f"{len(support)} quoted findings from {len(domains)} websites, {len(strong)} publisher/database"
+        return False, "needs at least one supporting quote from the Grand Comics Database, Wikidata or Open Library"
+    names = ", ".join(sorted(APPROVED[d][0] for d in domains))
+    return True, f"{len(support)} quoted findings from {len(domains)} approved sites ({names})"
 
 
 def merge_confirmations(brief: ResearchBrief, confirmations: list[dict], lead: Lead) -> ResearchBrief | None:

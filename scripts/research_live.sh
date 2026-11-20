@@ -8,22 +8,25 @@
 # started, so Short 001 needs a clean stack); you'll be asked to confirm unless you add --yes.
 # --retry keeps all data: rebuilds the workers with the latest code and re-runs the episode's
 # blocked research job (use it after fixing a key, a credit top-up or a code update).
+# --rerun keeps all data too, but researches the episode again from scratch from the approved
+# sites; the previous brief stays in its history.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ -f .env ]] || { echo ".env not found in $(pwd)"; exit 1; }
 set -a; . ./.env; set +a    # keys and your login for Docker Compose; never printed
 
-CODE=""; FRESH=false; YES=false; RETRY=false
+CODE=""; FRESH=false; YES=false; RETRY=false; RERUN=false
 for arg in "$@"; do
-  case "$arg" in --fresh) FRESH=true ;; --yes) YES=true ;; --retry) RETRY=true ;; CS-*) CODE="$arg" ;;
+  case "$arg" in --fresh) FRESH=true ;; --yes) YES=true ;; --retry) RETRY=true ;; --rerun) RERUN=true; RETRY=true ;;
+    CS-*) CODE="$arg" ;;
     *) echo "unknown option $arg"; exit 2 ;; esac
 done
-: "${CODE:?usage: scripts/research_live.sh CS-001 [--fresh] [--yes] | CS-001 --retry}"
+: "${CODE:?usage: scripts/research_live.sh CS-001 [--fresh] [--yes] | CS-001 --retry | CS-001 --rerun}"
 : "${OPERATOR_LOGIN:?set OPERATOR_LOGIN (your database login)}"
 : "${OPERATOR_PASSWORD:?set OPERATOR_PASSWORD}"
 TIMEOUT=${RESEARCH_TIMEOUT:-600}
 
-for k in ANTHROPIC_API_KEY FIRECRAWL_API_KEY; do
+for k in ANTHROPIC_API_KEY; do
   [[ -n "${!k:-}" ]] || { echo "$k is missing from .env"; exit 1; }
 done
 
@@ -35,9 +38,13 @@ if $RETRY; then
   echo "== rebuild workers with the latest code"
   "${C[@]}" build
   "${C[@]}" up -d scheduler worker render
-  job=$(cli jobs list --episode "$CODE" | awk '$3=="research" && $4=="blocked"{print $1}' | tail -1)
-  [[ -n "$job" ]] || { echo "no blocked research job for $CODE"; cli jobs list --episode "$CODE"; exit 1; }
-  cli jobs retry "$job"
+  if $RERUN; then
+    cli research rerun "$CODE"
+  else
+    job=$(cli jobs list --episode "$CODE" | awk '$3=="research" && $4=="blocked"{print $1}' | tail -1)
+    [[ -n "$job" ]] || { echo "no blocked research job for $CODE"; cli jobs list --episode "$CODE"; exit 1; }
+    cli jobs retry "$job"
+  fi
 fi
 
 if ! $RETRY && $FRESH; then
@@ -66,7 +73,7 @@ cli research start "$CODE"
 "${C[@]}" up -d scheduler worker render
 fi
 
-echo "== researching (web search + Claude); this usually takes a minute or two"
+echo "== researching (approved sites + Claude); this usually takes a minute or two"
 deadline=$((SECONDS + TIMEOUT))
 sleep 5
 until status=$(cli jobs list --episode "$CODE" | awk '$3=="research"{print $4}' | tail -1) \

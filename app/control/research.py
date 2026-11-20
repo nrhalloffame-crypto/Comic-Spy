@@ -132,6 +132,25 @@ def record_decision(conn, episode_code: str, claim_key: str, decision: str, **fi
     return cb, open_
 
 
+def rerun_research(conn, episode_code: str, actor: str) -> int:
+    """Operator: research a live episode again from scratch (the old brief stays in its history)."""
+    row = conn.execute("SELECT id, live FROM episodes WHERE episode_code = %s", (episode_code,)).fetchone()
+    if row is None:
+        raise ResearchCommandError(f"unknown episode {episode_code}")
+    if not row[1]:
+        raise ResearchCommandError(f"{episode_code} is a fixture episode")
+    job = conn.execute("SELECT id, status FROM jobs WHERE episode_id = %s AND stage = 'research' "
+                       "ORDER BY id DESC LIMIT 1", (row[0],)).fetchone()
+    if job is None or job[1] not in ("blocked", "exhausted"):
+        raise ResearchCommandError(f"{episode_code}'s research job must be blocked or exhausted to rerun "
+                                   f"(it is {job[1] if job else 'missing'})")
+    conn.execute("UPDATE episodes SET current_brief_revision_id = NULL WHERE id = %s", (row[0],))
+    conn.execute("INSERT INTO audit_log (actor, action, entity, entity_id, detail) "
+                 "VALUES (session_user, 'research.rerun', 'episode', %s, '{}'::jsonb)", (episode_code,))
+    conn.execute("SELECT retry_job(%s, %s, 1)", (job[0], actor))
+    return job[0]
+
+
 def requeue_research(conn, cb: CurrentBrief, actor: str) -> int | None:
     row = conn.execute("SELECT id FROM jobs WHERE episode_id = %s AND stage = 'research' AND status = 'blocked' "
                        "ORDER BY id DESC LIMIT 1", (cb.episode_id,)).fetchone()

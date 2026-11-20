@@ -6,7 +6,7 @@ The plan documents are in [`docs/plan/`](docs/plan/), and agents read [`FORMAT_P
 
 ## Status
 
-Progress is tracked step by step against the Implementation Guide in [`docs/progress.md`](docs/progress.md). **Section 1 (Pilot architecture) is complete:** see [decision 0001](docs/decisions/0001-pilot-dependencies.md) for the pilot dependencies (local hosting on a Mac, Claude + Firecrawl, an illustration bake-off, Qwen3-TTS through Voice Studio).
+Progress is tracked step by step against the Implementation Guide in [`docs/progress.md`](docs/progress.md). **Section 1 (Pilot architecture) is complete:** see [decision 0001](docs/decisions/0001-pilot-dependencies.md) for the pilot dependencies (local hosting on a Mac, Claude reading approved research sites, Gemini images through Vertex AI, Qwen3-TTS through Voice Studio).
 
 ## Local setup (Implementation Guide §2)
 
@@ -28,17 +28,18 @@ scripts/trace_fixture.sh --fresh   # §1.3: CS-001 end to end; asks you to appro
 ### Live research (Milestone 3, Agent 1)
 
 ```bash
-scripts/research_live.sh CS-001 --fresh   # real Claude + Firecrawl research; --fresh wipes local data (asks first)
+scripts/research_live.sh CS-001 --fresh   # live research from the approved sites; --fresh wipes local data (asks first)
+scripts/research_live.sh CS-001 --rerun   # research again from scratch, keeping data
 cs research show CS-001                   # the brief, its quoted sources, and what to check first-hand
 cs research confirm CS-001 --claim CS-001-C01 --release "…" --start 0:41 --end 0:47 \
    --screen-shows "…" --page 4 --panel 2 --comic-shows "…"
 cs research confirm CS-001 --claim CS-001-C01 --release "…" --start 1:11 --end 1:14 \
-   --screen-shows "…" --comic-from-sources        # comic side from 2+ quoted sources (1+ publisher/database)
+   --screen-shows "…" --comic-from-sources        # comic side from 2+ approved sites (1+ GCD/Wikidata/Open Library)
 cs research reject CS-001 --claim CS-001-C02 --note "…"
 ```
 
-Live episodes are marked live in the database and never mix with fixture output. Claude reads only the pages Firecrawl
-returns, every finding must quote its page word for word, and no claim is verified until you (the editor) confirm the
+Live episodes are marked live in the database and never mix with fixture output. The agent reads only the approved
+sites (Grand Comics Database, Wikipedia, Wikidata, Open Library, TVmaze) through their official APIs, every finding must quote its page word for word, and no claim is verified until you (the editor) confirm the
 scene timestamp and comic page yourself. When every open claim has a decision, the research job re-queues itself and
 merges your checks into a new revision; a verified brief queues Script and Merchandising.
 
