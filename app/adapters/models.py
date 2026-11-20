@@ -1,10 +1,13 @@
 """Language-model provider adapter: Claude through the Anthropic Messages API.
 
-One call shape for the agents: a system prompt, a user message and a JSON schema the model must
-fill (a forced tool call), returning the parsed object plus token usage and estimated cost.
+One call shape for the agents: a system prompt, a user message and a JSON schema the reply must
+follow (structured outputs, `output_config.format`), returning the parsed object plus token
+usage and estimated cost. Forced tool use isn't used: current models reject it.
 """
 from __future__ import annotations
 
+import copy
+import json
 from dataclasses import dataclass
 from typing import Any
 
@@ -29,6 +32,30 @@ class StructuredResult:
     stop_reason: str | None
 
 
+def strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Fit a schema to the structured-outputs subset: closed objects, anyOf for nullable types,
+    no maxItems, minItems 0 or 1."""
+    s = copy.deepcopy(schema)
+
+    def walk(node):
+        if isinstance(node, dict):
+            if isinstance(node.get("type"), list):  # ["string", "null"] -> anyOf
+                node["anyOf"] = [{"type": t} for t in node.pop("type")]
+            if node.get("type") == "object" or "properties" in node:
+                node["additionalProperties"] = False
+            node.pop("maxItems", None)
+            if node.get("minItems", 0) > 1:
+                node["minItems"] = 1
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(s)
+    return s
+
+
 class ClaudeClient:
     def __init__(self, api_key: str, model: str, *, timeout: float, usd_per_mtok_in: float,
                  usd_per_mtok_out: float, url: str = API_URL, transport=post_json):
@@ -42,25 +69,30 @@ class ClaudeClient:
         self.url = url
         self._post = transport
 
-    def structured(self, *, system: str, user: str, tool_name: str, tool_description: str,
-                   schema: dict[str, Any], max_tokens: int = 8000) -> StructuredResult:
+    def structured(self, *, system: str, user: str, schema: dict[str, Any],
+                   max_tokens: int = 8000) -> StructuredResult:
         payload = {
             "model": self.model,
             "max_tokens": max_tokens,
             "system": system,
             "messages": [{"role": "user", "content": user}],
-            "tools": [{"name": tool_name, "description": tool_description, "input_schema": schema}],
-            "tool_choice": {"type": "tool", "name": tool_name},
+            "output_config": {"format": {"type": "json_schema", "schema": strict_schema(schema)}},
         }
         resp = self._post("anthropic", self.url, payload,
                           {"x-api-key": self._key, "anthropic-version": API_VERSION}, self.timeout)
         usage = resp.get("usage") or {}
         tin, tout = int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0))
-        cost = (tin * self.price_in + tout * self.price_out) / 1_000_000
-        blocks = [b for b in resp.get("content", []) if b.get("type") == "tool_use" and b.get("name") == tool_name]
-        if not blocks:
-            raise ProviderError("anthropic", "request", f"no {tool_name} result (stop_reason={resp.get('stop_reason')})")
-        if resp.get("stop_reason") == "max_tokens":
-            raise ProviderError("anthropic", "request", "structured output was cut off at max_tokens")
-        return StructuredResult(blocks[0].get("input") or {}, Usage(tin, tout, round(cost, 6)),
-                                resp.get("model", self.model), resp.get("stop_reason"))
+        cost = round((tin * self.price_in + tout * self.price_out) / 1_000_000, 6)
+        stop = resp.get("stop_reason")
+        if stop == "max_tokens":
+            raise ProviderError("anthropic", "request", "structured output was cut off at max_tokens", cost=cost)
+        if stop == "refusal":
+            raise ProviderError("anthropic", "request", "the model declined to answer", cost=cost)
+        text = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text").strip()
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError:
+            raise ProviderError("anthropic", "request", f"reply was not JSON (stop_reason={stop})", cost=cost) from None
+        if not isinstance(data, dict):
+            raise ProviderError("anthropic", "request", "reply was not a JSON object", cost=cost)
+        return StructuredResult(data, Usage(tin, tout, cost), resp.get("model", self.model), stop)

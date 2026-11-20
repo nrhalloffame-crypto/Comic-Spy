@@ -23,6 +23,7 @@ class ProviderError(Exception):
     kind: str          # transient | quota | auth | request
     detail: str
     status: int | None = None
+    cost: float = 0.0     # spend already incurred (e.g. a reply that came back unusable)
 
     def __str__(self) -> str:
         code = f" HTTP {self.status}" if self.status else ""

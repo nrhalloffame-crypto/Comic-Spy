@@ -8,7 +8,8 @@ import pytest
 from app.adapters import http
 from app.adapters.deep_research import FirecrawlClient, SearchRun, WebSource, gather
 from app.adapters.http import ProviderError
-from app.adapters.models import ClaudeClient
+from app.adapters.models import ClaudeClient, strict_schema
+from app.workers.research import BRIEF_SCHEMA
 from app.workers.research import (Lead, build_live_brief, merge_confirmations, quote_in_source,
                                   search_queries, user_prompt)
 
@@ -136,31 +137,68 @@ def test_prompt_lists_every_source():
 
 # --- adapters -----------------------------------------------------------------
 
-def test_claude_client_parses_tool_output_and_costs():
+def test_claude_client_uses_structured_outputs_and_costs():
     seen = {}
 
     def transport(provider, url, payload, headers, timeout):
         seen.update(payload=payload, headers=headers)
-        return {"model": "claude-sonnet-5-5", "stop_reason": "tool_use",
+        return {"model": "claude-sonnet-5-5", "stop_reason": "end_turn",
                 "usage": {"input_tokens": 100_000, "output_tokens": 2_000},
-                "content": [{"type": "tool_use", "name": "research_brief", "input": {"ok": True}}]}
+                "content": [{"type": "text", "text": '{"ok": true}'}]}
 
     c = ClaudeClient("sk-test", "claude-sonnet-5-5", timeout=5, usd_per_mtok_in=2, usd_per_mtok_out=10,
                      transport=transport)
-    r = c.structured(system="s", user="u", tool_name="research_brief", tool_description="d", schema={"type": "object"})
+    r = c.structured(system="s", user="u", schema={"type": "object", "properties": {"ok": {"type": "boolean"}}})
     assert r.data == {"ok": True} and r.usage.cost_usd == pytest.approx(0.22)
-    assert seen["payload"]["tool_choice"] == {"type": "tool", "name": "research_brief"}
+    fmt = seen["payload"]["output_config"]["format"]
+    assert fmt["type"] == "json_schema" and fmt["schema"]["additionalProperties"] is False
+    assert "tool_choice" not in seen["payload"] and "tools" not in seen["payload"]
     assert seen["headers"]["x-api-key"] == "sk-test"
 
 
-def test_claude_client_rejects_truncated_output():
-    def transport(*a):
-        return {"stop_reason": "max_tokens", "usage": {},
-                "content": [{"type": "tool_use", "name": "t", "input": {}}]}
-    c = ClaudeClient("k", "m", timeout=5, usd_per_mtok_in=2, usd_per_mtok_out=10, transport=transport)
+@pytest.mark.parametrize("resp,detail", [
+    ({"stop_reason": "max_tokens", "content": [{"type": "text", "text": '{"a"'}]}, "cut off"),
+    ({"stop_reason": "refusal", "content": []}, "declined"),
+    ({"stop_reason": "end_turn", "content": [{"type": "text", "text": "not json"}]}, "not JSON"),
+])
+def test_claude_client_unusable_replies_keep_their_cost(resp, detail):
+    resp = {"usage": {"input_tokens": 1_000_000, "output_tokens": 0}, **resp}
+    c = ClaudeClient("k", "m", timeout=5, usd_per_mtok_in=2, usd_per_mtok_out=10, transport=lambda *a: resp)
     with pytest.raises(ProviderError) as e:
-        c.structured(system="s", user="u", tool_name="t", tool_description="d", schema={})
-    assert e.value.kind == "request"
+        c.structured(system="s", user="u", schema={"type": "object"})
+    assert e.value.kind == "request" and detail in e.value.detail and e.value.cost == pytest.approx(2.0)
+
+
+def _nodes(node):
+    if isinstance(node, dict):
+        yield node
+        for v in node.values():
+            yield from _nodes(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _nodes(v)
+
+
+def test_brief_schema_fits_structured_outputs_subset():
+    s = strict_schema(BRIEF_SCHEMA)
+
+    def objects(node):
+        if isinstance(node, dict):
+            if node.get("type") == "object":
+                yield node
+            for v in node.values():
+                yield from objects(v)
+        elif isinstance(node, list):
+            for v in node:
+                yield from objects(v)
+
+    found = list(objects(s))
+    assert found and all(o["additionalProperties"] is False for o in found)
+    assert "maxItems" not in json.dumps(s)
+    assert not any(isinstance(n.get("type"), list) for n in _nodes(s))
+    page = s["properties"]["claims"]["items"]["properties"]["comic"]["properties"]["page"]
+    assert page["anyOf"] == [{"type": "string"}, {"type": "null"}]
+    assert "maxItems" in json.dumps(BRIEF_SCHEMA)  # the original isn't modified
 
 
 def test_missing_keys_are_auth_errors():

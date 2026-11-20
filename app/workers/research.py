@@ -299,11 +299,9 @@ def research_live(ctx: Context, lead: Lead) -> ResearchResult:
                       provider_calls=run.calls)
 
     try:
-        result = model.structured(system=SYSTEM_PROMPT, user=prompt, tool_name="research_brief",
-                                  tool_description="Record the research brief for this episode.",
-                                  schema=BRIEF_SCHEMA, max_tokens=max_out)
+        result = model.structured(system=SYSTEM_PROMPT, user=prompt, schema=BRIEF_SCHEMA, max_tokens=max_out)
     except ProviderError as exc:
-        _raise_provider(exc, calls=run.calls + 1, cost=0.0)
+        _raise_provider(exc, calls=run.calls + 1, cost=exc.cost)
     calls, cost = run.calls + 1, result.usage.cost_usd
     ctx.log("model finished", model=result.model, input_tokens=result.usage.input_tokens,
             output_tokens=result.usage.output_tokens, est_cost_usd=cost)
