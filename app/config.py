@@ -10,7 +10,7 @@ import os
 from enum import Enum
 from functools import lru_cache
 from pathlib import Path
-from typing import Mapping
+from typing import Literal, Mapping
 
 from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator, model_validator
 
@@ -62,7 +62,13 @@ class Settings(BaseModel, frozen=True):
     providers: Providers | None = None   # default: fixture in local/test, live elsewhere
     anthropic_api_key: SecretStr | None = None
     firecrawl_api_key: SecretStr | None = None
-    gemini_api_key: SecretStr | None = None      # illustrations (Google Gemini image, decision 0001)
+    # Illustrations (Google Gemini image, decision 0001). "vertex" spends the Google Cloud Free Trial
+    # credit; "studio" is the AI Studio key with prepaid credit (fallback after the trial).
+    gemini_backend: Literal["vertex", "studio"] = "vertex"
+    gemini_api_key: SecretStr | None = None      # studio backend only
+    google_cloud_project: str | None = None      # vertex backend: project ID (not a secret)
+    google_cloud_location: str = "global"        # vertex backend: region for the image model
+    vertex_key_file: Path | None = None  # vertex backend: service-account JSON, mounted as a secret
     max_image_attempts_per_panel: int = Field(default=3, ge=1, le=10)  # caps image spend per Short
     voicestudio_url: str = "http://127.0.0.1:3900"
     voicestudio_api_key: SecretStr | None = None

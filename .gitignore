@@ -16,4 +16,5 @@ token*.json
 
 infra/secrets/*
 !infra/secrets/youtube_oauth.placeholder
+!infra/secrets/vertex_sa.placeholder
 vault/episodes/_fixtures/
