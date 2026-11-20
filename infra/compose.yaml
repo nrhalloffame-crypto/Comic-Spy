@@ -103,7 +103,9 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
-      RESEARCH_MAX_SEARCHES: ${RESEARCH_MAX_SEARCHES:-5}
+      RESEARCH_CONTACT: ${RESEARCH_CONTACT:-https://github.com/nrhalloffame-crypto/Comic-Spy}
+      GCD_EMAIL: ${GCD_EMAIL:-}
+      GCD_PASSWORD: ${GCD_PASSWORD:-}
       RESEARCH_MAX_COST_USD: ${RESEARCH_MAX_COST_USD:-1.0}
     volumes: ["../vault:/vault"]
     command: ["worker", "run", "--role", "production"]

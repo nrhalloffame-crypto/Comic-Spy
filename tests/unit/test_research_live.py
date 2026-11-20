@@ -10,17 +10,16 @@ from app.adapters.deep_research import FirecrawlClient, SearchRun, WebSource, ga
 from app.adapters.http import ProviderError
 from app.adapters.models import ClaudeClient, strict_schema
 from app.workers.research import BRIEF_SCHEMA
-from app.workers.research import (Lead, build_live_brief, merge_confirmations, quote_in_source,
-                                  search_queries, user_prompt)
+from app.workers.research import Lead, build_live_brief, merge_confirmations, quote_in_source, user_prompt
 
 LEAD = Lead("CS-001", 1, "Peter Parker", "Marvel", "What Peter's first dodge tells him about his new reflexes",
             "Opening exchanges with Flash", "Amazing Fantasy #15, Peter discovers his reflexes",
             "Spider-Man (2002)", "Peter vs. Flash", "https://www.youtube.com/watch?v=jM7Eou4bV-Q")
 
-S1 = WebSource("S1", "q1", "https://example.org/film", "Spider-Man (2002) plot",
+S1 = WebSource("S1", "q1", "https://en.wikipedia.org/wiki/Spider-Man_(2002_film)", "Spider-Man (2002) plot",
                "Plot summary", "In the school hallway, Flash Thompson swings at Peter, who dodges every punch "
                                "with his new reflexes before knocking Flash across the hall.")
-S2 = WebSource("S2", "q2", "https://example.org/comic", "Amazing Fantasy #15",
+S2 = WebSource("S2", "q2", "https://www.comics.org/issue/17486/", "Amazing Fantasy #15",
                "", "After the spider bite, Peter discovers he can cling to walls and leap great distances.")
 
 
@@ -54,11 +53,6 @@ def draft(**over):
     return d
 
 
-def test_queries_respect_limit():
-    q = search_queries(LEAD, 3)
-    assert len(q) == 3 and "Spider-Man (2002)" in q[0] and "Amazing Fantasy #15" in q[2]
-
-
 def test_quote_check_is_whitespace_and_case_tolerant():
     assert quote_in_source("flash THOMPSON swings   at Peter", S1)
     assert not quote_in_source("Peter swings at Flash", S1)
@@ -72,12 +66,12 @@ def test_live_brief_keeps_only_quoted_findings_and_never_self_verifies():
     (c,) = brief.claims
     assert c.claim_id == "CS-001-C01" and c.status.value == "needs_research"
     assert [f.url for f in c.findings] == [S1.url, S2.url]
-    assert all(f.source_type not in ("firsthand_screen", "firsthand_comic") for f in c.findings)
+    assert [f.source_type for f in c.findings] == ["secondary", "database"]   # set by the site, not the model
     assert sorted(notes["dropped_unquoted_findings"]) == ["C01:S2", "C01:S9"]
     assert c.gap.startswith("First-hand check needed:")
     assert c.screen.timestamp_start is None and c.screen.scene_locator
-    assert any(s.startswith("failed: q4") for s in brief.failed_searches)
-    assert any(s.startswith("no useful results: q3") for s in brief.failed_searches)
+    assert any(s.startswith("lookup failed: q4") for s in brief.failed_searches)
+    assert any(s.startswith("nothing found: q3") for s in brief.failed_searches)
     assert any("no idea supported" in s for s in brief.failed_searches)
 
 
@@ -268,8 +262,11 @@ def test_network_failure_is_transient(monkeypatch):
 
 from app.workers.research import comic_sources_check  # noqa: E402
 
-S3 = WebSource("S3", "q3", "https://www.comics.org/issue/1/", "GCD: Amazing Fantasy #15", "",
+S3 = WebSource("S3", "q3", "https://www.wikidata.org/wiki/Q123", "Wikidata: Amazing Fantasy #15", "",
                "Peter, distracted after the bite, leaps clear of an oncoming car and lands on a wall.")
+
+
+S4 = WebSource("S4", "q4", "https://www.tvmaze.com/shows/1", "TVmaze", "", "Peter leaps from a car in the pilot.")
 
 
 def _brief_with(sources_findings):
@@ -285,7 +282,7 @@ def test_two_websites_with_a_database_qualify():
         {"source_id": "S3", "excerpt": "leaps clear of an oncoming car", "source_type": "database",
          "relation": "supports"}])
     ok, why = comic_sources_check(brief.claims[0])
-    assert ok and "2 websites" in why
+    assert ok and "Grand Comics Database" in why and "Wikidata" in why
 
 
 def test_one_website_or_no_database_does_not_qualify():
@@ -294,13 +291,15 @@ def test_one_website_or_no_database_does_not_qualify():
          "relation": "supports"},
         {"source_id": "S2", "excerpt": "leap great distances", "source_type": "database", "relation": "supports"}])
     assert comic_sources_check(same_site.claims[0])[0] is False
-    no_db = _brief_with([
-        {"source_id": "S1", "excerpt": "Flash Thompson swings at Peter", "source_type": "secondary",
+    d = draft()
+    d["claims"][0]["findings"] = [
+        {"source_id": "S1", "excerpt": "Flash Thompson swings at Peter", "source_type": "database",
          "relation": "supports"},
-        {"source_id": "S3", "excerpt": "leaps clear of an oncoming car", "source_type": "secondary",
-         "relation": "supports"}])
+        {"source_id": "S4", "excerpt": "Peter leaps from a car in the pilot", "source_type": "database",
+         "relation": "supports"}]
+    no_db = build_live_brief(LEAD, d, SearchRun(sources=[S1, S4]))[0]
     ok, why = comic_sources_check(no_db.claims[0])
-    assert not ok and "publisher page or comic database" in why
+    assert not ok and "Grand Comics Database, Wikidata or Open Library" in why   # model's label is ignored
 
 
 def test_merge_from_sources_verifies_without_a_page():
@@ -332,3 +331,13 @@ def test_merge_from_sources_keeps_claim_open_when_rule_fails():
 def test_research_prompt_forbids_comic_wording():
     from app.workers.research import SYSTEM_PROMPT
     assert "Never reproduce the comic's own dialogue" in SYSTEM_PROMPT
+
+
+def test_unapproved_sites_are_never_evidence():
+    rogue = WebSource("S1", "q", "https://www.instagram.com/reel/x/", "caption", "",
+                      "Peter effortlessly dodges Flash's punches on screen.")
+    d = draft()
+    d["claims"][0]["findings"] = [{"source_id": "S1", "excerpt": "Peter effortlessly dodges Flash's punches",
+                                   "source_type": "database", "relation": "supports"}]
+    brief, notes = build_live_brief(LEAD, d, SearchRun(sources=[rogue]))
+    assert brief.claims[0].findings == [] and notes["dropped_unquoted_findings"] == ["C01:S1"]

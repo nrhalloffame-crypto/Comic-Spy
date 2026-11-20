@@ -7,13 +7,13 @@ psycopg = pytest.importorskip("psycopg")
 CODE = "CS-030"   # not used by the fixture trace or the scheduler test
 
 
-class FakeWeb:
-    def __init__(self, *a, **k):
-        pass
+def fake_gather(sites, **kw):
+    from app.adapters.deep_research import SearchRun, WebSource
 
-    def search(self, query, limit):
-        return [{"url": f"https://example.org/{abs(hash(query)) % 997}", "title": "Plot summary",
-                 "markdown": "In the hallway Flash Thompson swings at Peter, who dodges every punch with ease."}]
+    return SearchRun(sources=[WebSource("S1", "Wikipedia", "https://en.wikipedia.org/wiki/Spider-Man_(2002_film)",
+                                        "Wikipedia: Spider-Man (2002 film)", "",
+                                        "In the hallway Flash Thompson swings at Peter, who dodges every punch.")],
+                     calls=5)
 
 
 class FakeClaude:
@@ -48,13 +48,13 @@ def env(migrated, first_import, logins, tmp_path, monkeypatch):
     from app.config import load_settings
     from app.workers import research
 
-    monkeypatch.setattr(research, "FirecrawlClient", FakeWeb)
+    monkeypatch.setattr(research, "gather_approved", fake_gather)
     monkeypatch.setattr(research, "ClaudeClient", FakeClaude)
     settings = load_settings({
         "DATABASE_URL": migrated, "APP_ENV": "test", "STORAGE_BACKEND": "local",
         "LOCAL_STORAGE_ROOT": str(tmp_path / "store"), "VAULT_PATH": str(tmp_path / "vault"),
         "RENDER_TMP_DIR": str(tmp_path / "render"), "LEASE_SECONDS": "60",
-        "ANTHROPIC_API_KEY": "sk-test", "FIRECRAWL_API_KEY": "fc-test",
+        "ANTHROPIC_API_KEY": "sk-test",
     })
     store = LocalStore(settings.local_storage_root, settings.max_upload_bytes)
     return settings, store, lambda login: (lambda: psycopg.connect(logins[login], autocommit=True))
@@ -91,7 +91,7 @@ def test_live_research_needs_first_hand_confirmation(env):
         assert cb.status == "needs_research" and cb.live
         calls, cost = conn.execute("SELECT provider_calls, est_cost_usd FROM job_attempts WHERE job_id = %s",
                                    (job_id,)).fetchone()
-        assert calls == settings.research_max_searches + 1 and float(cost) == pytest.approx(0.039)
+        assert calls == 5 + 1 and float(cost) == pytest.approx(0.039)
         evidence = conn.execute("SELECT evidence FROM claims WHERE brief_revision_id = %s AND claim_key = %s",
                                 (cb.revision_id, "CS-030-C01")).fetchone()[0]
         assert evidence and evidence[0]["excerpt"].startswith("Flash Thompson")
@@ -112,8 +112,8 @@ def test_live_research_needs_first_hand_confirmation(env):
 
     # Pass 2: the editor confirms C01 and rejects C02; the job re-queues itself.
     with editor() as conn:
-        # The fake sources are all one website, so the comic side can't be verified from sources.
-        with pytest.raises(rc.ResearchCommandError, match="2 different websites"):
+        # The fake sources are all one approved site, so the comic side can't be verified from sources.
+        with pytest.raises(rc.ResearchCommandError, match="at least 2 approved sites"):
             rc.record_decision(conn, CODE, "CS-030-C01", "confirmed", screen_release="r", screen_start="0:41",
                                screen_shows="dodge", comic_basis="sources")
         cb, open_ = rc.record_decision(conn, CODE, "CS-030-C01", "confirmed", screen_release="Movieclips upload",
@@ -138,6 +138,11 @@ def test_live_research_needs_first_hand_confirmation(env):
         queued = dict(conn.execute("""SELECT j.stage, j.status FROM jobs j JOIN episodes e ON e.id = j.episode_id
                                       WHERE e.episode_code = %s AND j.stage <> 'research'""", (CODE,)).fetchall())
         assert queued == {"script": "queued", "merchandising": "queued"}
+
+    # A verified episode can't be re-researched by accident.
+    with operator() as conn:
+        with pytest.raises(rc.ResearchCommandError, match="blocked or exhausted"):
+            rc.rerun_research(conn, CODE, "operator_t")
 
     # A live episode never falls back to fixture output downstream (and nothing is left queued).
     run_until_idle(worker, settings, store, {"script": ScriptHandler(), "merchandising": MerchandisingHandler()})

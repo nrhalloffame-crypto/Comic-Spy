@@ -486,6 +486,19 @@ def research_start(episode_code: str) -> None:
     click.echo(f"{episode_code} is live; queued research job {job}")
 
 
+@research.command("rerun")
+@click.argument("episode_code")
+@click.option("--as", "actor")
+def research_rerun(episode_code: str, actor: str | None) -> None:
+    """Research a live episode again from the approved sources (the old brief is kept in history)."""
+    from app.control.research import rerun_research
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        job = _research_call(lambda: rerun_research(conn, episode_code, _identity(actor)))
+    click.echo(f"{episode_code}: research job {job} re-queued for a fresh run")
+
+
 @research.command("show")
 @click.argument("episode_code")
 @click.option("--json", "as_json", is_flag=True)

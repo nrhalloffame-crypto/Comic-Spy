@@ -39,6 +39,22 @@ def post_json(provider: str, url: str, payload: dict, headers: dict[str, str], t
     req = urllib.request.Request(url, data=body, method="POST",
                                  headers={"content-type": "application/json", "accept": "application/json",
                                           "user-agent": "comic-spy/0.1", **headers})
+    return _send(provider, req, timeout)
+
+
+def get_json(provider: str, url: str, headers: dict[str, str], timeout: float, *,
+             not_found_ok: bool = False) -> Any:
+    """GET a JSON document. With not_found_ok, a 404 returns None instead of raising."""
+    req = urllib.request.Request(url, method="GET", headers={"accept": "application/json", **headers})
+    try:
+        return _send(provider, req, timeout)
+    except ProviderError as exc:
+        if not_found_ok and exc.status == 404:
+            return None
+        raise
+
+
+def _send(provider: str, req: urllib.request.Request, timeout: float) -> Any:
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
