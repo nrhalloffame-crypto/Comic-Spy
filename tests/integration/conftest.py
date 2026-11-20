@@ -25,7 +25,8 @@ def migrated(db_url):
     from app.db import migrate
 
     applied = migrate(db_url, "ci")
-    assert applied == ["0001_core.sql", "0002_slate_import.sql", "0003_queue.sql", "0004_access.sql"]
+    assert applied == ["0001_core.sql", "0002_slate_import.sql", "0003_queue.sql", "0004_access.sql",
+                       "0005_invalidation.sql"]
     assert migrate(db_url, "ci") == []  # second run is a no-op
     return db_url
 

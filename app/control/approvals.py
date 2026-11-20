@@ -5,7 +5,8 @@
   * the checksum the editor names to equal the render's checksum,
   * an editor login: the database records the connected login as the approver
     (migration 0004) and refuses logins without the cs_editor role.
-It then creates the release record (approved metadata snapshot) and queues the publisher.
+It then creates the release record (approved metadata snapshot), or updates it when the cut is
+re-approved after an invalidation (migration 0005), and queues the publisher.
 """
 from __future__ import annotations
 
@@ -39,6 +40,18 @@ def approve(conn, episode_code: str, render_id: int, render_sha256: str, channel
         if not review or review[0] != "pass":
             raise ApprovalError(f"render {render_id} has no passing Editorial review")
 
+        existing = conn.execute(
+            "SELECT id, youtube_video_id FROM releases WHERE episode_id = %s AND channel_id = %s FOR UPDATE",
+            (episode_id, channel_id)).fetchone()
+        if existing and existing[1]:
+            raise ApprovalError(f"{episode_code} is already uploaded as {existing[1]}; replacing an uploaded "
+                                "video is not supported yet")
+        active = conn.execute(
+            "SELECT render_id FROM approvals WHERE episode_id = %s AND kind = 'final_release' AND invalidated_at IS NULL",
+            (episode_id,)).fetchone()
+        if active:
+            raise ApprovalError(f"{episode_code} already has an active approval (render {active[0]})")
+
         approval_id = conn.execute(
             """INSERT INTO approvals (episode_id, render_id, render_sha256, kind, approver_identity)
                VALUES (%s, %s, %s, 'final_release', session_user) RETURNING id""",
@@ -47,12 +60,22 @@ def approve(conn, episode_code: str, render_id: int, render_sha256: str, channel
         sb = storyboard if isinstance(storyboard, dict) else json.loads(storyboard)
         metadata = {"title": sb["editorial"]["title_options"][0], "description": sb["editorial"]["payoff"],
                     "playlist": f"{publisher} · {character}", "tags": []}
-        release_id = conn.execute(
-            """INSERT INTO releases (episode_id, channel_id, approval_id, render_sha256, metadata_snapshot, format_id)
-               VALUES (%s, %s, %s, %s, %s::jsonb, %s) RETURNING id""",
-            (episode_id, channel_id, approval_id, sha, json.dumps(metadata), format_id)).fetchone()[0]
+        if existing:  # re-approval after invalidation: same release record, new approval and copy
+            release_id = existing[0]
+            conn.execute(
+                """UPDATE releases SET approval_id = %s, render_sha256 = %s, metadata_snapshot = %s::jsonb,
+                       format_id = %s, status = 'planned', upload_session_ref = NULL WHERE id = %s""",
+                (approval_id, sha, json.dumps(metadata), format_id, release_id))
+        else:
+            release_id = conn.execute(
+                """INSERT INTO releases (episode_id, channel_id, approval_id, render_sha256, metadata_snapshot, format_id)
+                   VALUES (%s, %s, %s, %s, %s::jsonb, %s) RETURNING id""",
+                (episode_id, channel_id, approval_id, sha, json.dumps(metadata), format_id)).fetchone()[0]
         conn.execute("UPDATE episodes SET status = 'approved' WHERE id = %s", (episode_id,))
         job_id = conn.execute("SELECT enqueue_job('publish', %s, NULL, NULL, %s)", (episode_id, release_id)).fetchone()[0]
+        job_status = conn.execute("SELECT status FROM jobs WHERE id = %s", (job_id,)).fetchone()[0]
+        if job_status in ("blocked", "exhausted", "cancelled"):  # e.g. blocked earlier on the invalidated approval
+            conn.execute("SELECT retry_job(%s, session_user, 1)", (job_id,))
         conn.execute("INSERT INTO audit_log (actor, action, entity, entity_id, detail) VALUES (%s, %s, %s, %s, %s::jsonb)",
                      (editor, "approval.final_release", "episode", episode_code,
                       json.dumps({"render_id": render_id, "render_sha256": sha, "approval_id": approval_id,

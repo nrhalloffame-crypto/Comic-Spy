@@ -142,7 +142,7 @@ def seed_cmd(slate_path: Path | None, actor: str | None) -> None:
     for a in report.assets:
         state = "new" if a["registered"] else "exists"
         click.echo(f"  {state:<6} {a['asset_key']:<44} sha {a['sha256']}"
-                   + (f"  cleared: {a['clearance']}" if a["clearance"] else ""))
+                   + (f"  clearance: {a['clearance']}" if a["clearance"] else ""))
 
 
 # --- storage -----------------------------------------------------------------
@@ -168,6 +168,39 @@ def storage_check() -> None:
 
     store_from_settings(get_settings()).readiness()
     click.echo("storage ready")
+
+
+@storage.command("gc")
+@click.option("--older-than-days", default=7, show_default=True, help="Retention for unreferenced objects.")
+@click.option("--apply", is_flag=True, help="Delete the listed objects (default: only list them).")
+@click.option("--as", "actor")
+def storage_gc(older_than_days: int, apply: bool, actor: str | None) -> None:
+    """Find (and with --apply delete) episode objects that no record refers to."""
+    from app.adapters.storage import store_from_settings
+    from app.control.storage_gc import gc
+    from app.db import connect
+
+    settings = get_settings()
+    with connect(settings.database_url, autocommit=True) as conn:
+        rep = gc(conn, store_from_settings(settings), settings.app_env.value, older_than_days, apply, _identity(actor))
+    for key, age in rep.candidates:
+        click.echo(f"{'deleted' if apply else 'would delete'}  {key}  (age {age})")
+    click.echo(f"scanned {rep.scanned}: {rep.referenced} referenced, {rep.too_recent} newer than "
+               f"{older_than_days} days, {len(rep.candidates)} unreferenced"
+               + ("" if apply or not rep.candidates else " — rerun with --apply to delete"))
+
+
+@main.command("approvals")
+@click.option("--episode")
+def approvals_cmd(episode: str | None) -> None:
+    """Approvals, and why any were invalidated."""
+    from app.db import connect
+
+    sql = "SELECT * FROM approval_status" + (" WHERE episode_code = %s" if episode else "") + " ORDER BY approval_id"
+    with connect(get_settings().database_url) as conn:
+        for code, aid, rid, sha, who, at, inv_at, reason in conn.execute(sql, (episode,) if episode else ()).fetchall():
+            state = f"INVALIDATED {inv_at:%Y-%m-%d %H:%M}: {reason}" if inv_at else "active"
+            click.echo(f"{aid:>4}  {code}  render {rid}  sha {sha[:12]}  by {who}  {state}")
 
 
 @storage.command("seed-references")

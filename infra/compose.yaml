@@ -115,6 +115,7 @@ services:
       DATABASE_URL: postgresql://svc_render:${SVC_RENDER_PASSWORD:-render-local-only}@db:5432/comicspy
       RENDER_TMP_DIR: /scratch
       RENDER_TMP_MAX_MB: "3072"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       VOICESTUDIO_URL: ${VOICESTUDIO_URL:-http://host.docker.internal:3900}
       VOICESTUDIO_API_KEY: ${VOICESTUDIO_API_KEY:-}
     cpus: ${RENDER_CPUS:-2}

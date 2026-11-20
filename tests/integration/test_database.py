@@ -30,7 +30,7 @@ def test_queue_skips_held_playlist(migrated, first_import):
     assert report["held_episodes"] == 25 and report["scheduling_enabled"] is False
 
 
-@pytest.mark.parametrize("suite", ["test_schema.sql", "test_queue.sql"])
+@pytest.mark.parametrize("suite", ["test_schema.sql", "test_queue.sql", "test_access.sql", "test_invalidation.sql"])
 def test_sql_suites(migrated, first_import, suite):
     doc = json.dumps(yaml.safe_load((ROOT / "data" / "slate" / "round1.yaml").read_text()))
     result = subprocess.run(["psql", migrated, "-v", "ON_ERROR_STOP=1", "-v", f"doc={doc}",
