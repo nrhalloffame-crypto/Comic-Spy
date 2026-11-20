@@ -262,3 +262,73 @@ def test_network_failure_is_transient(monkeypatch):
     with pytest.raises(ProviderError) as e:
         http.post_json("p", "https://api.example/x", {}, {}, 1)
     assert e.value.kind == "transient"
+
+
+# --- comic side verified from sources (option C) ---------------------------------
+
+from app.workers.research import comic_sources_check  # noqa: E402
+
+S3 = WebSource("S3", "q3", "https://www.comics.org/issue/1/", "GCD: Amazing Fantasy #15", "",
+               "Peter, distracted after the bite, leaps clear of an oncoming car and lands on a wall.")
+
+
+def _brief_with(sources_findings):
+    d = draft()
+    d["claims"][0]["findings"] = sources_findings
+    return build_live_brief(LEAD, d, SearchRun(sources=[S1, S2, S3]))[0]
+
+
+def test_two_websites_with_a_database_qualify():
+    brief = _brief_with([
+        {"source_id": "S2", "excerpt": "Peter discovers he can cling to walls", "source_type": "database",
+         "relation": "supports"},
+        {"source_id": "S3", "excerpt": "leaps clear of an oncoming car", "source_type": "database",
+         "relation": "supports"}])
+    ok, why = comic_sources_check(brief.claims[0])
+    assert ok and "2 websites" in why
+
+
+def test_one_website_or_no_database_does_not_qualify():
+    same_site = _brief_with([
+        {"source_id": "S2", "excerpt": "Peter discovers he can cling to walls", "source_type": "database",
+         "relation": "supports"},
+        {"source_id": "S2", "excerpt": "leap great distances", "source_type": "database", "relation": "supports"}])
+    assert comic_sources_check(same_site.claims[0])[0] is False
+    no_db = _brief_with([
+        {"source_id": "S1", "excerpt": "Flash Thompson swings at Peter", "source_type": "secondary",
+         "relation": "supports"},
+        {"source_id": "S3", "excerpt": "leaps clear of an oncoming car", "source_type": "secondary",
+         "relation": "supports"}])
+    ok, why = comic_sources_check(no_db.claims[0])
+    assert not ok and "publisher page or comic database" in why
+
+
+def test_merge_from_sources_verifies_without_a_page():
+    brief = _brief_with([
+        {"source_id": "S2", "excerpt": "Peter discovers he can cling to walls", "source_type": "database",
+         "relation": "supports"},
+        {"source_id": "S3", "excerpt": "leaps clear of an oncoming car", "source_type": "database",
+         "relation": "supports"}])
+    merged = merge_confirmations(brief, [_conf(comic_basis="sources", comic_page=None, comic_panel=None,
+                                               comic_shows=None)], LEAD)
+    assert merged.status == "verified"
+    (c,) = merged.claims
+    assert c.comic.page is None and c.comic.scene_locator
+    assert c.comic_shows == "Peter discovers new abilities after the bite."   # the brief's paraphrase
+    assert [f.source_type for f in c.findings].count("firsthand_comic") == 0
+    assert c.findings[-1].source_type == "firsthand_screen"
+
+
+def test_merge_from_sources_keeps_claim_open_when_rule_fails():
+    brief = _brief_with([
+        {"source_id": "S2", "excerpt": "Peter discovers he can cling to walls", "source_type": "database",
+         "relation": "supports"}])
+    merged = merge_confirmations(brief, [_conf(comic_basis="sources", comic_page=None)], LEAD)
+    assert merged.status == "needs_research"
+    assert merged.claims[0].status.value == "needs_research"
+    assert "can't be verified from sources" in merged.claims[0].gap
+
+
+def test_research_prompt_forbids_comic_wording():
+    from app.workers.research import SYSTEM_PROMPT
+    assert "Never reproduce the comic's own dialogue" in SYSTEM_PROMPT

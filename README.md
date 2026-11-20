@@ -32,6 +32,8 @@ scripts/research_live.sh CS-001 --fresh   # real Claude + Firecrawl research; --
 cs research show CS-001                   # the brief, its quoted sources, and what to check first-hand
 cs research confirm CS-001 --claim CS-001-C01 --release "…" --start 0:41 --end 0:47 \
    --screen-shows "…" --page 4 --panel 2 --comic-shows "…"
+cs research confirm CS-001 --claim CS-001-C01 --release "…" --start 1:11 --end 1:14 \
+   --screen-shows "…" --comic-from-sources        # comic side from 2+ quoted sources (1+ publisher/database)
 cs research reject CS-001 --claim CS-001-C02 --note "…"
 ```
 
@@ -89,7 +91,7 @@ Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console 
 
 ### Migration version
 
-The schema is at **0006** (`cs db version`):
+The schema is at **0007** (`cs db version`):
 
 | Version | Adds |
 | --- | --- |
@@ -99,6 +101,7 @@ The schema is at **0006** (`cs db version`):
 | 0004_access | Per-person and per-service logins; approvals and audit entries record the login |
 | 0005_invalidation | Approvals invalidated automatically when brief, storyboard, cut, clearance or release copy changes |
 | 0006_live_research | Per-episode live flag, editor-only first-hand research confirmations, cost recorded on blocked jobs |
+| 0007_comic_from_sources | Comic side may be verified from quoted sources (two websites, one publisher/database) |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 
