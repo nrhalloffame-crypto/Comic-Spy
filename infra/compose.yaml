@@ -115,9 +115,14 @@ services:
       DATABASE_URL: postgresql://svc_render:${SVC_RENDER_PASSWORD:-render-local-only}@db:5432/comicspy
       RENDER_TMP_DIR: /scratch
       RENDER_TMP_MAX_MB: "3072"
+      GEMINI_BACKEND: ${GEMINI_BACKEND:-vertex}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
+      VERTEX_KEY_FILE: /run/secrets/vertex_sa
       VOICESTUDIO_URL: ${VOICESTUDIO_URL:-http://host.docker.internal:3900}
       VOICESTUDIO_API_KEY: ${VOICESTUDIO_API_KEY:-}
+    secrets: [vertex_sa]
     cpus: ${RENDER_CPUS:-2}
     mem_limit: ${RENDER_MEMORY:-4g}
     tmpfs:
@@ -164,6 +169,8 @@ services:
     volumes: ["../build:/app/build"]
 
 secrets:
+  vertex_sa:
+    file: ${VERTEX_KEY_FILE:-./secrets/vertex_sa.placeholder}  # real file lives outside the repo
   youtube_oauth:
     file: ${PUBLISHER_CREDENTIALS_FILE:-./secrets/youtube_oauth.placeholder}  # real file lives outside the repo
 
