@@ -109,10 +109,26 @@ def test_gather_records_failures_and_keeps_going():
     assert any(q.startswith("Wikidata") for q in run.empty_queries)
     assert {approved_domain(s.url) for s in run.sources} == {"wikipedia.org", "openlibrary.org"}
     assert [s.source_id for s in run.sources] == [f"S{i}" for i in range(1, len(run.sources) + 1)]
-    assert run.calls == 5                                   # TVmaze only for TV moments
+    assert run.calls == 6                                   # TVmaze only for TV moments
 
 
 def test_auth_errors_are_not_swallowed():
     get, _ = routes({"comics.org": ProviderError("gcd", "auth", "bad credentials", 401)})
     with pytest.raises(ProviderError):
         gather_approved(src(get), film="F (2002)", clip_title="c", comic_lead="Batman #1", character="x")
+
+
+def test_gcd_fetches_the_full_record_when_search_returns_a_summary():
+    summary = {"api_url": "https://www.comics.org/api/issue/17486/", "key_date": "1962-08-00",
+               "publication_date": "September 1962"}
+    get, calls = routes({"comics.org/api/series/name/": {"results": [summary]},
+                         "comics.org/api/issue/17486/": GCD_ISSUE})
+    (s,) = src(get).gcd_issues(parse_comic_lead("Amazing Fantasy #15"))
+    assert "Synopsis: Bitten by a radioactive spider" in s.text and "Publication date: September 1962" in s.text
+    assert any("/api/issue/17486/" in url for _, url, _ in calls)
+
+
+def test_character_article_mapping():
+    from app.adapters.approved_sources import character_article
+    assert character_article("Peter Parker", "") == "Spider-Man"
+    assert character_article("Bruce Wayne", "") == "Batman"

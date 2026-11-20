@@ -111,6 +111,11 @@ class ApprovedSources:
             issues = hinted or issues
         out = []
         for issue in sorted(issues, key=lambda i: str(i.get("key_date") or "9999"))[:limit]:
+            if "story_set" not in issue and issue.get("api_url"):
+                # search results are summaries; the full record carries the stories and characters
+                api = issue["api_url"].split("?")[0]
+                full = self.get("gcd", f"{api}?format=json", headers, self.timeout, not_found_ok=True)
+                issue = {**issue, **(full or {})}
             out.append(self._gcd_source(issue, ref))
         return [s for s in out if s]
 
@@ -247,6 +252,17 @@ class ApprovedSources:
                          "\n".join(lines)[: self.max_chars])
 
 
+CHARACTER_SECTIONS = ("Publication history", "Creation", "Fictional character biography", "Origin",
+                      "Early years", "Character biography", "Biography")
+HERO_NAMES = {"peter parker": "Spider-Man", "bruce wayne": "Batman", "mark grayson": "Invincible (character)",
+              "leonardo": "Leonardo (Teenage Mutant Ninja Turtles)", "hellboy": "Hellboy"}
+
+
+def character_article(character: str, comic_lead: str) -> str:
+    """The Wikipedia article for the hero, e.g. 'Peter Parker' -> 'Spider-Man'."""
+    return HERO_NAMES.get(character.strip().lower(), f"{character} comics character")
+
+
 def gather_approved(src: ApprovedSources, *, film: str, clip_title: str, comic_lead: str,
                     character: str) -> SearchRun:
     """Collect sources from the approved sites only. Transient failures are recorded, not fatal."""
@@ -257,11 +273,14 @@ def gather_approved(src: ApprovedSources, *, film: str, clip_title: str, comic_l
     steps: list[tuple[str, callable]] = []
     if ref:
         steps.append((f"Grand Comics Database: {ref.series} #{ref.number}", lambda: src.gcd_issues(ref)))
+    hero = character_article(character, comic_lead)
     steps += [
         (f"Wikipedia: {comic_query}", lambda: src.wikipedia(comic_query)),
+        (f"Wikipedia: {hero}", lambda: src.wikipedia(hero, sections=CHARACTER_SECTIONS)),
         (f"Wikidata: {comic_query}", lambda: src.wikidata(comic_query)),
         (f"Wikipedia: {film_title}", lambda: src.wikipedia(film_title)),
-        (f"Open Library: {comic_query} {character}", lambda: src.open_library(f"{comic_query} {character}")),
+        (f"Open Library: {ref.series if ref else comic_query} {hero} collection",
+         lambda: src.open_library(f"{ref.series if ref else comic_query} {hero.split(' (')[0]}")),
     ]
     if is_tv(film, clip_title):
         steps.append((f"TVmaze: {film}", lambda: src.tvmaze(re.sub(r"\s*\(.*?\)\s*$", "", film))))
