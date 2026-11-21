@@ -191,9 +191,12 @@ def write_sheet(conn, store: ObjectStore, out_dir: Path) -> Path:
             body = f'<p class="err">{html.escape(r["error"] or "no audio")}</p>'
         else:
             name = f"{r['voice'].lower()}-{r['id']}.wav"
-            if not (out_dir / name).exists():
-                store.fetch(r["object_key"], out_dir / name)
-            body = f'<audio controls preload="none" src="{name}"></audio>'
+            try:
+                if not (out_dir / name).exists():
+                    store.fetch(r["object_key"], out_dir / name)
+                body = f'<audio controls preload="none" src="{name}"></audio>'
+            except (OSError, RuntimeError) as exc:   # shown on the page rather than hiding every other sample
+                body = f'<p class="err">audio missing from storage: {html.escape(str(exc)[:200])}</p>'
         state = r["decision"] or ("failed" if r["outcome"] != "generated" else "waiting")
         css = state
         if chosen and chosen["sample_request_id"] == r["id"]:

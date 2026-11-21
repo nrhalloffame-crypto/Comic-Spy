@@ -387,3 +387,17 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
         assert conn.execute("""SELECT count(*) FROM assets a JOIN current_asset_clearances c ON c.asset_id = a.id
                                WHERE a.kind = 'narration' AND c.status = 'pending'""").fetchone()[0] == beats
     assert [line[0] for line in gem_v.lines[1:]] == ["Sulafat"] * beats   # first line was the sample
+
+    # Editorial's technical pass queues the final cut, which waits until the live final render is built.
+    from app.workers.editorial import EditorialHandler
+    from app.workers.render import FinalRenderHandler
+
+    run_until_idle(worker, settings, store, {"editorial_animatic": EditorialHandler("animatic"),
+                                             "render": FinalRenderHandler()})
+    with worker() as conn:
+        left = conn.execute("""SELECT j.stage, j.status FROM jobs j JOIN episodes e ON e.id = j.episode_id
+                               WHERE e.episode_code = %s AND j.status IN ('queued', 'running', 'retry_wait')""",
+                            (CODE,)).fetchall()
+        assert left == []
+        assert conn.execute("""SELECT j.status FROM jobs j JOIN episodes e ON e.id = j.episode_id
+                               WHERE e.episode_code = %s AND j.stage = 'render'""", (CODE,)).fetchone() == ("blocked",)
