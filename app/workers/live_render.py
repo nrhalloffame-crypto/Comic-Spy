@@ -12,8 +12,9 @@ Steps (in the render service, which holds the Vertex key):
   3. Cues: where a beat's visual notes ask for an arrow, circle, outline or underline, Gemini looks at the
      approved panel and returns where the target is; storyboard highlight effects are used as given.
      A cue Gemini can't place is left out and logged, never guessed.
-  4. FFmpeg: a slow push-in on each panel, source labels and the reconstruction tag, cues and labels on their
-     words, burned-in captions, and the narration; captions are also written as WebVTT.
+  4. FFmpeg: a slow push-in on each panel, a small "Illustrated reconstruction" corner tag on the screen,
+     comic and reveal panels, cues and cue labels on their words, burned-in captions at the bottom, and the
+     narration; captions are also written as WebVTT.
 """
 from __future__ import annotations
 
@@ -240,12 +241,10 @@ def _between(s: float, e: float) -> str:
     return f"enable='between(t,{s:.3f},{e:.3f})'"
 
 
-def panel_labels(panel: Panel) -> list[str]:
-    labels = [lbl.strip() for lbl in panel.source_labels if lbl.strip()]
-    tag = panel.reconstruction_label or ("Illustrated reconstruction" if panel.purpose in RECON_PURPOSES else None)
-    if tag and not any(tag.lower() in lbl.lower() for lbl in labels):
-        labels.append(tag)
-    return labels
+def reconstruction_tag(panel: Panel) -> str | None:
+    if panel.purpose not in RECON_PURPOSES:
+        return None
+    return (panel.reconstruction_label or "Illustrated reconstruction").strip() or None
 
 
 def build_command(settings: Settings, sb: Storyboard, panels: dict[str, Path], tl: Timeline,
@@ -305,22 +304,14 @@ def build_command(settings: Settings, sb: Storyboard, panels: dict[str, Path], t
                   f"fontsize=84:fontcolor=white:box=1:boxcolor=0xeb2828:boxborderw=18:"
                   f"x=(w-text_w)/2:y={ly}:{when}")
 
-    # Source labels and the reconstruction tag, for the whole panel. The stacked reveal puts the screen
-    # label on the top half and the comic label on the bottom half.
+    # A small "Illustrated reconstruction" tag in the top-left corner of the screen, comic and reveal panels
+    # (owner's choice 2026-11-21: no big source labels; the narration names the film and the comic).
     for panel in sb.panels:
-        s, e = tl.panels[panel.panel_id]
-        labels = panel_labels(panel)
-        if panel.purpose == "comparison_reveal" and len(labels) >= 2:
-            groups = [(labels[:1] + labels[2:], 150), (labels[1:2], int(HEIGHT * 0.5) + 30)]
-        else:
-            groups = [(labels, 150)]
-        for group, y in groups:
-            for text in group:
-                for line in wrap_label(text):
-                    chain(f"drawtext=fontfile={font}:textfile={_text_file(workdir, n_txt, line)}:fontsize=38:"
-                          f"fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=12:x=(w-text_w)/2:y={y}:"
-                          f"{_between(s, e)}")
-                    y += 62
+        tag = reconstruction_tag(panel)
+        if tag:
+            s, e = tl.panels[panel.panel_id]
+            chain(f"drawtext=fontfile={font}:textfile={_text_file(workdir, n_txt, tag)}:fontsize=30:"
+                  f"fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=10:x=40:y=96:{_between(s, e)}")
 
     # Burned-in captions, above the bottom 20% that YouTube's buttons cover.
     for s, e, text in captions:
@@ -378,15 +369,13 @@ def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path],
 # Database and providers (used by the animatic stage)
 # ---------------------------------------------------------------------------
 
-def approved_panels(conn, storyboard_revision_id: int) -> dict[str, tuple[str, str, str]]:
-    """panel -> (asset_key, sha256, object_key) of the approved, production-cleared image."""
-    rows = conn.execute(
-        """SELECT p.panel_id, a.asset_key, a.sha256, a.object_key FROM panel_images p
-           JOIN assets a ON a.id = p.asset_id
-           JOIN current_asset_clearances c ON c.asset_id = a.id AND c.intended_use = 'production'
-           WHERE p.storyboard_revision_id = %s AND p.status = 'approved' AND c.status = 'cleared'""",
-        (storyboard_revision_id,)).fetchall()
-    return {r[0]: (r[1], r[2], r[3]) for r in rows}
+def approved_panels(conn, storyboard_revision_id: int, sb: Storyboard) -> dict[str, tuple[str, str, str]]:
+    """panel -> (asset_key, sha256, object_key) of the approved, production-cleared image (carried over from
+    an earlier revision when the panel's art direction is unchanged)."""
+    from app.control.images import approved_images
+
+    return {pid: (a["asset_key"], a["sha256"], a["object_key"])
+            for pid, a in approved_images(conn, storyboard_revision_id, sb).items()}
 
 
 def narration_key(text: str, voice: dict) -> str:

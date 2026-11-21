@@ -401,3 +401,36 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
         assert left == []
         assert conn.execute("""SELECT j.status FROM jobs j JOIN episodes e ON e.id = j.episode_id
                                WHERE e.episode_code = %s AND j.stage = 'render'""", (CODE,)).fetchone() == ("blocked",)
+
+    # The editor changes wording exactly: no model call, approved panels carry over, unchanged narration
+    # lines are reused, and only the new line is read again.
+    from app.control.images import approved_images
+    from app.control.storyboards import StoryboardError, request_edits
+
+    with editor() as conn:
+        with pytest.raises(StoryboardError, match="not found"):
+            request_edits(conn, CODE, [("words that are not there", "x")], "editor_t")
+        revision, job3, cancelled, counts = request_edits(conn, CODE, [("He dodges.", "He ducks the punch.")],
+                                                          "editor_t")
+        assert revision == 2 and counts[0] >= 1
+    calls_before = len(FakeScriptClaude.prompts)
+    run_until_idle(worker, settings, store, {"script": ScriptHandler()})
+    assert len(FakeScriptClaude.prompts) == calls_before          # applied word for word, no model call
+    with worker() as conn:
+        rev_id, rev, content = conn.execute("""SELECT r.id, r.revision, r.content FROM episodes e
+                                               JOIN document_revisions r ON r.id = e.current_storyboard_revision_id
+                                               WHERE e.episode_code = %s""", (CODE,)).fetchone()
+        assert rev == 3 and "He ducks the punch." in [b["voiceover"] for b in content["beats"]]
+        from app.contracts.handoffs import Storyboard
+        carried = approved_images(conn, rev_id, Storyboard.model_validate(content))
+        assert sorted(carried) == ["P1", "P2", "P3", "P4", "P5"] and all(a["carried"] for a in carried.values())
+        narr_before = conn.execute("SELECT count(*) FROM tts_requests WHERE purpose = 'narration'").fetchone()[0]
+    run_until_idle(worker, settings, store, {"animatic": AnimaticHandler(gemini=gem_v)})
+    with worker() as conn:
+        assert conn.execute("""SELECT j.status FROM jobs j JOIN episodes e ON e.id = j.episode_id
+                               WHERE e.episode_code = %s AND j.stage = 'animatic' AND j.input_revision_id = %s""",
+                            (CODE, rev_id)).fetchone() == ("succeeded",)
+        assert conn.execute("SELECT count(*) FROM tts_requests WHERE purpose = 'narration'").fetchone()[0] \
+            == narr_before + 1
+    run_until_idle(worker, settings, store, {"editorial_animatic": EditorialHandler("animatic"),
+                                             "render": FinalRenderHandler()})   # leave nothing queued

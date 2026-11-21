@@ -171,6 +171,8 @@ target. Beats are in order, don't overlap, and together cover the Short.
 arrow on a split-second action). Cite them in references_used by their exact ID. Borrow the technique, never \
 the words.
 - Two accurate title options.
+- Name the comic with its year when the narration introduces it, the way the film is introduced \
+("In Amazing Fantasy #15, from 1962, ..."), using the cover date from the claims.
 - Compose every panel with the shot guide below. Write each panel's `framing` as shot type, focal point and \
 where the eye goes (for example "close-up on Peter's hand; eye drops to the web line"), not just "9:16".
 
@@ -373,11 +375,13 @@ class ScriptHandler:
             if not ctx.live:
                 raise Blocked("operator", "storyboard revisions are for live episodes")
             old = Storyboard.model_validate(row[1])
-            notes = [{"note": n, "by": by} for n, by in ctx.conn.execute(
-                "SELECT note, requested_by FROM storyboard_notes WHERE storyboard_revision_id = %s ORDER BY id",
-                (ctx.claim.input_revision_id,)).fetchall()]
+            notes = [{"note": n, "by": by, "edits": ed} for n, by, ed in ctx.conn.execute(
+                "SELECT note, requested_by, edits FROM storyboard_notes WHERE storyboard_revision_id = %s "
+                "ORDER BY id", (ctx.claim.input_revision_id,)).fetchall()]
             if not notes:
                 raise Blocked("editor", f"no revision notes on storyboard revision {old.revision}")
+            if all(n["edits"] for n in notes):   # exact edits only: apply word for word, no model call
+                return self._apply_edits(ctx, old, [e for n in notes for e in n["edits"]])
             revising = (old, notes)
             row = ctx.conn.execute("SELECT handoff_status, content, 'research_brief' FROM document_revisions "
                                    "WHERE id = %s", (old.brief_revision_id,)).fetchone()
@@ -396,6 +400,31 @@ class ScriptHandler:
         ep = {"code": code, "number": number, "playlist": f"{publisher} · {character}", "topic": topic, "film": film}
         brief_rev = revising[0].brief_revision_id if revising else ctx.claim.input_revision_id
         return self._draft_live(ctx, ep, ResearchBrief.model_validate(row[1]), version, brief_rev, revising)
+
+    def _apply_edits(self, ctx: Context, old: Storyboard, edits: list[dict]) -> ScriptResult:
+        from app.storyboard_edits import EditError, apply_edits
+
+        revision = 1 + (ctx.conn.execute(
+            """SELECT count(*) FROM document_revisions r JOIN documents d ON d.id = r.document_id
+               WHERE d.episode_id = %s AND d.kind = 'storyboard'""", (ctx.claim.episode_id,)).fetchone()[0] or 0)
+        try:
+            content, counts = apply_edits(old.model_dump(mode="json"), edits)
+            content["revision"] = revision
+            sb = Storyboard.model_validate(content)
+        except EditError as exc:
+            raise Blocked("editor", f"exact edit failed: {exc}") from None
+        except ValueError as exc:
+            raise Blocked("editor", f"the edited storyboard fails its contract: {str(exc)[:600]}") from None
+        words = sum(len(b.voiceover.split()) for b in sb.beats)
+        end = max((b.short.end for b in sb.beats), default=1)
+        if words / max(end, 1) > MAX_WORDS_PER_SECOND:
+            raise Blocked("editor", f"after the edits the narration is {words} words in {end:g}s; keep it at or "
+                                    f"under {MAX_WORDS_PER_SECOND} words per second")
+        quoted = [q for b in sb.beats for q in long_quotes(b.voiceover)]
+        if quoted:
+            raise Blocked("editor", f"after the edits a line quotes {len(quoted[0].split())} words; paraphrase")
+        ctx.log("applied exact edits", revision=revision, edits=len(edits), replacements=sum(counts))
+        return ScriptResult(sb, 0, 0.0, {"exact_edits": len(edits)})
 
     def _draft_live(self, ctx: Context, ep: dict, brief: ResearchBrief, version: str, brief_rev: int,
                     revising=None) -> ScriptResult:

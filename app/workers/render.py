@@ -322,7 +322,7 @@ class AnimaticHandler(_RenderStage):
         content = ctx.conn.execute("SELECT content FROM document_revisions WHERE id = %s",
                                    (ctx.claim.input_revision_id,)).fetchone()[0]
         sb = lr.Storyboard.model_validate(content)
-        approved = lr.approved_panels(ctx.conn, ctx.claim.input_revision_id)
+        approved = lr.approved_panels(ctx.conn, ctx.claim.input_revision_id, sb)
         missing = [p.panel_id for p in sb.panels if p.panel_id not in approved]
         if missing:
             raise Blocked("operator", f"no approved image for {', '.join(missing)} "

@@ -47,6 +47,11 @@ def test_captions_fit_two_lines_and_cover_the_line():
     assert all(cues[i][1] <= cues[i + 1][0] + 1e-6 for i in range(len(cues) - 1))
 
 
+def test_reconstruction_tag_only_on_screen_comic_and_reveal():
+    sb = _sb()
+    assert [lr.reconstruction_tag(p) is not None for p in sb.panels] == [False, True, True, True, False]
+
+
 def test_labels_break_at_separators():
     assert lr.wrap_label("Comic · Amazing Fantasy #15 (Earth-616) · Illustrated reconstruction") == [
         "Comic · Amazing Fantasy #15 (Earth-616)", "Illustrated reconstruction"]
