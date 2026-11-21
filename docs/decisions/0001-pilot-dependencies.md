@@ -57,6 +57,18 @@ creator's narration never enters Comic Spy's records or scripts. Per the Playboo
 runs in the render service (the only service with the Vertex key), is capped by `REFERENCE_MAX_COST_USD` (default $1)
 per run, and sits under the $70/month Vertex AI spend cap. Token prices used for cost estimates are configurable.
 
+## Agent 2 · Script (2026-11-21)
+
+Claude Sonnet 5.5 drafts the Short from the verified claims only, the Agent 2 sections of the Format Playbook and
+the editor-approved Reference Library. The Implementation Guide names **Instructor + Pydantic** for the storyboard
+contract. The first build uses Pydantic with Claude's native structured outputs (`output_config.format`) and its own
+validate-then-repair loop (one repair pass with the exact failed checks) instead of the Instructor library, because
+Instructor's default Anthropic mode forces tool use, which Claude Sonnet 5.5 rejects (see the first live research
+run). Adopting Instructor in a structured-outputs mode remains open for the owner to decide. Checks enforced in code:
+verified claim IDs only, no quote over eight words, at most 2.8 spoken words per second, the format's time target,
+approved reference IDs only, labeled reconstructions on P2–P4, Kristen with an approved pose on P1 and P5.
+Capped by `SCRIPT_MAX_COST_USD` (default $1).
+
 ## Consequences
 
 - There's no staging environment or infrastructure-as-code during the pilot (the updated guide removes `infra/iac/`). CI is kept as an extra safety net. The guide adds it "after the local pilot", but it costs nothing and catches regressions.

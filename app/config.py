@@ -74,6 +74,7 @@ class Settings(BaseModel, frozen=True):
     provider_timeout_seconds: float = Field(default=180.0, gt=0)
     research_source_chars: int = Field(default=6000, ge=500, le=40000)  # page text kept per source
     research_max_cost_usd: float = Field(default=1.0, gt=0)            # model spend cap per brief
+    script_max_cost_usd: float = Field(default=1.0, gt=0)              # model spend cap per storyboard
     research_max_output_tokens: int = Field(default=24000, ge=2000, le=64000)  # includes any thinking
     # Illustrations (Google Gemini image, decision 0001). "vertex" spends the Google Cloud Free Trial
     # credit; "studio" is the AI Studio key with prepaid credit (fallback after the trial).

@@ -40,7 +40,8 @@ Each numbered step from `docs/plan/implementation_guide.md` (the local-pilot ver
 Fixture versions of every stage exist. Provider keys are in place on the owner's Mac: Claude, Firecrawl and Gemini (AI Studio, now the fallback). Images go through Vertex AI on the Google Cloud credit: project, $70/month enforced spend cap, service account and key are in place (2026-11-20). Voice Studio and Kristen's voice are still to do.
 - 🟡 **4.1 Worker contracts, Agent 1 · Research (live):** Firecrawl search and Claude draft a research_brief/1 with quoted findings, candidate locators, failed searches and clearance needs; the editor confirms each claim first-hand (`comic-spy research confirm`), then the brief is verified and Script and Merchandising are queued. Episodes carry their own live flag (migration 0006). First real run: `scripts/research_live.sh CS-001 --fresh`.
 - 🟡 **Reference study:** Gemini on Vertex AI studies the five inspiration Shorts; editor-approved moments and style guides feed Agent 2 (`scripts/reference_study.sh`, migration 0008).
-- ⬜ Agent 2 · Script (live), image adapter (Vertex AI) with spend guard, voice adapter (Voice Studio), live render, Agent 4 · Editorial.
+- 🟡 **Agent 2 · Script (live):** storyboard/1 from verified claims + Playbook + approved references, checked in code with one repair pass (`comic-spy storyboard show`).
+- ⬜, image adapter (Vertex AI) with spend guard, voice adapter (Voice Studio), live render, Agent 4 · Editorial.
 
 ## 5 · Publishing and memory 🟡
 - 🟡 5.1–5.3 Checks are enforced before upload, the session reference is saved before sending, scheduling starts disabled and can be paused. Real uploads are Milestone 4.
