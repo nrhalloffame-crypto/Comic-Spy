@@ -94,3 +94,7 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   the eye to the next beat) and a default shot per panel: P1 medium on Kristen, P2 wide establishing, P3 close-up
   on the claim's detail, P4 stacked screen-over-comic at matching angle and scale, P5 close medium on Kristen.
   Agent 2 writes each panel's framing from it; the image prompt uses it when the art direction doesn't name a shot.
+- **Content-filter blocks** (2026-11-21): Google blocked CS-001 P5 (`IMAGE_PROHIBITED_CONTENT`, about $0.002). The
+  per-panel cap now counts drawings, not blocked requests (hard ceiling: twice the cap in requests; every request
+  still counts toward the spend guard). Kristen's panels no longer name the film or comic in the prompt, and
+  `--direction` lets the editor redraw one panel from a rewritten art direction, e.g. without character names.

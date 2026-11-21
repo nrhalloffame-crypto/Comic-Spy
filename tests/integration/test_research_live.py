@@ -303,6 +303,6 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
         assert [(o.panel_id, o.attempt) for o in out if o.asset_key] == [("P2", 2)]
         assert "mid-dodge" in gem.calls[0][0]                        # the redraw is told what to fix
         out = im.generate(conn, store, Gem(), episode_code=CODE, panels=["P2"], spend_limit=250, max_attempts=2, **kw)
-        assert "reached 2 attempts" in out[0].skipped
+        assert "reached 2 drawings" in out[0].skipped
         out = im.generate(conn, store, Gem(), episode_code=CODE, panels=["P4"], spend_limit=0.3, max_attempts=3, **kw)
         assert "spend guard" in out[0].skipped

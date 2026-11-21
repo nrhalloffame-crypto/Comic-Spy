@@ -70,16 +70,21 @@ def estimate_cost(prices: ImagePrices, size: str, reference_images: int = 2) -> 
     return (tin * prices.input + IMAGE_TOKENS.get(size, 2520) * prices.output_image + 300 * prices.output_text) / 1e6
 
 
-def panel_prompt(sb: Storyboard, panel: Panel, beat_visuals: list[str], rejected_notes: list[str]) -> str:
+def panel_prompt(sb: Storyboard, panel: Panel, beat_visuals: list[str], rejected_notes: list[str],
+                 direction: str | None = None) -> str:
+    """direction replaces the storyboard's art direction (and its edit notes) when the editor rewrites it,
+    for example to describe a scene without the names that set off Google's content filter. Kristen's
+    panels never name the film or comic: they show her, and the names only invite the filter."""
     lines = [f"Draw one original illustration: panel {panel.panel_id} of 5 in a vertical (9:16) YouTube Short "
-             f"for Comic Spy, which compares a superhero film moment with the comic it draws on.",
-             f"Film: {sb.screen_release}. Comic: {sb.comic_issue}.",
-             f"This panel is {PURPOSES[panel.purpose]}.",
-             f"Art direction: {panel.illustration_direction}",
+             f"for Comic Spy, which compares a superhero film moment with the comic it draws on."]
+    if not panel.kristen_pose and not direction:
+        lines.append(f"Film: {sb.screen_release}. Comic: {sb.comic_issue}.")
+    lines += [f"This panel is {PURPOSES[panel.purpose]}.",
+              f"Art direction: {direction or panel.illustration_direction}",
              f"Framing: {panel.framing}",
              f"Default shot for this panel (the art direction and framing above win if they differ): "
              f"{SHOT_GUIDE[panel.purpose]}"]
-    if beat_visuals:
+    if beat_visuals and not direction:
         lines.append("Edit notes for this panel: " + " ".join(beat_visuals))
     if panel.kristen_pose:
         if panel.kristen_pose.value == STYLE_ANCHOR:
@@ -126,7 +131,7 @@ def total_spend(conn) -> float:
 
 def generate(conn, store: ObjectStore, gemini, *, env: str, episode_code: str, panels: list[str] | None,
              model: str, size: str, prices: ImagePrices, spend_limit: float, max_attempts: int,
-             actor: str) -> list[PanelOutcome]:
+             actor: str, direction: str | None = None) -> list[PanelOutcome]:
     """conn must be in autocommit mode: each panel's records commit on their own, so a request that was
     paid for is recorded even if a later one fails."""
     episode_id, live, rev_id, revision, content = _current(conn, episode_code)
@@ -136,6 +141,8 @@ def generate(conn, store: ObjectStore, gemini, *, env: str, episode_code: str, p
     wanted = [p for p in sb.panels if not panels or p.panel_id in panels]
     if panels and len(wanted) != len(set(panels)):
         raise ImageError(f"unknown panel in {panels}; use P1-P5")
+    if direction and len(wanted) != 1:
+        raise ImageError("--direction rewrites one panel's art direction; name exactly one --panel")
     per_request = estimate_cost(prices, size)
     outcomes: list[PanelOutcome] = []
     with tempfile.TemporaryDirectory(prefix="panel-images-") as tmpdir:
@@ -154,9 +161,13 @@ def generate(conn, store: ObjectStore, gemini, *, env: str, episode_code: str, p
             if any(h[2] == "approved" for h in live_images):
                 outcomes.append(PanelOutcome(pid, skipped="already approved; reject it first to redraw"))
                 continue
-            if len(history) >= max_attempts:
-                outcomes.append(PanelOutcome(pid, skipped=f"reached {max_attempts} attempts for this storyboard "
-                                             "revision; revise the storyboard or raise MAX_IMAGE_ATTEMPTS_PER_PANEL"))
+            # The cap counts drawings: a request Google blocks costs about $0.002 and still counts toward the
+            # spend guard, but doesn't use up a try. A hard ceiling of twice the cap stops endless retries.
+            drawn = sum(1 for h in history if h[1] == "generated")
+            if drawn >= max_attempts or len(history) >= 2 * max_attempts:
+                why = f"{max_attempts} drawings" if drawn >= max_attempts else f"{len(history)} requests"
+                outcomes.append(PanelOutcome(pid, skipped=f"reached {why} for this storyboard revision; revise the "
+                                             "storyboard or raise MAX_IMAGE_ATTEMPTS_PER_PANEL"))
                 continue
             spent = total_spend(conn)
             if spent + per_request > spend_limit:
@@ -170,7 +181,7 @@ def generate(conn, store: ObjectStore, gemini, *, env: str, episode_code: str, p
                     refs[pose] = _kristen_reference(conn, store, pose, tmp)
             visuals = [b.graphic_instructions for b in sb.beats if b.panel_id == pid and b.graphic_instructions]
             notes = [h[3] for h in history if h[2] == "rejected" and h[3]]
-            prompt = panel_prompt(sb, panel, visuals[:3], notes[-2:])
+            prompt = panel_prompt(sb, panel, visuals[:3], notes[-2:], direction)
             attempt = (history[-1][0] if history else 0) + 1
             try:
                 res = gemini.generate_image(model, prompt, [refs[p] for p in poses], prices=prices,
