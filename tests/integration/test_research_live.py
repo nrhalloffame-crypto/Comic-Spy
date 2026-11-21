@@ -483,3 +483,21 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
                               (final[0],)).fetchone()
         assert review[0] == "pass" and all(review[1].values()) and "narration_matches_script" in review[1]
     assert reviewer.prompts[0][0] == "video/mp4" and "VERIFIED CLAIMS" in reviewer.prompts[0][2]
+
+    # An animatic rendered before renders listed their inputs: approving it still clears the narration it used.
+    with psycopg.connect(settings.database_url, autocommit=True) as conn:   # schema owner simulates the old render
+        old_id = conn.execute(
+            """INSERT INTO renders (episode_id, kind, storyboard_revision_id, renderer_image, ffmpeg_build, settings,
+                                    media_asset_id, sha256, checks)
+               SELECT episode_id, kind, storyboard_revision_id, renderer_image, ffmpeg_build,
+                      settings - 'inputs', media_asset_id, %s, checks FROM renders WHERE id = %s RETURNING id""",
+            ("b" * 64, anim_id)).fetchone()[0]
+        narr_ids = [r[0] for r in conn.execute(
+            """SELECT a.id FROM assets a JOIN tts_requests t ON t.asset_id = a.id
+               WHERE t.purpose = 'narration' AND t.episode_id = (SELECT id FROM episodes WHERE episode_code = %s)""",
+            (CODE,)).fetchall()]
+        for aid in narr_ids:   # pretend nothing was cleared yet
+            conn.execute("INSERT INTO asset_clearances (asset_id, intended_use, status, decided_by) "
+                         "VALUES (%s, 'production', 'pending', 'ci')", (aid,))
+    with editor() as conn:
+        assert conn.execute("SELECT approve_animatic(%s, %s)", (old_id, "b" * 64)).fetchone()[0] == beats
