@@ -128,11 +128,13 @@ class EditorialHandler:
 
     def register(self, ctx: Context, d: EditorialDecision) -> Done:
         ctx.conn.execute(
-            """INSERT INTO reviews (render_id, stage, decision, reviewer, reviewer_kind, format_id, beat_id,
-                                    defect, evidence, next_owner, required_change, release_checks)
-               VALUES (%s, %s, %s, %s, 'agent', %s, %s, %s, %s, %s, %s, %s::jsonb)""",
+            """INSERT INTO reviews (render_id, stage, decision, reviewer, reviewer_kind, format_id, beat_id, start_ms,
+                                    end_ms, defect, evidence, next_owner, required_change, release_checks)
+               VALUES (%s, %s, %s, %s, 'agent', %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)""",
             (d.render_id, d.stage, d.decision, ctx.worker_id, d.format_id.value if d.format_id else None,
-             d.beat_id, d.defect, d.evidence, d.next_owner.value if d.next_owner else None, d.required_change,
+             d.beat_id, None if d.start is None else int(round(d.start * 1000)),
+             None if d.end is None else int(round(d.end * 1000)),
+             d.defect, d.evidence, d.next_owner.value if d.next_owner else None, d.required_change,
              json.dumps(d.release_checks) if d.release_checks else None))
         spend = {"provider_calls": getattr(self, "calls", 0), "cost": getattr(self, "cost", 0.0)}
         if d.decision != "pass":
