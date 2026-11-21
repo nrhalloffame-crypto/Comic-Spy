@@ -250,45 +250,58 @@ def reconstruction_tag(panel: Panel) -> str | None:
     return (panel.reconstruction_label or "Illustrated reconstruction").strip() or None
 
 
-def build_command(settings: Settings, sb: Storyboard, panels: dict[str, Path], tl: Timeline,
+def segment_filter(purpose: str, frames: int, layered: bool) -> str:
+    """The motion for one panel: a slow push-in, or 2.5D parallax when it has depth layers (inputs 0 = panel,
+    1 = middle layer, 2 = near layer). The layers start aligned (same zoom, centred) and then move apart: the
+    background zooms least and drifts one way, the nearest layer zooms most and drifts the other."""
+    reveal = purpose == "comparison_reveal"
+    cover = "scale=1350:2400:force_original_aspect_ratio=increase,crop=1350:2400"
+    if not layered:
+        push = 0.08 if reveal else 0.04
+        return (f"[0:v]{cover},zoompan=z='1+{push}*on/{frames}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+                f":s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,format=yuv420p[v]")
+    zoom = {"bg": 0.02, "mid": 0.05, "fg": 0.10 if reveal else 0.08}
+    pan = {"bg": -0.6, "mid": 0.0, "fg": 0.6}
+    parts = []
+    for tag, idx, pre, fmt in (("bg", 0, cover + ",", "yuv420p"), ("mid", 1, "format=rgba,", "rgba"),
+                               ("fg", 2, "format=rgba,", "rgba")):
+        parts.append(f"[{idx}:v]{pre}zoompan=z='{PARALLAX_START}+{zoom[tag]}*on/{frames}':d=1"
+                     f":x='(iw-iw/zoom)/2*(1+{pan[tag]}*on/{frames})':y='(ih-ih/zoom)/2'"
+                     f":s={WIDTH}x{HEIGHT}:fps={FPS},format={fmt}[{tag}]")
+    parts.append("[bg][mid]overlay=0:0[bm];[bm][fg]overlay=0:0,setsar=1,format=yuv420p[v]")
+    return ";".join(parts)
+
+
+def render_segment(settings: Settings, panel: Path, purpose: str, seconds: float, out: Path,
+                   layers: tuple[Path, Path] | None = None) -> Path:
+    """One panel's moving picture, rendered on its own so only one panel's frames are in memory at a time."""
+    frames = max(int(round(seconds * FPS)), 1)
+    loop = ["-loop", "1", "-framerate", str(FPS), "-t", f"{seconds:.3f}"]
+    args = [settings.ffmpeg_bin, "-y", "-v", "error"] + loop + ["-i", str(panel)]
+    for layer in layers or ():
+        args += loop + ["-i", str(layer)]
+    args += ["-filter_complex", segment_filter(purpose, frames, layers is not None), "-map", "[v]",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-an",
+             "-frames:v", str(frames), str(out)]
+    result = subprocess.run(args, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise LiveRenderError(f"panel motion failed (exit {result.returncode}): "
+                              f"{result.stderr.strip()[-600:] or 'no message (out of memory?)'}")
+    return out
+
+
+def build_command(settings: Settings, sb: Storyboard, segments: dict[str, Path], tl: Timeline,
                   narration: list[tuple[Path, float]], cues: list[Cue], captions: list[tuple[float, float, str]],
-                  workdir: Path, media: Path, layers: dict[str, tuple[Path, Path]] | None = None) -> list[str]:
+                  workdir: Path, media: Path) -> list[str]:
+    """Joins the per-panel segments and adds cues, the corner tag, captions and narration in one pass."""
     font = str(settings.render_font_file)
     args = [settings.ffmpeg_bin, "-y", "-v", "error"]
     filters: list[str] = []
     order = [p.panel_id for p in sb.panels]
-    layers = layers or {}
-    n = 0
     for i, pid in enumerate(order):
-        s, e = tl.panels[pid]
-        dur = e - s
-        frames = max(int(round(dur * FPS)), 1)
-        reveal = sb.panels[i].purpose == "comparison_reveal"
-        loop = ["-loop", "1", "-framerate", str(FPS), "-t", f"{dur:.3f}"]
-        args += loop + ["-i", str(panels[pid])]
-        base = n
-        n += 1
-        if pid not in layers:
-            push = 0.08 if reveal else 0.04
-            filters.append(
-                f"[{base}:v]scale=1350:2400:force_original_aspect_ratio=increase,crop=1350:2400,"
-                f"zoompan=z='1+{push}*on/{frames}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-                f":s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,format=yuv420p[p{i}]")
-            continue
-        # 2.5D parallax: three depth layers start aligned (same zoom, centred) and then move apart: the
-        # background zooms least and drifts one way, the nearest layer zooms most and drifts the other.
-        mid, fg = layers[pid]
-        args += loop + ["-i", str(mid)] + loop + ["-i", str(fg)]
-        zoom = {"bg": 0.02, "mid": 0.05, "fg": 0.10 if reveal else 0.08}
-        pan = {"bg": -0.6, "mid": 0.0, "fg": 0.6}
-        for tag, idx, fmt in (("bg", base, "yuv420p"), ("mid", base + 1, "rgba"), ("fg", base + 2, "rgba")):
-            pre = "scale=1350:2400:force_original_aspect_ratio=increase,crop=1350:2400," if tag == "bg" else "format=rgba,"
-            filters.append(
-                f"[{idx}:v]{pre}zoompan=z='{PARALLAX_START}+{zoom[tag]}*on/{frames}':d=1"
-                f":x='(iw-iw/zoom)/2*(1+{pan[tag]}*on/{frames})':y='(ih-ih/zoom)/2'"
-                f":s={WIDTH}x{HEIGHT}:fps={FPS},format={fmt}[{tag}{i}]")
-        filters.append(f"[bg{i}][mid{i}]overlay=0:0[bm{i}];[bm{i}][fg{i}]overlay=0:0,setsar=1,format=yuv420p[p{i}]")
-        n += 2
+        args += ["-i", str(segments[pid])]
+        filters.append(f"[{i}:v]setsar=1,format=yuv420p[p{i}]")
+    n = len(order)
     filters.append("".join(f"[p{i}]" for i in range(len(order))) + f"concat=n={len(order)}:v=1:a=0[base]")
     cur, n_in, n_txt, step = "base", n, [0], [0]
 
@@ -403,10 +416,16 @@ def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path],
     write_vtt(vtt, sorted(captions))
     layers = {pid: make_layers(settings, panels[pid], d, workdir, pid) for pid, d in (depths or {}).items()
               if pid in panels}
-    args = build_command(settings, sb, panels, tl, narration, cues, sorted(captions), workdir, media, layers)
+    segments = {}
+    for p in sb.panels:
+        start, end = tl.panels[p.panel_id]
+        segments[p.panel_id] = render_segment(settings, panels[p.panel_id], p.purpose, end - start,
+                                              workdir / f"segment_{p.panel_id}.mp4", layers.get(p.panel_id))
+    args = build_command(settings, sb, segments, tl, narration, cues, sorted(captions), workdir, media)
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode != 0:
-        raise LiveRenderError(f"ffmpeg failed: {result.stderr.strip()[-800:]}")
+        raise LiveRenderError(f"ffmpeg failed (exit {result.returncode}): "
+                              f"{result.stderr.strip()[-800:] or 'no message (out of memory?)'}")
     return media, vtt, probe(settings, media, vtt), tl
 
 

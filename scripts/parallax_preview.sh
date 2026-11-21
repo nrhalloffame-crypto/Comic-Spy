@@ -19,5 +19,5 @@ echo "== rebuild with the latest code (applies new migrations)"
 "${C[@]}" build
 "${C[@]}" up -d worker render
 mkdir -p build
-echo "== depth maps and parallax preview (about 1-2 minutes)"
+echo "== depth maps and parallax preview (about 2-4 minutes)"
 "${C[@]}" run --rm -T render render parallax-preview "$1" --as "$OPERATOR_LOGIN"
