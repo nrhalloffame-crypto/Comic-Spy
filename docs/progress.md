@@ -20,7 +20,7 @@ Each numbered step from `docs/plan/implementation_guide.md` (the local-pilot ver
 
   `comic-spy trace start CS-001` queues one fixture episode.
 - ✅ **2.4 Verify the build locally.** `scripts/verify_local.sh` runs the contract and PostgreSQL tests on the local stack, then renders the fixture preview into `build/fixture/` and opens it on macOS.
-- ✅ **2.5 Record the local build.** The README documents startup, shutdown, local configuration and the migration version (now 0011).
+- ✅ **2.5 Record the local build.** The README documents startup, shutdown, local configuration and the migration version (now 0014).
 - ✅ **Completion check:** a fresh checkout starts the stack, applies migrations and renders the fixture preview (CI `verify-local` and `compose-trace` jobs).
 
 ## 3 · Data and job contracts ✅
@@ -40,7 +40,7 @@ Each numbered step from `docs/plan/implementation_guide.md` (the local-pilot ver
 Fixture versions of every stage exist. Provider keys are in place on the owner's Mac: Claude and Gemini (AI Studio, now the fallback). Images and voice go through the Google Cloud project on its credit: $70/month enforced Vertex AI spend cap, service account and key are in place (2026-11-20). Voice moved from local Voice Studio to Gemini-TTS (2026-11-21).
 - 🟡 **4.1 Worker contracts, Agent 1 · Research (live):** approved sites only (Grand Comics Database, Wikipedia, Wikidata, Open Library, TVmaze, through their APIs) and Claude draft a research_brief/1 with quoted findings, candidate locators, failed searches and clearance needs; the editor confirms each claim first-hand (`comic-spy research confirm`), then the brief is verified and Script and Merchandising are queued. Episodes carry their own live flag (migration 0006). The comic side may be verified from two approved sources (migration 0007). CS-001 brief revision 4 is verified.
 - 🟡 **Reference study:** Gemini on Vertex AI studies the five inspiration Shorts; editor-approved moments and style guides feed Agent 2 (`scripts/reference_study.sh`, migration 0008).
-- 🟡 **Agent 2 · Script (live):** storyboard/1 from verified claims + Playbook + approved references, checked in code with one repair pass (`comic-spy storyboard show`); the editor can send it back with notes (`storyboard revise`, migration 0009). CS-001 storyboard revision 2 is ready for production.
+- 🟡 **Agent 2 · Script (live):** storyboard/1 from verified claims + Playbook + approved references, checked in code with one repair pass (`comic-spy storyboard show`); the editor can send it back with notes (`storyboard revise`, migration 0009). CS-001 storyboard revision 3 (exact editor edits, migration 0012) is ready for production.
 - 🟡 **Agent 3 · Panel illustrations:** Gemini 3.1 Flash Image on Vertex AI draws the five panels with Kristen's references, a spend guard and per-panel attempt cap; the editor approves or rejects each image (`scripts/panel_images.sh`, migration 0010).
 - 🟡 **Kristen's voice:** Gemini-TTS on Vertex AI, voice samples to pick from, spend guard (`scripts/voice_samples.sh`, migration 0011).
 - 🟡 **Agent 3 · Live animatic:** narration per beat in Kristen's voice, timing, Gemini-placed arrows and circles, labels and captions, FFmpeg render (`scripts/animatic.sh`).
@@ -56,6 +56,19 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
 - 🟡 Health checks, scheduler heartbeat and audit log are in place. Local targets (6.1), alerts, backup and restore, and rollback are not started.
 
 ## 7 · Sequence and validate
-- Milestone 1 · Foundation ✅
-- Milestone 2 · Queue and contracts ✅: two workers, one stopped mid-job, the other recovers it, exactly one output is accepted, and blocked work names its owner.
-- Milestones 3–5 ⬜
+- ✅ **Milestone 1 · Foundation:** clean checkout, Compose, migrations, fixture import, storage access.
+- ✅ **Milestone 2 · Queue and contracts:** two workers, one stopped mid-job, the other recovers it, exactly one output
+  is accepted, and blocked work names its owner.
+- 🟡 **Milestone 3 · Real media pipeline (Short 001):**
+  - ✅ 7.1 evidence verified (brief revision 4)
+  - ✅ storyboard, rough animatic (approved), final render, Agent 4 pass
+  - ⬜ human release approval of the final checksum (needs the YouTube channel connected)
+  - ⬜ 7.3 failure drills on Short 001: missing claim, corrupt render input, checksum mismatch (covered by tests;
+    not yet rehearsed on the live stack)
+- 🟡 **Milestone 4 · Release and memory:**
+  - 🟡 private upload built (resumable, reconciles a lost acknowledgement to one video ID in tests); first real upload pending
+  - ✅ scheduling pause exists; ⬜ exercise it on the live stack
+  - ⬜ YouTube Analytics reports attached to their windows
+  - ⬜ GBrain: retrieve a reviewed lesson in a fresh session
+  - ⬜ merchandising (Associates) live
+- ⬜ **Milestone 5 · Production readiness:** backup restore, rollback rehearsal, second episode (CS-002), sign-off.
