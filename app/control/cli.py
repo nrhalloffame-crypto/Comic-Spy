@@ -294,6 +294,35 @@ def render_animatic(episode_code: str, actor: str | None) -> None:
             click.echo(f"animatic job {job_id} is {status}")
 
 
+@render.command("approve")
+@click.argument("episode_code")
+@click.option("--as", "actor")
+def render_approve(episode_code: str, actor: str | None) -> None:
+    """Editor: approve the animatic you watched (the newest one for the current storyboard). This clears its
+    narration for production and starts the final cut, which reuses that narration and those cue positions."""
+    from app.control.queue import retry
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        row = conn.execute("""SELECT r.id, r.sha256 FROM renders r JOIN episodes e ON e.id = r.episode_id
+                              WHERE e.episode_code = %s AND r.kind = 'animatic'
+                                AND r.storyboard_revision_id = e.current_storyboard_revision_id
+                              ORDER BY r.id DESC LIMIT 1""", (episode_code,)).fetchone()
+        if row is None:
+            raise click.ClickException(f"{episode_code} has no animatic for its current storyboard yet")
+        render_id, sha = row
+        cleared = conn.execute("SELECT approve_animatic(%s, %s)", (render_id, sha)).fetchone()[0]
+        click.echo(f"animatic render {render_id} approved (sha256 {sha[:12]}…); narration lines cleared: {cleared}")
+        job = _newest_job(conn, episode_code, "render")
+        if job and job[1] in ("blocked", "exhausted"):
+            retry(conn, job[0], _identity(actor))
+            click.echo(f"final cut job {job[0]} re-queued")
+        elif job:
+            click.echo(f"final cut job {job[0]} is {job[1]}")
+        else:
+            click.echo("the final cut is queued after Editorial's animatic check")
+
+
 @render.command("wait")
 @click.argument("episode_code")
 @click.option("--stage", default="animatic", show_default=True)

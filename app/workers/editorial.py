@@ -6,7 +6,8 @@ and captions must be present. The decision is stored as an editorial/1 review.
 
 The final release approval is not made here: the human editor records it against the
 render checksum with `comic-spy approve` (app/control/approvals.py).
-Inspect AI evaluation of the review rubric arrives in Milestone 3.
+For live episodes the final cut is also watched by Gemini against the storyboard, the verified claims
+and the rubric in app/workers/review.py (runs in the render service, which holds the Vertex key).
 """
 from __future__ import annotations
 
@@ -30,8 +31,9 @@ def _render(ctx: Context) -> dict:
 
 
 class EditorialHandler:
-    def __init__(self, stage: str):
+    def __init__(self, stage: str, gemini=None):
         self.stage = stage  # "animatic" or "final"
+        self.gemini = gemini  # tests inject a fake; otherwise built from the render service's Vertex key
 
     def produce(self, ctx: Context) -> EditorialDecision:
         r = _render(ctx)
@@ -39,7 +41,7 @@ class EditorialHandler:
         if r["kind"] != expected_kind:
             raise Blocked("production", f"render {r['id']} is a {r['kind']}, expected {expected_kind}")
 
-        verify_object(ctx, r["media_key"], r["sha256"])  # exact bytes Editorial is reviewing
+        media = verify_object(ctx, r["media_key"], r["sha256"])  # exact bytes Editorial is reviewing
         ctx.log("verified render bytes", render_id=r["id"], sha256=r["sha256"][:12])
         checks = r["checks"] if isinstance(r["checks"], dict) else json.loads(r["checks"])
 
@@ -65,19 +67,64 @@ class EditorialHandler:
             release_checks = {"technical": not checks.get("errors"), "captions": bool(r["captions_key"]),
                               "clearance": not uncleared, "checksum": True}
 
+        lesson = "FIXTURE review: plumbing check only."
+        self.calls, self.cost = 0, 0.0
+        if self.stage == "final" and ctx.live and not defects:
+            checks_ai, found, lesson = self._watch(ctx, r, media)
+            release_checks.update(checks_ai)
+            defects += [(d["owner"], d["defect"], d["required_change"], d["beat_id"], d["start"]) for d in found]
+
         base = {"episode_code": ctx.claim.episode_code, "render_id": r["id"], "render_sha256": r["sha256"],
                 "stage": self.stage, "format_id": r["format_id"]}
         if defects:
-            owner, defect, change = defects[0]
+            owner, defect, change, *where = defects[0]
+            beat, start = (where + [None, 0])[:2] if where else (None, 0)
+            more = f" (+{len(defects) - 1} more: " + "; ".join(d[1][:80] for d in defects[1:4]) + ")" \
+                if len(defects) > 1 else ""
             decision = EditorialDecision.model_validate({
-                **base, "decision": "revise", "start": 0, "defect": defect, "next_owner": owner,
-                "required_change": change})
+                **base, "decision": "revise", "beat_id": beat, "start": start if beat is None else None,
+                "defect": (defect + more)[:1000], "next_owner": owner, "required_change": change,
+                "lesson_note": lesson if ctx.live else None})
         else:
             decision = EditorialDecision.model_validate({
-                **base, "decision": "pass", "release_checks": release_checks,
-                "lesson_note": "FIXTURE review: plumbing check only."})
+                **base, "decision": "pass", "release_checks": release_checks, "lesson_note": lesson})
         ctx.log("decision", decision=decision.decision, defects=len(defects))
         return decision
+
+    def _watch(self, ctx: Context, r: dict, media) -> tuple[dict, list[dict], str | None]:
+        """Gemini watches the exact final cut against the storyboard, verified claims and rubric."""
+        from app.adapters.http import ProviderError
+        from app.adapters.vertex import GeminiVertex, ServiceAccountToken
+        from app.contracts.handoffs import ResearchBrief, Storyboard
+        from app.workers.review import build_prompt, parse_review
+        from app.workers.script import verified_claims
+
+        s = ctx.settings
+        if self.gemini is None and not s.vertex_key_file:
+            raise Blocked("operator", "VERTEX_KEY_FILE is not set; editorial review runs in the render service")
+        sb_content, settings = ctx.conn.execute(
+            "SELECT d.content, r.settings FROM renders r JOIN document_revisions d ON d.id = r.storyboard_revision_id "
+            "WHERE r.id = %s", (r["id"],)).fetchone()
+        sb = Storyboard.model_validate(sb_content)
+        brief = ctx.conn.execute("SELECT content FROM document_revisions WHERE id = %s",
+                                 (sb.brief_revision_id,)).fetchone()[0]
+        prompt = build_prompt(sb, verified_claims(ResearchBrief.model_validate(brief)),
+                              (settings or {}).get("timeline"))
+        gemini = self.gemini or GeminiVertex(
+            ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
+            location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
+            usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+        self.calls += 1
+        try:
+            res = gemini.json_from_media(s.reference_model, media.read_bytes(), "video/mp4", prompt)
+        except ProviderError as exc:
+            self.cost += exc.cost
+            raise Blocked("operator", f"editorial review failed: {exc}", provider_calls=self.calls,
+                          cost=self.cost) from None
+        self.cost += res.cost_usd
+        checks, defects, lesson = parse_review(res.data)
+        ctx.log("watched final cut", checks=checks, defects=len(defects), cost=res.cost_usd)
+        return checks, defects, lesson
 
     def register(self, ctx: Context, d: EditorialDecision) -> Done:
         ctx.conn.execute(
@@ -87,12 +134,13 @@ class EditorialHandler:
             (d.render_id, d.stage, d.decision, ctx.worker_id, d.format_id.value if d.format_id else None,
              d.beat_id, d.defect, d.evidence, d.next_owner.value if d.next_owner else None, d.required_change,
              json.dumps(d.release_checks) if d.release_checks else None))
+        spend = {"provider_calls": getattr(self, "calls", 0), "cost": getattr(self, "cost", 0.0)}
         if d.decision != "pass":
-            return Done(block=(d.next_owner.value, f"{d.decision}: {d.defect}"))
+            return Done(block=(d.next_owner.value, f"{d.decision}: {d.defect}"), **spend)
         if self.stage == "animatic":
             # The approved panel plan is the storyboard revision the animatic was built from.
             sb = ctx.conn.execute("SELECT storyboard_revision_id FROM renders WHERE id = %s",
                                   (d.render_id,)).fetchone()[0]
             return Done(revision_id=sb, next_stages=("render",))
         # Final pass: the episode now waits for the human editor's approval.
-        return Done(render_id=d.render_id)
+        return Done(render_id=d.render_id, **spend)

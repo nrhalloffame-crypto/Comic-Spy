@@ -255,7 +255,8 @@ class _RenderStage:
         from app.control.seed import FIXTURE_CLEARANCE, KRISTEN_CLEARANCE
         from app.workers.base import Done, register_asset, register_revision, upload
 
-        media, captions, checks, used = produced
+        media, captions, checks, used = produced[:4]
+        extras = produced[4] if len(produced) > 4 else None
         sb_rev = ctx.conn.execute("SELECT revision FROM document_revisions WHERE id = %s",
                                   (ctx.claim.input_revision_id,)).fetchone()[0]
 
@@ -269,15 +270,23 @@ class _RenderStage:
             ckey, csha, csize = upload(ctx, captions, sb_rev, "text/vtt")
             captions_id = register_asset(ctx, f"{prefix}-VTT", ckey, csha, csize, "captions", "text/vtt",
                                          {"origin": "render", "created_by": ctx.worker_id})
-            manifest = {
-                "schema_version": "asset_manifest/1", "episode_code": ctx.claim.episode_code,
-                "storyboard_revision_id": ctx.claim.input_revision_id,
-                "entries": [
+            if extras is not None:   # live: each input with its kind, beats and current clearance reference
+                entries = []
+                for u in used:
+                    ref = ctx.conn.execute(
+                        """SELECT c.reference FROM assets a JOIN current_asset_clearances c ON c.asset_id = a.id
+                           WHERE a.asset_key = %s AND a.sha256 = %s AND c.intended_use = 'production'
+                             AND c.status = 'cleared'""", (u["asset_key"], u["sha256"])).fetchone()
+                    entries.append({"asset_key": u["asset_key"], "sha256": u["sha256"], "kind": u["kind"],
+                                    "beats": u["beats"], "clearance_ref": ref[0] if ref else None})
+            else:
+                entries = [
                     {"asset_key": k, "sha256": sha_, "beats": ["B01", "B02", "B03", "B04", "B05"],
                      "kind": "temp_narration" if k.startswith("FIXTURE") else "kristen_reference",
                      "clearance_ref": FIXTURE_CLEARANCE if k.startswith("FIXTURE") else KRISTEN_CLEARANCE}
-                    for k, sha_ in used],
-            }
+                    for k, sha_ in used]
+            manifest = {"schema_version": "asset_manifest/1", "episode_code": ctx.claim.episode_code,
+                        "storyboard_revision_id": ctx.claim.input_revision_id, "entries": entries}
             manifest_id, _ = register_revision(ctx, "asset_manifest", "asset_manifest/1", manifest, "approved",
                                                input_revision_id=ctx.claim.input_revision_id)
 
@@ -287,11 +296,97 @@ class _RenderStage:
                                     job_attempt_id)
                VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s::jsonb, %s) RETURNING id""",
             (ctx.claim.episode_id, self.kind, ctx.claim.input_revision_id, manifest_id,
-             f"local:{ctx.settings.worker_version}", ffmpeg_build(ctx.settings), json.dumps(PRESET),
+             f"local:{ctx.settings.worker_version}", ffmpeg_build(ctx.settings),
+             json.dumps({**PRESET, **(extras or {}).get("settings", {})}),
              media_id, captions_id, sha, checks.model_dump_json(), ctx.attempt_id)).fetchone()[0]
         ctx.conn.execute("UPDATE episodes SET current_render_id = %s WHERE id = %s", (render_id, ctx.claim.episode_id))
         ctx.log("registered render", render_id=render_id, kind=self.kind, sha256=sha[:12])
-        return Done(render_id=render_id, next_stages=(self.next_stage,), output_keys=(key,))
+        return Done(render_id=render_id, next_stages=(self.next_stage,), output_keys=(key,),
+                    provider_calls=(extras or {}).get("calls", 0), cost=(extras or {}).get("cost", 0.0))
+
+
+def produce_live(ctx, kind: str, gemini=None):
+    """Approved panels + Kristen's narration + cues, labels and captions (app/workers/live_render.py).
+
+    animatic: Gemini places the arrows and circles; they're saved with the render so the editor approves
+              exactly what they saw.
+    final:    needs the editor's approval of this storyboard revision's animatic (`cs render approve`), reuses
+              its narration and cue positions (no new model calls), and adds the captions file and manifest.
+    """
+    from dataclasses import asdict
+
+    from app.adapters.http import ProviderError
+    from app.adapters.vertex import GeminiVertex, ServiceAccountToken, SpeechPrices
+    from app.control.voice import current_voice
+    from app.workers import live_render as lr
+    from app.workers.base import Blocked, verify_object
+
+    s = ctx.settings
+    status, content = ctx.conn.execute("SELECT handoff_status, content FROM document_revisions WHERE id = %s",
+                                       (ctx.claim.input_revision_id,)).fetchone()
+    if status != "ready_for_production":
+        raise Blocked("script", f"storyboard revision {ctx.claim.input_revision_id} is {status}")
+    sb = lr.Storyboard.model_validate(content)
+    approved = lr.approved_panels(ctx.conn, ctx.claim.input_revision_id, sb)
+    missing = [p.panel_id for p in sb.panels if p.panel_id not in approved]
+    if missing:
+        raise Blocked("operator", f"no approved image for {', '.join(missing)} "
+                                  f"(scripts/panel_images.sh {ctx.claim.episode_code}, then cs images approve)")
+    voice = current_voice(ctx.conn)
+    if voice is None:
+        raise Blocked("operator", "Kristen's voice isn't chosen yet (scripts/voice_samples.sh, then cs voice approve)")
+    approved_animatic = None
+    if kind == "final":
+        approved_animatic = ctx.conn.execute(
+            """SELECT r.id, r.settings FROM animatic_approvals ap JOIN renders r ON r.id = ap.render_id
+               WHERE r.storyboard_revision_id = %s ORDER BY ap.id DESC LIMIT 1""",
+            (ctx.claim.input_revision_id,)).fetchone()
+        if approved_animatic is None:
+            raise Blocked("editor", f"watch the animatic and approve it first: cs render approve "
+                                    f"{ctx.claim.episode_code}")
+    if gemini is None and not s.vertex_key_file:
+        raise Blocked("operator", "VERTEX_KEY_FILE is not set in the render service")
+    panels = {}
+    for pid, (asset_key, sha, object_key) in approved.items():
+        path = verify_object(ctx, object_key, sha)
+        panels[pid] = path.rename(ctx.workdir / f"panel_{pid}{path.suffix}")
+    gemini = gemini or GeminiVertex(
+        ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
+        location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
+        usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+    try:
+        audio, cost, calls = lr.narrate(ctx, gemini, sb, voice,
+                                        prices=SpeechPrices(s.tts_usd_per_mtok_in, s.tts_usd_per_mtok_out),
+                                        spend_limit=s.voice_spend_limit_usd)
+        timeline = lr.plan_timeline(sb, {a.beat_id: a.seconds for a in audio})
+        if kind == "final":
+            cues = [lr.Cue(**{**c, "box": tuple(c["box"])}) for c in (approved_animatic[1] or {}).get("cues", [])]
+        else:
+            cues, cue_cost, cue_calls = lr.locate_cues(ctx, gemini, s.reference_model, sb, panels, audio, timeline)
+            cost, calls = cost + cue_cost, calls + cue_calls
+    except ProviderError as exc:  # auth or quota: the operator has to act
+        raise Blocked("operator", f"Vertex AI: {exc}") from None
+    except lr.LiveRenderError as exc:
+        raise Blocked("script", str(exc)) from None
+    try:
+        media, captions, checks, timeline = lr.render_animatic(s, sb, panels, audio, cues, ctx.workdir,
+                                                               name="final" if kind == "final" else "animatic")
+    except lr.LiveRenderError as exc:
+        raise Blocked("production", str(exc), provider_calls=calls, cost=cost) from None
+    ctx.log("rendered", kind=kind, seconds=checks.duration_seconds, target=sb.target_duration, cues=len(cues),
+            checks_passed=checks.passed, errors=checks.errors, cost=round(cost, 6))
+    if not checks.passed:
+        raise Blocked("production", f"{kind} failed technical checks: {checks.errors}", provider_calls=calls,
+                      cost=cost)
+    beats_of = {p.panel_id: [b.beat_id for b in sb.beats if b.panel_id == p.panel_id] for p in sb.panels}
+    used = [{"asset_key": k, "sha256": sha, "kind": "illustration", "beats": beats_of[pid]}
+            for pid, (k, sha, _) in approved.items()]
+    used += [{"asset_key": a.asset_key, "sha256": a.sha256, "kind": "narration", "beats": [a.beat_id]} for a in audio]
+    settings = {"cues": [{**asdict(c), "box": list(c.box)} for c in cues], "voice": voice["voice"],
+                "tts_model": voice["model"], "inputs": used, "timeline": timeline.beats,
+                "approved_animatic_render_id": approved_animatic[0] if approved_animatic else None}
+    return media, captions, checks, used, \
+        {"calls": calls, "cost": cost, "settings": settings}
 
 
 class AnimaticHandler(_RenderStage):
@@ -303,77 +398,18 @@ class AnimaticHandler(_RenderStage):
 
     def produce(self, ctx):
         if ctx.live:  # a real storyboard never gets a fixture animatic
-            return self._produce_live(ctx)
+            return produce_live(ctx, "animatic", self.gemini)
         return super().produce(ctx)
-
-    def _produce_live(self, ctx):
-        """Approved panels + Kristen's narration + labels, cues and captions (app/workers/live_render.py)."""
-        from app.adapters.http import ProviderError
-        from app.adapters.vertex import GeminiVertex, ServiceAccountToken, SpeechPrices
-        from app.control.voice import current_voice
-        from app.workers import live_render as lr
-        from app.workers.base import Blocked, verify_object
-
-        s = ctx.settings
-        status = ctx.conn.execute("SELECT handoff_status FROM document_revisions WHERE id = %s",
-                                  (ctx.claim.input_revision_id,)).fetchone()[0]
-        if status != "ready_for_production":
-            raise Blocked("script", f"storyboard revision {ctx.claim.input_revision_id} is {status}")
-        content = ctx.conn.execute("SELECT content FROM document_revisions WHERE id = %s",
-                                   (ctx.claim.input_revision_id,)).fetchone()[0]
-        sb = lr.Storyboard.model_validate(content)
-        approved = lr.approved_panels(ctx.conn, ctx.claim.input_revision_id, sb)
-        missing = [p.panel_id for p in sb.panels if p.panel_id not in approved]
-        if missing:
-            raise Blocked("operator", f"no approved image for {', '.join(missing)} "
-                                      f"(scripts/panel_images.sh {ctx.claim.episode_code}, then cs images approve)")
-        voice = current_voice(ctx.conn)
-        if voice is None:
-            raise Blocked("operator", "Kristen's voice isn't chosen yet (scripts/voice_samples.sh, then "
-                                      "cs voice approve)")
-        if self.gemini is None and not s.vertex_key_file:
-            raise Blocked("operator", "VERTEX_KEY_FILE is not set in the render service")
-        panels = {}
-        for pid, (asset_key, sha, object_key) in approved.items():
-            path = verify_object(ctx, object_key, sha)
-            panels[pid] = path.rename(ctx.workdir / f"panel_{pid}{path.suffix}")
-        gemini = self.gemini or GeminiVertex(
-            ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
-            location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
-            usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
-        try:
-            audio, cost, calls = lr.narrate(ctx, gemini, sb, voice,
-                                            prices=SpeechPrices(s.tts_usd_per_mtok_in, s.tts_usd_per_mtok_out),
-                                            spend_limit=s.voice_spend_limit_usd)
-            timeline = lr.plan_timeline(sb, {a.beat_id: a.seconds for a in audio})
-            cues, cue_cost, cue_calls = lr.locate_cues(ctx, gemini, s.reference_model, sb, panels, audio, timeline)
-        except ProviderError as exc:  # auth or quota: the operator has to act
-            raise Blocked("operator", f"Vertex AI: {exc}") from None
-        except lr.LiveRenderError as exc:
-            raise Blocked("script", str(exc)) from None
-        cost, calls = cost + cue_cost, calls + cue_calls
-        try:
-            media, captions, checks, timeline = lr.render_animatic(s, sb, panels, audio, cues, ctx.workdir)
-        except lr.LiveRenderError as exc:
-            raise Blocked("production", str(exc), provider_calls=calls, cost=cost) from None
-        ctx.log("rendered", kind="animatic", seconds=checks.duration_seconds, target=sb.target_duration,
-                cues=len(cues), checks_passed=checks.passed, errors=checks.errors, cost=round(cost, 6))
-        if not checks.passed:
-            raise Blocked("production", f"animatic failed technical checks: {checks.errors}",
-                          provider_calls=calls, cost=cost)
-        used = [(k, sha) for k, sha, _ in approved.values()] + [(a.asset_key, a.sha256) for a in audio]
-        return media, captions, checks, used, (calls, cost)
-
-    def register(self, ctx, produced):
-        from dataclasses import replace
-
-        done = super().register(ctx, produced[:4])
-        if len(produced) > 4:
-            calls, cost = produced[4]
-            done = replace(done, provider_calls=calls, cost=cost)
-        return done
 
 
 class FinalRenderHandler(_RenderStage):
     kind = "final"
     next_stage = "editorial_final"
+
+    def __init__(self, gemini=None):
+        self.gemini = gemini
+
+    def produce(self, ctx):
+        if ctx.live:
+            return produce_live(ctx, "final", self.gemini)
+        return super().produce(ctx)

@@ -137,3 +137,18 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   with no model call (migration 0012) and checked like any storyboard. Art directions are never edited, so images
   approved on the earlier revision carry over when a panel's purpose, art direction and Kristen pose are unchanged.
   Unchanged narration lines are reused; only edited lines are read again.
+
+## Final cut and Agent 4 review (2026-11-21)
+
+- **Animatic approval** (`cs render approve CS-001`, migration 0013): the editor approves the newest animatic of the
+  current storyboard by its checksum. That clears the narration it used for production
+  (`animatic-approval:<id>`). The final cut waits for this approval.
+- **Final render**: reuses the approved animatic's narration and saved cue positions (no new model calls), adds the
+  WebVTT captions file and an asset manifest listing every panel image and narration line with its clearance.
+- **Agent 4** (`editorial_final`, now in the render service with the Vertex key): technical, captions and clearance
+  checks as before, then Gemini (`REFERENCE_MODEL`) watches the exact video against the storyboard, the verified
+  claims and a rubric (narration matches the script, facts supported, no copied material, reconstruction tag,
+  cues on target, captions readable, pacing). Any failed check or defect means "revise" with the beat and owner.
+  About a cent per review.
+- **Release**: a passing cut shows in `cs pending`; the editor approves the exact checksum with `cs approve`. The
+  private YouTube upload itself is Milestone 4.

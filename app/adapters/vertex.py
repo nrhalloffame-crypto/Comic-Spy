@@ -115,6 +115,11 @@ class GeminiVertex:
         return self._json(model, [{"inlineData": {"mimeType": mime, "data": base64.b64encode(image).decode()}},
                                   {"text": prompt}], max_tokens)
 
+    def json_from_media(self, model: str, data: bytes, mime: str, prompt: str, *,
+                        max_tokens: int = 8192) -> GeminiResult:
+        """Inline media (an image, or a short video under ~15 MB such as a final cut) plus a prompt."""
+        return self.json_from_image(model, data, mime, prompt, max_tokens=max_tokens)
+
     def _json(self, model: str, parts: list[dict[str, Any]], max_tokens: int) -> GeminiResult:
         payload = {
             "contents": [{"role": "user", "parts": parts}],

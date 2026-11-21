@@ -59,6 +59,14 @@ cs images list CS-001                        # attempts, decisions and spend
 About $0.07 per image from the Google Cloud credit. Comic Spy stops at `IMAGE_SPEND_LIMIT_USD` (default $250, all image
 requests ever) and `MAX_IMAGE_ATTEMPTS_PER_PANEL` (default 3 per storyboard revision); Google's $70/month cap sits above both.
 
+### Final cut and Agent 4 review
+
+```bash
+scripts/final_cut.sh CS-001                  # approve the animatic you watched, render the final cut, Agent 4 watches it
+open build/renders/CS-001/final-r*.mp4
+cs pending                                   # a passing cut waits here for your approval by checksum
+```
+
 ### Exact storyboard edits
 
 ```bash
@@ -171,6 +179,7 @@ The schema is at **0009** (`cs db version`):
 | 0010_panel_images | Panel illustrations: every Gemini image request with its cost, and the editor's approve/reject (mirrored into clearances) |
 | 0011_voice | Kristen's voice: every speech request with its cost, and the editor's voice pick (append-only) |
 | 0012_storyboard_edits | Exact editor edits on storyboard notes (applied word for word, no rewrite) |
+| 0013_animatic_approval | The editor's approval of an animatic by checksum; clears the narration it used |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 
