@@ -396,7 +396,7 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
                                              "render": FinalRenderHandler()})
     with worker() as conn:
         left = conn.execute("""SELECT j.stage, j.status FROM jobs j JOIN episodes e ON e.id = j.episode_id
-                               WHERE e.episode_code = %s AND j.status IN ('queued', 'running', 'retry_wait')""",
+                               WHERE e.episode_code = %s AND j.status NOT IN ('succeeded', 'blocked', 'exhausted', 'cancelled')""",
                             (CODE,)).fetchall()
         assert left == []
         assert conn.execute("""SELECT j.status FROM jobs j JOIN episodes e ON e.id = j.episode_id
