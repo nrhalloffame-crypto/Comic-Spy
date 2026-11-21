@@ -103,6 +103,13 @@ class Settings(BaseModel, frozen=True):
     # Kristen's voice: Gemini-TTS on Vertex AI (same project, credit and $70 cap as images). Prices are set
     # at the higher of Gemini 3.1 Flash TTS ($1 / $20) and Gemini 3.8 Flash TTS from 2027 ($0.50 / $18) per
     # million text-in / audio-out tokens; 25 audio tokens per second, so a 30-second Short is about $0.02.
+    # Animated panels (option B test): Veo image-to-video on Vertex AI, video only (Kristen's narration replaces
+    # Veo's audio). Veo 3.1 Fast video-only at 720p was $0.08/s; set a little higher so estimates err high.
+    video_model: str = "veo-3.1-fast-generate-001"
+    video_location: str = "us-central1"
+    video_resolution: Literal["720p", "1080p"] = "720p"
+    video_usd_per_second: float = Field(default=0.10, ge=0)
+    video_spend_limit_usd: float = Field(default=20.0, gt=0)
     tts_model: str = "gemini-3.8-flash-tts"
     tts_usd_per_mtok_in: float = Field(default=1.0, ge=0)
     tts_usd_per_mtok_out: float = Field(default=20.0, ge=0)

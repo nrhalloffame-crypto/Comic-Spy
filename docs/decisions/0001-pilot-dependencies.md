@@ -182,3 +182,15 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   redrawn, and arrows, circles and labels stay where they were.
 - It writes a preview file only (`build/renders/<code>/parallax-preview-*.mp4`), reusing the existing narration
   and cue positions. If the owner likes it, parallax becomes part of the animatic and final render.
+
+## Veo-animated panels test (option B, 2026-11-21)
+
+- `scripts/veo_preview.sh CS-001 [--panel P4 ...]` has Veo (`VIDEO_MODEL`, default `veo-3.1-fast-generate-001`,
+  us-central1, 720p, 9:16, video only) animate each chosen approved panel from its image, with a prompt to keep the
+  art, characters and composition and add only gentle motion suited to the panel (Kristen blinks and her tail
+  sways; screen and comic moments play out slowly; the stacked reveal stays still with small movement). Veo 3.1 Fast
+  video-only at 720p was $0.08 per second; estimates use $0.10 and stop at `VIDEO_SPEND_LIMIT_USD` (default $20).
+  Clips are made once per panel image, model, prompt and length (migration 0016).
+- A preview file only, reusing the narration, captions and cue positions; panels not animated use parallax (if
+  they have depth maps) or the push-in. Arrows and circles were placed on the still image, so they may drift off
+  moving targets; that's part of what the test shows.

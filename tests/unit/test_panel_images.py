@@ -125,3 +125,39 @@ def test_kristen_panels_and_rewrites_leave_out_names():
     rewritten = panel_prompt(sb, screen, ["name-heavy note"], [], direction="two teens at dusk")
     assert "two teens at dusk" in rewritten and screen.illustration_direction not in rewritten
     assert "name-heavy note" not in rewritten and sb.screen_release not in rewritten
+
+
+def test_veo_request_polls_and_returns_inline_clip():
+    import base64 as b64
+
+    from app.adapters.vertex import animate_image
+    from app.control.clips import motion_prompt
+
+    sent, sleeps = [], []
+    replies = [{"name": "projects/p/locations/us-central1/publishers/google/models/m/operations/1"},
+               {"done": False},
+               {"done": True, "response": {"videos": [{"bytesBase64Encoded": b64.b64encode(b"mp4").decode(),
+                                                        "mimeType": "video/mp4"}]}}]
+
+    def post(provider, url, payload, headers, timeout):
+        sent.append((url, payload))
+        return replies.pop(0)
+
+    res = animate_image(post, Tok(), project="p", location="us-central1", model="veo-3.1-fast-generate-001",
+                        image=b"png", mime="image/png", prompt="move", seconds=8, usd_per_second=0.1,
+                        sleep=sleeps.append)
+    assert sent[0][0].startswith("https://us-central1-aiplatform.googleapis.com/v1/projects/p/locations/us-central1/")
+    assert sent[0][0].endswith(":predictLongRunning") and sent[1][0].endswith(":fetchPredictOperation")
+    params = sent[0][1]["parameters"]
+    assert params["aspectRatio"] == "9:16" and params["generateAudio"] is False and params["durationSeconds"] == 8
+    assert res.video == b"mp4" and res.cost_usd == pytest.approx(0.8) and len(sleeps) == 2
+
+    replies[:] = [{"name": "op"}, {"done": True, "response": {"raiMediaFilteredCount": 1,
+                                                              "raiMediaFilteredReasons": ["blocked"]}}]
+    with pytest.raises(ProviderError, match="blocked") as exc:
+        animate_image(post, Tok(), project="p", location="us-central1", model="m", image=b"png", mime="image/png",
+                      prompt="move", seconds=4, usd_per_second=0.1, sleep=lambda s: None)
+    assert exc.value.cost == pytest.approx(0.4)
+    sb = _storyboard()
+    assert "No text" not in motion_prompt(sb.panels[0]) and "cat narrator" in motion_prompt(sb.panels[0])
+    assert sb.panels[1].illustration_direction in motion_prompt(sb.panels[1])

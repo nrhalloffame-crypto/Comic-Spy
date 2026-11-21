@@ -133,6 +133,8 @@ services:
       MAX_IMAGE_ATTEMPTS_PER_PANEL: ${MAX_IMAGE_ATTEMPTS_PER_PANEL:-3}
       TTS_MODEL: ${TTS_MODEL:-gemini-3.8-flash-tts}
       VOICE_SPEND_LIMIT_USD: ${VOICE_SPEND_LIMIT_USD:-20}
+      VIDEO_MODEL: ${VIDEO_MODEL:-veo-3.1-fast-generate-001}
+      VIDEO_SPEND_LIMIT_USD: ${VIDEO_SPEND_LIMIT_USD:-20}
       VOICESTUDIO_URL: ${VOICESTUDIO_URL:-http://host.docker.internal:3900}
       VOICESTUDIO_API_KEY: ${VOICESTUDIO_API_KEY:-}
     secrets: [vertex_sa]

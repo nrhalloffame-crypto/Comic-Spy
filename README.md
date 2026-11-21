@@ -59,6 +59,13 @@ cs images list CS-001                        # attempts, decisions and spend
 About $0.07 per image from the Google Cloud credit. Comic Spy stops at `IMAGE_SPEND_LIMIT_USD` (default $250, all image
 requests ever) and `MAX_IMAGE_ATTEMPTS_PER_PANEL` (default 3 per storyboard revision); Google's $70/month cap sits above both.
 
+### Motion tests (previews only)
+
+```bash
+scripts/parallax_preview.sh CS-001           # 2.5D parallax from depth maps (~$0.35 once)
+scripts/veo_preview.sh CS-001                # Veo-animated panels (~$3.20 for all five), or --panel P4
+```
+
 ### Private YouTube upload
 
 ```bash
@@ -191,6 +198,7 @@ The schema is at **0009** (`cs db version`):
 | 0013_animatic_approval | The editor's approval of an animatic by checksum; clears the narration it used |
 | 0014_animatic_approval_older_renders | Approving an animatic rendered before 0013 clears the narration it reused |
 | 0015_panel_depths | Depth maps of approved panels for 2.5D parallax, with their cost |
+| 0016_panel_clips | Veo-animated clips of approved panels (preview test), with their cost |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

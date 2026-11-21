@@ -272,11 +272,38 @@ def segment_filter(purpose: str, frames: int, layered: bool) -> str:
     return ";".join(parts)
 
 
+def clip_filter(seconds: float, clip_seconds: float) -> str:
+    """An animated clip fills the panel's time: scaled to cover 1080x1920, slowed down (never sped up) when the
+    panel is longer than the clip, and its last frame held if anything is still missing."""
+    stretch = max(seconds / clip_seconds, 1.0) if clip_seconds > 0 else 1.0
+    return (f"[0:v]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT},"
+            f"setpts=PTS*{stretch:.4f},fps={FPS},tpad=stop_mode=clone:stop_duration=2,setsar=1,format=yuv420p[v]")
+
+
+def media_seconds(settings: Settings, path: Path) -> float:
+    out = subprocess.run([settings.ffprobe_bin, "-v", "error", "-show_entries", "format=duration", "-of",
+                          "default=nw=1:nk=1", str(path)], capture_output=True, text=True)
+    try:
+        return float(out.stdout.strip())
+    except ValueError:
+        raise LiveRenderError(f"can't read the length of {path.name}") from None
+
+
 def render_segment(settings: Settings, panel: Path, purpose: str, seconds: float, out: Path,
-                   layers: tuple[Path, Path] | None = None) -> Path:
-    """One panel's moving picture, rendered on its own so only one panel's frames are in memory at a time."""
+                   layers: tuple[Path, Path] | None = None, clip: Path | None = None) -> Path:
+    """One panel's moving picture, rendered on its own so only one panel's frames are in memory at a time:
+    an animated clip, 2.5D parallax layers, or a slow push-in."""
     frames = max(int(round(seconds * FPS)), 1)
     loop = ["-loop", "1", "-framerate", str(FPS), "-t", f"{seconds:.3f}"]
+    if clip is not None:
+        args = [settings.ffmpeg_bin, "-y", "-v", "error", "-i", str(clip),
+                "-filter_complex", clip_filter(seconds, media_seconds(settings, clip)), "-map", "[v]",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-an",
+                "-frames:v", str(frames), str(out)]
+        result = subprocess.run(args, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise LiveRenderError(f"clip segment failed (exit {result.returncode}): {result.stderr.strip()[-600:]}")
+        return out
     args = [settings.ffmpeg_bin, "-y", "-v", "error"] + loop + ["-i", str(panel)]
     for layer in layers or ():
         args += loop + ["-i", str(layer)]
@@ -393,7 +420,8 @@ def make_layers(settings: Settings, panel: Path, depth: Path, workdir: Path, pid
 
 def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path], audio: list[BeatAudio],
                     cues: list[Cue], workdir: Path, name: str = "animatic",
-                    depths: dict[str, Path] | None = None) -> tuple[Path, Path, RenderChecks, Timeline]:
+                    depths: dict[str, Path] | None = None,
+                    clips: dict[str, Path] | None = None) -> tuple[Path, Path, RenderChecks, Timeline]:
     from app.workers.render import probe
 
     for needed in (settings.render_font_file, OVERLAYS / "ring.png", OVERLAYS / "arrow.png"):
@@ -414,13 +442,15 @@ def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path],
         raise LiveRenderError("no narration to render")
     media, vtt = workdir / f"{name}.mp4", workdir / f"{name}.vtt"
     write_vtt(vtt, sorted(captions))
+    clips = clips or {}
     layers = {pid: make_layers(settings, panels[pid], d, workdir, pid) for pid, d in (depths or {}).items()
-              if pid in panels}
+              if pid in panels and pid not in clips}
     segments = {}
     for p in sb.panels:
         start, end = tl.panels[p.panel_id]
         segments[p.panel_id] = render_segment(settings, panels[p.panel_id], p.purpose, end - start,
-                                              workdir / f"segment_{p.panel_id}.mp4", layers.get(p.panel_id))
+                                              workdir / f"segment_{p.panel_id}.mp4", layers.get(p.panel_id),
+                                              clips.get(p.panel_id))
     args = build_command(settings, sb, segments, tl, narration, cues, sorted(captions), workdir, media)
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode != 0:
