@@ -300,13 +300,14 @@ def render_wait(episode_code: str, stage: str, timeout: int) -> None:
         if status != last:
             click.echo(f"{stage} job {job_id}: {status}")
             last = status
-        if status not in ("queued", "running", "retry_wait"):
+        if status in ("succeeded", "blocked", "exhausted", "cancelled", "failed"):   # finished, one way or another
             break
         if time.monotonic() > deadline:
             raise click.ClickException(f"still {status} after {timeout}s; check `cs jobs list --episode {episode_code}`")
         time.sleep(5)
     if status != "succeeded":
         raise click.ClickException(f"{stage} job {job_id} {status}" + (f" ({owner}): {detail}" if detail else ""))
+    click.echo(f"{stage} job {job_id} finished")
 
 
 @render.command("fetch")
