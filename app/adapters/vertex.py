@@ -4,6 +4,8 @@ Auth follows Google's service-account flow: sign a short JWT with the key file's
 (RS256), exchange it at the key's token_uri for a one-hour access token, and cache it. The key
 file is mounted only into the render service and is never logged.
 
+Images: generate_image sends reference images inline plus a prompt and returns one 9:16 image.
+
 Video understanding: a public YouTube URL is passed as fileData; Google fetches the video, so
 nothing is downloaded on our side. One YouTube URL per request.
 """
@@ -132,3 +134,74 @@ class GeminiVertex:
         except json.JSONDecodeError:
             raise ProviderError("vertex", "request", "Gemini's answer was not JSON", cost=cost) from None
         return GeminiResult(data, tin, tout, cost, model)
+
+    def generate_image(self, model: str, prompt: str, references: list[tuple[bytes, str]], *,
+                        prices: ImagePrices, aspect_ratio: str = "9:16", image_size: str = "1K") -> ImageResult:
+        parts: list[dict[str, Any]] = [{"inlineData": {"mimeType": mime, "data": base64.b64encode(data).decode()}}
+                                       for data, mime in references]
+        parts.append({"text": prompt})
+        payload = {
+            "contents": [{"role": "user", "parts": parts}],
+            "generationConfig": {"responseModalities": ["TEXT", "IMAGE"], "candidateCount": 1,
+                                 "imageConfig": {"aspectRatio": aspect_ratio, "imageSize": image_size}},
+        }
+        resp = self._post("vertex", self.endpoint(model), payload,
+                          {"authorization": f"Bearer {self.token.get()}"}, self.timeout)
+        tin, tout, cost = image_cost(resp.get("usageMetadata") or {}, prices)
+        cands = resp.get("candidates") or []
+        if not cands:
+            reason = (resp.get("promptFeedback") or {}).get("blockReason", "no candidates")
+            raise ProviderError("vertex", "request", f"Gemini returned no image ({reason})", cost=cost)
+        cand = cands[0]
+        content_parts = (cand.get("content") or {}).get("parts", [])
+        images = [p["inlineData"] for p in content_parts if (p.get("inlineData") or {}).get("data")]
+        note = " ".join(p.get("text", "") for p in content_parts if p.get("text") and not p.get("thought")).strip()
+        if not images:
+            why = cand.get("finishReason", "no image part")
+            raise ProviderError("vertex", "request", f"Gemini returned no image ({why})"
+                                + (f": {note[:200]}" if note else ""), cost=cost)
+        img = images[-1]
+        if not tout:  # no usage reported: charge the documented token count for one image of this size
+            tout = IMAGE_TOKENS.get(image_size, max(IMAGE_TOKENS.values()))
+            cost = round(cost + tout * prices.output_image / 1_000_000, 6)
+        return ImageResult(base64.b64decode(img["data"]), img.get("mimeType", "image/png"), tin, tout, cost, model, note)
+
+
+# --- image generation (decision 0001: Gemini 3.1 Flash Image on Vertex AI) --------------------------
+
+# Output tokens per generated image by size (Vertex AI model card); input images cost 1120 tokens each.
+IMAGE_TOKENS = {"512": 747, "1K": 1120, "2K": 1680, "4K": 2520}
+
+
+@dataclass(frozen=True)
+class ImagePrices:
+    """USD per million tokens. Output image tokens are billed far above text (1K image = 1120 tokens)."""
+    input: float
+    output_text: float
+    output_image: float
+
+
+@dataclass(frozen=True)
+class ImageResult:
+    image: bytes
+    mime_type: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    model: str
+    note: str  # any text the model returned alongside the image
+
+
+def image_cost(meta: dict[str, Any], prices: ImagePrices) -> tuple[int, int, float]:
+    """(input tokens, output tokens, USD). Output tokens without a modality breakdown are charged at the
+    image rate, so the estimate errs high and the spend guard trips early rather than late."""
+    tin = int(meta.get("promptTokenCount", 0))
+    tout = int(meta.get("candidatesTokenCount", 0)) + int(meta.get("thoughtsTokenCount", 0))
+    details = meta.get("candidatesTokensDetails") or []
+    image_tokens = sum(int(d.get("tokenCount", 0)) for d in details if d.get("modality") == "IMAGE")
+    if details:
+        text_tokens = max(tout - image_tokens, 0)
+    else:
+        image_tokens, text_tokens = tout, 0
+    cost = (tin * prices.input + text_tokens * prices.output_text + image_tokens * prices.output_image) / 1_000_000
+    return tin, tout, round(cost, 6)

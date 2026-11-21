@@ -1,5 +1,7 @@
 """Live research (Agent 1) against the database with fake Claude and Firecrawl transports:
 research -> blocked for the editor -> editor confirms/rejects first-hand -> verified brief."""
+import re
+
 import pytest
 
 psycopg = pytest.importorskip("psycopg")
@@ -105,7 +107,7 @@ def _research_job(conn):
                            WHERE e.episode_code = %s AND j.stage = 'research'""", (CODE,)).fetchone()
 
 
-def test_live_research_needs_first_hand_confirmation(env):
+def test_live_research_needs_first_hand_confirmation(env, tmp_path):
     from app.control import research as rc
     from app.workers.base import run_until_idle
     from app.workers.research import ResearchHandler
@@ -231,3 +233,76 @@ def test_live_research_needs_first_hand_confirmation(env):
                                 WHERE e.episode_code = %s AND j.stage = 'animatic' ORDER BY j.id""",
                              (CODE,)).fetchall()
         assert [a[0] for a in anims] == ["cancelled", "blocked"]   # old version cancelled, new one waits
+
+    # Agent 3 draws the panels (fake Gemini): Kristen's references go along, every request is recorded
+    # with its cost, editors decide, and the spend guard and attempt cap stop further requests.
+    from app.adapters.http import ProviderError
+    from app.adapters.vertex import ImagePrices, ImageResult
+    from app.config import REPO_ROOT
+    from app.control import images as im
+    from app.control.seed import KRISTEN_CLEARANCE, _register, kristen_asset_key
+
+    with psycopg.connect(settings.database_url, autocommit=True) as conn:  # schema owner seeds Kristen
+        for pose in ("reference_portrait", "walking_toward_camera", "resting_crossed_paws"):
+            _register(conn, store, settings, REPO_ROOT / "tests" / "fixtures" / "kristen" / f"{pose}.png", "kristen",
+                      kristen_asset_key(pose), "kristen_reference", "image/png",
+                      {"origin": "kristen_reference", "created_by": "content_formatting_guide"},
+                      KRISTEN_CLEARANCE, "ci")
+
+    class Gem:
+        def __init__(self, fail_on=()):
+            self.calls, self.fail_on = [], set(fail_on)
+
+        def generate_image(self, model, prompt, refs, *, prices, aspect_ratio, image_size):
+            self.calls.append((prompt, len(refs), aspect_ratio))
+            if re.search(r"panel (P\d)", prompt).group(1) in self.fail_on:
+                raise ProviderError("vertex", "request", "Gemini returned no image (SAFETY)", cost=0.001)
+            return ImageResult(b"\x89PNG\r\n\x1a\nfake", "image/png", 3500, 1120, 0.069, model, "")
+
+    prices = ImagePrices(0.5, 3.0, 60.0)
+    kw = dict(env="test", model="gemini-3.1-flash-image", size="1K", prices=prices, actor="render_t")
+    render = as_login("render_t")
+    gem = Gem(fail_on={"P3"})
+    with render() as conn:
+        out = im.generate(conn, store, gem, episode_code=CODE, panels=None, spend_limit=250, max_attempts=2, **kw)
+        assert [(o.panel_id, o.attempt, bool(o.asset_key), bool(o.error)) for o in out] == [
+            ("P1", 1, True, False), ("P2", 1, True, False), ("P3", 1, False, True), ("P4", 1, True, False),
+            ("P5", 1, True, False)]
+        assert [c[1] for c in gem.calls] == [2, 1, 1, 1, 2] and {c[2] for c in gem.calls} == {"9:16"}
+        assert "Kristen does not appear" in gem.calls[1][0] and "No text of any kind" in gem.calls[1][0]
+        assert im.total_spend(conn) == pytest.approx(4 * 0.069 + 0.001)
+        # a second run only retries the panel without an image
+        out = im.generate(conn, store, Gem(), episode_code=CODE, panels=None, spend_limit=250, max_attempts=2, **kw)
+        assert [(o.panel_id, o.attempt) for o in out if o.asset_key] == [("P3", 2)]
+        assert all("waiting for your review" in o.skipped for o in out if o.panel_id != "P3")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):   # workers can't decide
+            conn.execute("UPDATE panel_images SET status = 'approved'")
+        status = conn.execute("""SELECT c.status FROM current_asset_clearances c JOIN assets a ON a.id = c.asset_id
+                                 WHERE a.asset_key = %s""", (f"{CODE}-R2-P1-A1",)).fetchone()[0]
+        assert status == "pending"
+
+    with editor() as conn:
+        im.decide(conn, CODE, "P1", 1, "approved", None)
+        with pytest.raises(im.ImageError, match="needs --note"):
+            im.decide(conn, CODE, "P2", 1, "rejected", None)
+        im.decide(conn, CODE, "P2", 1, "rejected", "Peter should be mid-dodge, not standing")
+        with pytest.raises(im.ImageError, match="produced no image"):
+            im.decide(conn, CODE, "P3", 1, "approved", None)
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):   # only the decision columns are writable
+            conn.execute("UPDATE panel_images SET prompt = 'x'")
+        rows = dict(conn.execute("""SELECT a.asset_key, c.status FROM current_asset_clearances c
+                                    JOIN assets a ON a.id = c.asset_id WHERE a.kind = 'illustration'""").fetchall())
+        assert rows[f"{CODE}-R2-P1-A1"] == "cleared" and rows[f"{CODE}-R2-P2-A1"] == "rejected"
+        index = im.write_sheet(conn, store, CODE, tmp_path / "sheet")
+        page = index.read_text()
+        assert "P1-a1.png" in page and "mid-dodge" in page and (tmp_path / "sheet" / "P1-a1.png").exists()
+
+    with render() as conn:
+        gem = Gem()
+        out = im.generate(conn, store, gem, episode_code=CODE, panels=None, spend_limit=250, max_attempts=2, **kw)
+        assert [(o.panel_id, o.attempt) for o in out if o.asset_key] == [("P2", 2)]
+        assert "mid-dodge" in gem.calls[0][0]                        # the redraw is told what to fix
+        out = im.generate(conn, store, Gem(), episode_code=CODE, panels=["P2"], spend_limit=250, max_attempts=2, **kw)
+        assert "reached 2 attempts" in out[0].skipped
+        out = im.generate(conn, store, Gem(), episode_code=CODE, panels=["P4"], spend_limit=0.3, max_attempts=3, **kw)
+        assert "spend guard" in out[0].skipped

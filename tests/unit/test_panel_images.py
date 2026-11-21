@@ -1,0 +1,104 @@
+"""Panel illustrations without network: the Vertex image request, cost estimates and the panel prompt."""
+import base64
+
+import pytest
+
+from app.adapters.http import ProviderError
+from app.adapters.vertex import GeminiVertex, ImagePrices, image_cost
+from app.contracts.handoffs import Storyboard
+from app.control.images import PURPOSES, estimate_cost, panel_prompt
+
+PRICES = ImagePrices(0.50, 3.0, 60.0)
+
+
+class Tok:
+    def get(self):
+        return "tok"
+
+
+def _client(responses, sent):
+    def post(provider, url, payload, headers, timeout):
+        sent.append((url, payload, headers))
+        return responses.pop(0)
+    return GeminiVertex(Tok(), project="comic-spy-515317", location="global", timeout=30, usd_per_mtok_in=0.3,
+                        usd_per_mtok_out=2.5, transport=post)
+
+
+PNG = b"\x89PNG\r\n\x1a\nimage-bytes"
+
+
+def _ok(meta=None, mime="image/png"):
+    return {"candidates": [{"finishReason": "STOP", "content": {"parts": [
+        {"text": "Here is the panel."}, {"inlineData": {"mimeType": mime, "data": base64.b64encode(PNG).decode()}}]}}],
+        "usageMetadata": meta if meta is not None else {
+            "promptTokenCount": 3500, "candidatesTokenCount": 1140,
+            "candidatesTokensDetails": [{"modality": "IMAGE", "tokenCount": 1120}, {"modality": "TEXT", "tokenCount": 20}]}}
+
+
+def test_image_request_shape_and_cost():
+    sent = []
+    g = _client([_ok()], sent)
+    res = g.generate_image("gemini-3.1-flash-image", "draw P2", [(b"ref1", "image/png"), (b"ref2", "image/png")],
+                           prices=PRICES, aspect_ratio="9:16", image_size="1K")
+    url, payload, headers = sent[0]
+    assert url == ("https://aiplatform.googleapis.com/v1/projects/comic-spy-515317/locations/global"
+                   "/publishers/google/models/gemini-3.1-flash-image:generateContent")
+    assert headers["authorization"] == "Bearer tok"
+    parts = payload["contents"][0]["parts"]
+    assert [p.get("inlineData", {}).get("data") for p in parts[:2]] == [base64.b64encode(b"ref1").decode(),
+                                                                         base64.b64encode(b"ref2").decode()]
+    assert parts[-1] == {"text": "draw P2"}
+    cfg = payload["generationConfig"]
+    assert cfg["responseModalities"] == ["TEXT", "IMAGE"] and cfg["imageConfig"] == {"aspectRatio": "9:16",
+                                                                                        "imageSize": "1K"}
+    assert res.image == PNG and res.mime_type == "image/png" and res.note == "Here is the panel."
+    # 3500 in at $0.50, 20 text out at $3, 1120 image out at $60
+    assert res.cost_usd == pytest.approx((3500 * 0.5 + 20 * 3 + 1120 * 60) / 1e6)
+
+
+def test_cost_without_breakdown_is_charged_at_the_image_rate():
+    assert image_cost({"promptTokenCount": 100, "candidatesTokenCount": 1200}, PRICES)[2] == pytest.approx(
+        (100 * 0.5 + 1200 * 60) / 1e6)
+
+
+def test_missing_usage_still_records_one_image():
+    res = _client([_ok(meta={})], []).generate_image("m", "p", [], prices=PRICES, image_size="1K")
+    assert res.cost_usd == pytest.approx(1120 * 60 / 1e6)
+
+
+def test_no_image_is_a_request_error_with_the_cost():
+    blocked = {"candidates": [{"finishReason": "IMAGE_SAFETY", "content": {"parts": [{"text": "I can't draw that."}]}}],
+               "usageMetadata": {"promptTokenCount": 2000, "candidatesTokenCount": 10}}
+    with pytest.raises(ProviderError) as exc:
+        _client([blocked], []).generate_image("m", "p", [], prices=PRICES)
+    assert exc.value.kind == "request" and "IMAGE_SAFETY" in str(exc.value) and "can't draw" in str(exc.value)
+    assert exc.value.cost > 0
+    with pytest.raises(ProviderError, match="SAFETY"):
+        _client([{"promptFeedback": {"blockReason": "SAFETY"}}], []).generate_image("m", "p", [], prices=PRICES)
+
+
+def test_estimate_errs_high():
+    est = estimate_cost(PRICES, "1K")
+    assert 0.068 < est < 0.075
+
+
+def _storyboard():
+    from app.workers.fixtures import storyboard
+    return storyboard("CS-001", 1, "Spider-Man", 1, "v1.11")
+
+
+def test_panel_prompt_rules_and_kristen():
+    sb = _storyboard()
+    assert isinstance(sb, Storyboard)
+    for panel in sb.panels:
+        prompt = panel_prompt(sb, panel, ["freeze on the dodge"], ["make Peter mid-dodge"])
+        assert f"panel {panel.panel_id} of 5" in prompt and PURPOSES[panel.purpose] in prompt
+        assert panel.illustration_direction in prompt and "freeze on the dodge" in prompt
+        assert "No text of any kind" in prompt and "real actor's likeness" in prompt
+        assert "rejected by the editor" in prompt and "mid-dodge" in prompt
+        if panel.kristen_pose:
+            assert "Keep her design exactly" in prompt
+        else:
+            assert "Kristen does not appear" in prompt
+    plain = panel_prompt(sb, sb.panels[1], [], [])
+    assert "Edit notes" not in plain and "rejected" not in plain
