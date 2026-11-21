@@ -102,3 +102,15 @@ def test_panel_prompt_rules_and_kristen():
             assert "Kristen does not appear" in prompt
     plain = panel_prompt(sb, sb.panels[1], [], [])
     assert "Edit notes" not in plain and "rejected" not in plain
+
+
+def test_shot_guide_reaches_images_and_agent_2():
+    from app.composition import SHOT_GUIDE
+    from app.workers.script import SYSTEM
+
+    sb = _storyboard()
+    for panel in sb.panels:
+        prompt = panel_prompt(sb, panel, [], [])
+        assert SHOT_GUIDE[panel.purpose] in prompt and "One beat per panel" in prompt
+    assert set(SHOT_GUIDE) == set(PURPOSES)
+    assert "shot type, focal point" in SYSTEM and SHOT_GUIDE["comparison_reveal"] in SYSTEM

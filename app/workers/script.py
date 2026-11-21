@@ -21,6 +21,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app.composition import COMPOSITION_RULES, SHOT_GUIDE
 from app.adapters.http import ProviderError
 from app.adapters.models import ClaudeClient
 from app.contracts.common import FORMAT_TARGETS, FormatId, KristenPose
@@ -147,6 +148,8 @@ DRAFT_SCHEMA = {
                  "beats", "evidence", "references_used", "lesson_note"],
 }
 
+SHOT_LINES = "\n".join(f"- {k.replace('_', ' ')}: {v}" for k, v in SHOT_GUIDE.items())
+
 SYSTEM = f"""You are Agent 2, the script and storyboard writer for Comic Spy, a channel of short vertical videos \
 that compare a superhero film moment with the comic it draws on. The narrator is {KRISTEN} Every Short is five \
 illustrated panels in this order: P1 Kristen's question, P2 screen setup, P3 comic evidence, P4 comparison reveal, \
@@ -167,7 +170,13 @@ target. Beats are in order, don't overlap, and together cover the Short.
 - Use one or two approved reference techniques where they solve a viewing problem (for example, a freeze and \
 arrow on a split-second action). Cite them in references_used by their exact ID. Borrow the technique, never \
 the words.
-- Two accurate title options."""
+- Two accurate title options.
+- Compose every panel with the shot guide below. Write each panel's `framing` as shot type, focal point and \
+where the eye goes (for example "close-up on Peter's hand; eye drops to the web line"), not just "9:16".
+
+{COMPOSITION_RULES}
+Default shot per panel:
+{SHOT_LINES}"""
 
 
 def storyboard_summary(sb: Storyboard) -> str:

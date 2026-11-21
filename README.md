@@ -50,8 +50,8 @@ cs storyboard revise CS-001 --note "…" [--note "…"]        # editor: send it
 ```bash
 scripts/panel_images.sh CS-001               # Gemini draws the current storyboard's panels, then builds the review page
 open build/images/CS-001/index.html          # look at them (newest attempt first)
-cs images approve CS-001 P1 --attempt 1      # editor: cleared for production (one approved image per panel)
-cs images reject CS-001 P2 --attempt 1 --note "Peter should be mid-dodge"   # redrawn on the next run, told why
+cs images approve CS-001 P1 P3              # editor: cleared for production (newest image of each panel)
+cs images reject CS-001 P2 --note "Peter should be mid-dodge"   # or --all; redrawn on the next run, told why
 scripts/panel_images.sh CS-001 --panel P2    # redraw one panel now
 cs images list CS-001                        # attempts, decisions and spend
 ```

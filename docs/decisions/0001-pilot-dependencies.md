@@ -89,3 +89,8 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   and told what to fix. `cs images sheet CS-001` builds `build/images/CS-001/index.html` to look at them.
 - Limits before each request: the spend guard above, and at most `MAX_IMAGE_ATTEMPTS_PER_PANEL` (default 3) requests
   per panel per storyboard revision. Failed requests count, with their cost.
+- **Shot guide** (2026-11-20, owner's choice): `app/composition.py` holds Comic Spy's composition rules in our own
+  words (one beat per panel, shot type chosen by the panel's job, importance shown with hold time and scale, lead
+  the eye to the next beat) and a default shot per panel: P1 medium on Kristen, P2 wide establishing, P3 close-up
+  on the claim's detail, P4 stacked screen-over-comic at matching angle and scale, P5 close medium on Kristen.
+  Agent 2 writes each panel's framing from it; the image prompt uses it when the art direction doesn't name a shot.
