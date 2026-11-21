@@ -434,3 +434,52 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
             == narr_before + 1
     run_until_idle(worker, settings, store, {"editorial_animatic": EditorialHandler("animatic"),
                                              "render": FinalRenderHandler()})   # leave nothing queued
+
+    # The editor approves the animatic they watched: its narration is cleared, the final cut reuses that
+    # narration and the saved cue positions, and Agent 4 (fake Gemini) watches the exact cut and passes it.
+    from app.workers.review import RUBRIC
+
+    class Reviewer:
+        def __init__(self):
+            self.prompts = []
+
+        def json_from_media(self, model, data, mime, prompt):
+            self.prompts.append((mime, len(data), prompt))
+            return GeminiResult({"checks": {k: True for k in RUBRIC}, "defects": [],
+                                 "lesson_note": "Clear reveal."}, 9000, 120, 0.003, model)
+
+    with worker() as conn:
+        final_job, final_status, detail = conn.execute(
+            """SELECT j.id, j.status, j.blocked_detail FROM jobs j JOIN episodes e ON e.id = j.episode_id
+               WHERE e.episode_code = %s AND j.stage = 'render' AND j.input_revision_id = %s""",
+            (CODE, rev_id)).fetchone()
+        assert final_status == "blocked" and "approve it first" in detail
+        anim_id, anim_sha = conn.execute("""SELECT id, sha256 FROM renders WHERE kind = 'animatic'
+                                            AND storyboard_revision_id = %s ORDER BY id DESC LIMIT 1""",
+                                         (rev_id,)).fetchone()
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute("SELECT approve_animatic(%s, %s)", (anim_id, anim_sha))
+    with editor() as conn:
+        with pytest.raises(psycopg.errors.IntegrityConstraintViolation, match="checksum"):
+            conn.execute("SELECT approve_animatic(%s, %s)", (anim_id, "0" * 64))
+    with editor() as conn:
+        assert conn.execute("SELECT approve_animatic(%s, %s)", (anim_id, anim_sha)).fetchone()[0] >= 1
+    with operator() as conn:
+        retry(conn, final_job, "operator_t")
+    speak_before, cues_before = len(gem_v.lines), len(gem_v.cue_prompts)
+    reviewer = Reviewer()
+    run_until_idle(worker, settings, store, {"render": FinalRenderHandler(gemini=gem_v),
+                                             "editorial_final": EditorialHandler("final", gemini=reviewer)})
+    assert (len(gem_v.lines), len(gem_v.cue_prompts)) == (speak_before, cues_before)   # nothing paid for again
+    with worker() as conn:
+        final = conn.execute("""SELECT r.id, r.captions_asset_id, m.content, r.settings->'approved_animatic_render_id'
+                                FROM renders r JOIN document_revisions m ON m.id = r.manifest_revision_id
+                                WHERE r.kind = 'final' AND r.storyboard_revision_id = %s""", (rev_id,)).fetchone()
+        assert final[1] is not None and final[3] == anim_id
+        entries = final[2]["entries"]
+        assert {e["kind"] for e in entries} == {"illustration", "narration"}
+        assert all(e["clearance_ref"] for e in entries)
+        review = conn.execute("SELECT decision, release_checks FROM reviews WHERE render_id = %s AND stage = 'final'",
+                              (final[0],)).fetchone()
+        assert review[0] == "pass" and all(review[1].values()) and "narration_matches_script" in review[1]
+    assert reviewer.prompts[0][0] == "video/mp4" and "VERIFIED CLAIMS" in reviewer.prompts[0][2]

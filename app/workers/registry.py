@@ -17,7 +17,6 @@ PRODUCTION_HANDLERS = {
     "script": ScriptHandler(),
     "merchandising": MerchandisingHandler(),
     "editorial_animatic": EditorialHandler("animatic"),
-    "editorial_final": EditorialHandler("final"),
     "reporting": ReportingHandler(),
     "memory": MemoryHandler(),
 }
@@ -25,6 +24,8 @@ PRODUCTION_HANDLERS = {
 RENDER_HANDLERS = {
     "animatic": AnimaticHandler(),
     "render": FinalRenderHandler(),
+    # Watches the final cut with Gemini, so it runs where the Vertex key is.
+    "editorial_final": EditorialHandler("final"),
 }
 
 PUBLISHER_HANDLERS = {"publish": PublishHandler()}
