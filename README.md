@@ -38,6 +38,13 @@ cs research confirm CS-001 --claim CS-001-C01 --release "…" --start 1:11 --end
 cs research reject CS-001 --claim CS-001-C02 --note "…"
 ```
 
+### Storyboards (Agent 2)
+
+```bash
+cs storyboard show CS-001                                  # Kristen's lines, panels, timed beats, evidence
+cs storyboard revise CS-001 --note "…" [--note "…"]        # editor: send it back; Agent 2 rewrites (history kept)
+```
+
 ### Reference Library (inspiration Shorts)
 
 ```bash
@@ -102,7 +109,7 @@ Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console 
 
 ### Migration version
 
-The schema is at **0008** (`cs db version`):
+The schema is at **0009** (`cs db version`):
 
 | Version | Adds |
 | --- | --- |
@@ -114,6 +121,7 @@ The schema is at **0008** (`cs db version`):
 | 0006_live_research | Per-episode live flag, editor-only first-hand research confirmations, cost recorded on blocked jobs |
 | 0007_comic_from_sources | Comic side may be verified from quoted sources (two approved sites, one database) |
 | 0008_reference_library | Reference Library: style guides and editor-reviewed technique moments from the inspiration Shorts |
+| 0009_storyboard_notes | Editor revision notes on storyboards (permanent, login recorded) |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

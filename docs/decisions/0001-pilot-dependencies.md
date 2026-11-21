@@ -64,10 +64,12 @@ the editor-approved Reference Library. The Implementation Guide names **Instruct
 contract. The first build uses Pydantic with Claude's native structured outputs (`output_config.format`) and its own
 validate-then-repair loop (one repair pass with the exact failed checks) instead of the Instructor library, because
 Instructor's default Anthropic mode forces tool use, which Claude Sonnet 5.5 rejects (see the first live research
-run). Adopting Instructor in a structured-outputs mode remains open for the owner to decide. Checks enforced in code:
+run). **The owner chose to keep this approach (2026-11-21)**; Instructor is not used. Checks enforced in code:
 verified claim IDs only, no quote over eight words, at most 2.8 spoken words per second, the format's time target,
 approved reference IDs only, labeled reconstructions on P2–P4, Kristen with an approved pose on P1 and P5.
-Capped by `SCRIPT_MAX_COST_USD` (default $1).
+Capped by `SCRIPT_MAX_COST_USD` (default $1). **Revisions:** the editor sends a storyboard back with
+`storyboard revise --note …`; notes are permanent and record the login (migration 0009), unfinished jobs built on the
+old revision are cancelled, and Agent 2 rewrites with the notes first and the previous version as context.
 
 ## Consequences
 
