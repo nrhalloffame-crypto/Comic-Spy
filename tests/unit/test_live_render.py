@@ -108,3 +108,27 @@ def test_overlays_resolve_from_the_app_root_not_the_installed_package():
 
     assert lr.OVERLAYS == REPO_ROOT / "assets" / "overlays"
     assert (lr.OVERLAYS / "ring.png").exists() and (lr.OVERLAYS / "arrow.png").exists()
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
+def test_parallax_layers_render(tmp_path):
+    from app.config import load_settings
+
+    settings = load_settings({"DATABASE_URL": "postgresql://x@y/z", "STORAGE_BACKEND": "local"})
+    sb = _sb()
+    panels, depths, audio = {}, {}, []
+    for i, p in enumerate(sb.panels):
+        path = tmp_path / f"{p.panel_id}.png"
+        path.write_bytes(solid_png(rgb=(40 * i, 90, 140)))
+        panels[p.panel_id] = path
+        d = tmp_path / f"{p.panel_id}-depth.png"
+        d.write_bytes(solid_png(rgb=(30 + 40 * i,) * 3))   # flat maps of different depths
+        depths[p.panel_id] = d
+    for b in sb.beats:
+        wav = tmp_path / f"{b.beat_id}.wav"
+        wav.write_bytes(pcm_to_wav(b"\x00\x00" * 24000))
+        audio.append(lr.BeatAudio(b.beat_id, wav, 1.0, "Peter dodges.", b.beat_id, "x"))
+    media, vtt, checks, tl = lr.render_animatic(settings, sb, panels, audio, [], tmp_path, name="px",
+                                                depths={k: v for k, v in depths.items() if k in ("P1", "P4")})
+    assert checks.passed, checks.errors
+    assert (tmp_path / "layer_P1_fg.png").exists() and not (tmp_path / "layer_P2_fg.png").exists()

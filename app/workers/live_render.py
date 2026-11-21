@@ -36,6 +36,9 @@ CUE_HOLD = 2.5              # default cue duration (Format Playbook: about 2.5 s
 CAPTION_WORDS = 8          # words per caption card (at most two lines)
 CAPTION_CHARS = 24         # characters per caption line at 56 px
 LABEL_CHARS = 40           # characters per label line at 38 px
+PARALLAX_START = 1.04      # every layer starts at this zoom, so there is margin to drift without edges showing
+MID_FROM, MID_SPAN = 70, 50       # depth (0-255, after stretching) where the middle layer fades in
+NEAR_FROM, NEAR_SPAN = 175, 45    # and where the near layer fades in
 CUE_WORDS = re.compile(r"\b(arrow|circle|ring|outline|underline|highlight)", re.I)
 RECON_PURPOSES = {"screen_setup", "comic_evidence", "comparison_reveal"}
 OVERLAYS = REPO_ROOT / "assets" / "overlays"   # same root as the pinned font, in the image and in a checkout
@@ -249,23 +252,45 @@ def reconstruction_tag(panel: Panel) -> str | None:
 
 def build_command(settings: Settings, sb: Storyboard, panels: dict[str, Path], tl: Timeline,
                   narration: list[tuple[Path, float]], cues: list[Cue], captions: list[tuple[float, float, str]],
-                  workdir: Path, media: Path) -> list[str]:
+                  workdir: Path, media: Path, layers: dict[str, tuple[Path, Path]] | None = None) -> list[str]:
     font = str(settings.render_font_file)
     args = [settings.ffmpeg_bin, "-y", "-v", "error"]
     filters: list[str] = []
     order = [p.panel_id for p in sb.panels]
+    layers = layers or {}
+    n = 0
     for i, pid in enumerate(order):
         s, e = tl.panels[pid]
         dur = e - s
         frames = max(int(round(dur * FPS)), 1)
-        push = 0.08 if sb.panels[i].purpose == "comparison_reveal" else 0.04
-        args += ["-loop", "1", "-framerate", str(FPS), "-t", f"{dur:.3f}", "-i", str(panels[pid])]
-        filters.append(
-            f"[{i}:v]scale=1350:2400:force_original_aspect_ratio=increase,crop=1350:2400,"
-            f"zoompan=z='1+{push}*on/{frames}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-            f":s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,format=yuv420p[p{i}]")
+        reveal = sb.panels[i].purpose == "comparison_reveal"
+        loop = ["-loop", "1", "-framerate", str(FPS), "-t", f"{dur:.3f}"]
+        args += loop + ["-i", str(panels[pid])]
+        base = n
+        n += 1
+        if pid not in layers:
+            push = 0.08 if reveal else 0.04
+            filters.append(
+                f"[{base}:v]scale=1350:2400:force_original_aspect_ratio=increase,crop=1350:2400,"
+                f"zoompan=z='1+{push}*on/{frames}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+                f":s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,format=yuv420p[p{i}]")
+            continue
+        # 2.5D parallax: three depth layers start aligned (same zoom, centred) and then move apart: the
+        # background zooms least and drifts one way, the nearest layer zooms most and drifts the other.
+        mid, fg = layers[pid]
+        args += loop + ["-i", str(mid)] + loop + ["-i", str(fg)]
+        zoom = {"bg": 0.02, "mid": 0.05, "fg": 0.10 if reveal else 0.08}
+        pan = {"bg": -0.6, "mid": 0.0, "fg": 0.6}
+        for tag, idx, fmt in (("bg", base, "yuv420p"), ("mid", base + 1, "rgba"), ("fg", base + 2, "rgba")):
+            pre = "scale=1350:2400:force_original_aspect_ratio=increase,crop=1350:2400," if tag == "bg" else "format=rgba,"
+            filters.append(
+                f"[{idx}:v]{pre}zoompan=z='{PARALLAX_START}+{zoom[tag]}*on/{frames}':d=1"
+                f":x='(iw-iw/zoom)/2*(1+{pan[tag]}*on/{frames})':y='(ih-ih/zoom)/2'"
+                f":s={WIDTH}x{HEIGHT}:fps={FPS},format={fmt}[{tag}{i}]")
+        filters.append(f"[bg{i}][mid{i}]overlay=0:0[bm{i}];[bm{i}][fg{i}]overlay=0:0,setsar=1,format=yuv420p[p{i}]")
+        n += 2
     filters.append("".join(f"[p{i}]" for i in range(len(order))) + f"concat=n={len(order)}:v=1:a=0[base]")
-    cur, n_in, n_txt, step = "base", len(order), [0], [0]
+    cur, n_in, n_txt, step = "base", n, [0], [0]
 
     def chain(expr: str) -> None:
         nonlocal cur
@@ -335,9 +360,27 @@ def build_command(settings: Settings, sb: Storyboard, panels: dict[str, Path], t
     return args
 
 
+def make_layers(settings: Settings, panel: Path, depth: Path, workdir: Path, pid: str) -> tuple[Path, Path]:
+    """Cut a panel into a middle and a near layer (RGBA PNGs) by its depth map, once, before the render.
+    The depth map is stretched to its full range first, so a map that uses only part of the grey scale works."""
+    mid, fg = workdir / f"layer_{pid}_mid.png", workdir / f"layer_{pid}_fg.png"
+    size = "scale=1350:2400:force_original_aspect_ratio=increase,crop=1350:2400"
+    graph = (f"[0:v]{size},format=rgba,split=2[c1][c2];"
+             f"[1:v]{size},normalize=blackpt=black:whitept=white:smoothing=0,format=gray,split=2[d1][d2];"
+             f"[d1]lut=y='clip((val-{MID_FROM})*255/{MID_SPAN},0,255)',gblur=sigma=4[m1];"
+             f"[d2]lut=y='clip((val-{NEAR_FROM})*255/{NEAR_SPAN},0,255)',gblur=sigma=4[m2];"
+             f"[c1][m1]alphamerge[mid];[c2][m2]alphamerge[fg]")
+    result = subprocess.run([settings.ffmpeg_bin, "-y", "-v", "error", "-i", str(panel), "-i", str(depth),
+                             "-filter_complex", graph, "-map", "[mid]", "-frames:v", "1", str(mid),
+                             "-map", "[fg]", "-frames:v", "1", str(fg)], capture_output=True, text=True)
+    if result.returncode != 0:
+        raise LiveRenderError(f"depth layers for {pid} failed: {result.stderr.strip()[-400:]}")
+    return mid, fg
+
+
 def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path], audio: list[BeatAudio],
-                    cues: list[Cue], workdir: Path, name: str = "animatic"
-                    ) -> tuple[Path, Path, RenderChecks, Timeline]:
+                    cues: list[Cue], workdir: Path, name: str = "animatic",
+                    depths: dict[str, Path] | None = None) -> tuple[Path, Path, RenderChecks, Timeline]:
     from app.workers.render import probe
 
     for needed in (settings.render_font_file, OVERLAYS / "ring.png", OVERLAYS / "arrow.png"):
@@ -358,7 +401,9 @@ def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path],
         raise LiveRenderError("no narration to render")
     media, vtt = workdir / f"{name}.mp4", workdir / f"{name}.vtt"
     write_vtt(vtt, sorted(captions))
-    args = build_command(settings, sb, panels, tl, narration, cues, sorted(captions), workdir, media)
+    layers = {pid: make_layers(settings, panels[pid], d, workdir, pid) for pid, d in (depths or {}).items()
+              if pid in panels}
+    args = build_command(settings, sb, panels, tl, narration, cues, sorted(captions), workdir, media, layers)
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode != 0:
         raise LiveRenderError(f"ffmpeg failed: {result.stderr.strip()[-800:]}")

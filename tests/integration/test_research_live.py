@@ -560,3 +560,27 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
     with psycopg.connect(settings.database_url, autocommit=True) as conn:   # leave nothing queued for other tests
         conn.execute("""UPDATE jobs SET status = 'cancelled' WHERE episode_id = (SELECT id FROM episodes
                         WHERE episode_code = %s) AND status IN ('queued', 'retry_wait')""", (CODE,))
+
+    # 2.5D parallax test: one depth map per approved panel (made once, counted in image spend), then a preview
+    # file with the same panels and narration; nothing is approved or released.
+    from app.control.depth import make_depths, parallax_preview
+
+    class DepthGem:
+        def __init__(self):
+            self.calls = 0
+
+        def generate_image(self, model, prompt, refs, *, prices, aspect_ratio, image_size):
+            self.calls += 1
+            assert "depth map" in prompt and len(refs) == 1
+            return ImageResult(solid_png(rgb=(120, 120, 120)), "image/png", 1500, 1120, 0.068, model, "")
+
+    dg = DepthGem()
+    with render() as conn:
+        spent = im.total_spend(conn)
+        out = make_depths(conn, store, dg, env="test", episode_code=CODE, model="m", prices=prices,
+                          spend_limit=250, actor="render_t")
+        assert [d.panel_id for d in out if d.asset_key and not d.reused] == ["P1", "P2", "P3", "P4", "P5"]
+        assert im.total_spend(conn) == pytest.approx(spent + 5 * 0.068)
+        dest, again, seconds = parallax_preview(conn, store, settings, dg, episode_code=CODE,
+                                                out_dir=tmp_path / "previews", actor="render_t")
+        assert all(d.reused for d in again) and dg.calls == 5 and dest.exists() and seconds > 5
