@@ -43,7 +43,8 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
 - 🟡 **Agent 2 · Script (live):** storyboard/1 from verified claims + Playbook + approved references, checked in code with one repair pass (`comic-spy storyboard show`); the editor can send it back with notes (`storyboard revise`, migration 0009). CS-001 storyboard revision 2 is ready for production.
 - 🟡 **Agent 3 · Panel illustrations:** Gemini 3.1 Flash Image on Vertex AI draws the five panels with Kristen's references, a spend guard and per-panel attempt cap; the editor approves or rejects each image (`scripts/panel_images.sh`, migration 0010).
 - 🟡 **Kristen's voice:** Gemini-TTS on Vertex AI, voice samples to pick from, spend guard (`scripts/voice_samples.sh`, migration 0011).
-- ⬜ Narration per episode, live render (Agent 3: panels + narration + labels, cues and captions), Agent 4 · Editorial.
+- 🟡 **Agent 3 · Live animatic:** narration per beat in Kristen's voice, timing, Gemini-placed arrows and circles, labels and captions, FFmpeg render (`scripts/animatic.sh`).
+- ⬜ Final render with captions file and clearance manifest, Agent 4 · Editorial (live review).
 
 ## 5 · Publishing and memory 🟡
 - 🟡 5.1–5.3 Checks are enforced before upload, the session reference is saved before sending, scheduling starts disabled and can be paused. Real uploads are Milestone 4.
