@@ -20,7 +20,7 @@ Each numbered step from `docs/plan/implementation_guide.md` (the local-pilot ver
 
   `comic-spy trace start CS-001` queues one fixture episode.
 - ✅ **2.4 Verify the build locally.** `scripts/verify_local.sh` runs the contract and PostgreSQL tests on the local stack, then renders the fixture preview into `build/fixture/` and opens it on macOS.
-- ✅ **2.5 Record the local build.** The README documents startup, shutdown, local configuration and the migration version (now 0010).
+- ✅ **2.5 Record the local build.** The README documents startup, shutdown, local configuration and the migration version (now 0011).
 - ✅ **Completion check:** a fresh checkout starts the stack, applies migrations and renders the fixture preview (CI `verify-local` and `compose-trace` jobs).
 
 ## 3 · Data and job contracts ✅
@@ -42,7 +42,8 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
 - 🟡 **Reference study:** Gemini on Vertex AI studies the five inspiration Shorts; editor-approved moments and style guides feed Agent 2 (`scripts/reference_study.sh`, migration 0008).
 - 🟡 **Agent 2 · Script (live):** storyboard/1 from verified claims + Playbook + approved references, checked in code with one repair pass (`comic-spy storyboard show`); the editor can send it back with notes (`storyboard revise`, migration 0009). CS-001 storyboard revision 2 is ready for production.
 - 🟡 **Agent 3 · Panel illustrations:** Gemini 3.1 Flash Image on Vertex AI draws the five panels with Kristen's references, a spend guard and per-panel attempt cap; the editor approves or rejects each image (`scripts/panel_images.sh`, migration 0010).
-- ⬜ Voice adapter (Gemini-TTS) and Kristen's voice samples, live render (Agent 3: panels + narration + labels, cues and captions), Agent 4 · Editorial.
+- 🟡 **Kristen's voice:** Gemini-TTS on Vertex AI, voice samples to pick from, spend guard (`scripts/voice_samples.sh`, migration 0011).
+- ⬜ Narration per episode, live render (Agent 3: panels + narration + labels, cues and captions), Agent 4 · Editorial.
 
 ## 5 · Publishing and memory 🟡
 - 🟡 5.1–5.3 Checks are enforced before upload, the session reference is saved before sending, scheduling starts disabled and can be paused. Real uploads are Milestone 4.

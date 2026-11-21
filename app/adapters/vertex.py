@@ -166,6 +166,45 @@ class GeminiVertex:
             cost = round(cost + tout * prices.output_image / 1_000_000, 6)
         return ImageResult(base64.b64decode(img["data"]), img.get("mimeType", "image/png"), tin, tout, cost, model, note)
 
+    def speak(self, model: str, text: str, voice: str, style: str, *, prices: SpeechPrices) -> SpeechResult:
+        """One voice reading `text`. Gemini 3.8 TTS takes the delivery style in speechMetadata (style words in
+        the text may be read aloud); older models take it as a prompt prefix. If Vertex rejects the
+        speechMetadata field, retry once without it so a schema mismatch costs nothing but a 400."""
+        voice_cfg = {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}
+        config = {"responseModalities": ["AUDIO"], "speechConfig": voice_cfg}
+        legacy = legacy_tts(model)
+        part: dict[str, Any] = {"text": f"{style.strip()}: {text}" if legacy and style.strip() else text}
+        if not legacy and style.strip():
+            part["speechMetadata"] = {"style": style.strip()}
+        headers = {"authorization": f"Bearer {self.token.get()}"}
+        payload = {"contents": [{"role": "user", "parts": [part]}], "generationConfig": config}
+        style_sent = bool(style.strip())
+        try:
+            resp = self._post("vertex", self.endpoint(model), payload, headers, self.timeout)
+        except ProviderError as exc:
+            if not ("speechMetadata" in part and exc.status == 400):
+                raise
+            part.pop("speechMetadata")
+            style_sent = False
+            resp = self._post("vertex", self.endpoint(model), payload, headers, self.timeout)
+        meta = resp.get("usageMetadata") or {}
+        tin = int(meta.get("promptTokenCount", 0))
+        tout = int(meta.get("candidatesTokenCount", 0))
+        cands = resp.get("candidates") or []
+        parts = ((cands[0].get("content") or {}).get("parts", [])) if cands else []
+        audio = [p["inlineData"] for p in parts if (p.get("inlineData") or {}).get("data")]
+        cost = round((tin * prices.input + tout * prices.output_audio) / 1_000_000, 6)
+        if not audio:
+            why = (cands[0].get("finishReason") if cands else None) or \
+                (resp.get("promptFeedback") or {}).get("blockReason", "no audio part")
+            raise ProviderError("vertex", "request", f"Gemini returned no audio ({why})", cost=cost)
+        wav = _audio_to_wav(base64.b64decode(audio[0]["data"]), audio[0].get("mimeType", ""))
+        seconds = wav_seconds(wav)
+        if not tout:  # no usage reported: charge the documented rate for the audio we got
+            tout = int(seconds * AUDIO_TOKENS_PER_SECOND) + 1
+            cost = round((tin * prices.input + tout * prices.output_audio) / 1_000_000, 6)
+        return SpeechResult(wav, round(seconds, 3), tin, tout, cost, model, style_sent)
+
 
 # --- image generation (decision 0001: Gemini 3.1 Flash Image on Vertex AI) --------------------------
 
@@ -205,3 +244,63 @@ def image_cost(meta: dict[str, Any], prices: ImagePrices) -> tuple[int, int, flo
         image_tokens, text_tokens = tout, 0
     cost = (tin * prices.input + text_tokens * prices.output_text + image_tokens * prices.output_image) / 1_000_000
     return tin, tout, round(cost, 6)
+
+
+# --- speech (decision 0001 as updated 2026-11-21: Gemini-TTS on Vertex AI) ---------------------------
+
+AUDIO_TOKENS_PER_SECOND = 25
+
+
+@dataclass(frozen=True)
+class SpeechPrices:
+    """USD per million tokens: text in, audio out (25 audio tokens per second)."""
+    input: float
+    output_audio: float
+
+
+@dataclass(frozen=True)
+class SpeechResult:
+    wav: bytes
+    seconds: float
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    model: str
+    style_sent: bool  # False when the model rejected the separate style field and spoke without it
+
+
+def legacy_tts(model: str) -> bool:
+    """Gemini TTS models before 3.8 take delivery directions in the prompt and return raw PCM."""
+    return not re.match(r"gemini-(\d+)\.(\d+)", model) or tuple(
+        int(x) for x in re.match(r"gemini-(\d+)\.(\d+)", model).groups()) < (3, 8)
+
+
+def pcm_to_wav(pcm: bytes, rate: int = 24000, channels: int = 1, width: int = 2) -> bytes:
+    import io
+    import wave
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(channels)
+        w.setsampwidth(width)
+        w.setframerate(rate)
+        w.writeframes(pcm)
+    return buf.getvalue()
+
+
+def wav_seconds(wav: bytes) -> float:
+    import io
+    import wave
+
+    with wave.open(io.BytesIO(wav), "rb") as w:
+        return w.getnframes() / float(w.getframerate())
+
+
+def _audio_to_wav(data: bytes, mime: str) -> bytes:
+    m = mime.lower()
+    if data[:4] == b"RIFF" or "wav" in m:
+        return data
+    if "l16" in m or "pcm" in m:
+        rate = re.search(r"rate=(\d+)", m)
+        return pcm_to_wav(data, int(rate.group(1)) if rate else 24000)
+    raise ProviderError("vertex", "request", f"Gemini returned audio as {mime}, which Comic Spy can't use")
