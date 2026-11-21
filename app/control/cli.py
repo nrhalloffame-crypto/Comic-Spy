@@ -586,9 +586,14 @@ def approve_cmd(episode_code: str, render_id: int, sha: str) -> None:
     from app.db import connect
 
     settings = get_settings()
-    channel = settings.youtube_channel_id or ("FIXTURE-CHANNEL" if settings.providers.value == "fixture" else None)
+    with connect(settings.database_url) as conn:
+        live = conn.execute("SELECT live FROM episodes WHERE episode_code = %s", (episode_code,)).fetchone()
+    live = bool(live and live[0]) or settings.providers.value == "live"
+    # A live episode is only ever released to the real channel; fixtures may use the fixture channel.
+    channel = settings.youtube_channel_id or (None if live else "FIXTURE-CHANNEL")
     if not channel:
-        raise click.UsageError("set YOUTUBE_CHANNEL_ID before approving for release")
+        raise click.UsageError("set YOUTUBE_CHANNEL_ID in .env before approving a live episode "
+                               "(scripts/youtube_connect.sh adds it)")
     with connect(settings.database_url) as conn:
         _echo_json(approve(conn, episode_code, render_id, sha, channel))
 
@@ -1070,6 +1075,81 @@ def images_reject(episode_code: str, panel_ids: tuple[str, ...], all_panels: boo
     """Editor: reject panels' newest images with a note; scripts/panel_images.sh redraws them."""
     _decide_many(episode_code, panel_ids, all_panels, attempt, "rejected", note)
     click.echo("redraw with: scripts/panel_images.sh " + episode_code)
+
+
+# --- YouTube (Milestone 4) ------------------------------------------------------------------------
+
+@main.group()
+def youtube() -> None:
+    """Connect the channel for private uploads."""
+
+
+@youtube.command("connect")
+@click.option("--client", "client_file", type=click.Path(path_type=Path), required=True,
+              help="The OAuth client JSON (Desktop app) downloaded from Google Cloud")
+@click.option("--out", "out_file", type=click.Path(path_type=Path), required=True,
+              help="Where to write the publisher's credentials (outside the repo)")
+@click.option("--port", default=8765, show_default=True)
+def youtube_connect(client_file: Path, out_file: Path, port: int) -> None:
+    """Sign in to Google once and save upload access for the publisher (scripts/youtube_connect.sh)."""
+    from app.adapters.http import ProviderError
+    from app.control.youtube_auth import AuthError, connect
+
+    def show(url: str) -> None:
+        click.echo("\nOpen this link in your browser, sign in with the Google account that owns the channel, and "
+                   "allow access:\n")
+        click.echo(url)
+        click.echo("\n(Google may warn that the app isn't verified: choose Advanced, then Go to Comic Spy.)\n"
+                   "Waiting for you to finish in the browser...")
+
+    try:
+        channel = connect(client_file, out_file, port=port, show=show)
+    except (AuthError, ProviderError) as exc:
+        raise click.ClickException(str(exc)) from None
+    click.echo(f"\nConnected to the channel \"{channel['title']}\".")
+    click.echo(f"YOUTUBE_CHANNEL_ID={channel['id']}")
+
+
+@main.group()
+def release() -> None:
+    """Releases: what was uploaded where."""
+
+
+@release.command("show")
+@click.argument("episode_code")
+def release_show(episode_code: str) -> None:
+    """The episode's release: status, YouTube video and where to check it."""
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        row = conn.execute("""SELECT rl.status, rl.youtube_video_id, rl.channel_id, rl.metadata_snapshot->>'title'
+                              FROM releases rl JOIN episodes e ON e.id = rl.episode_id
+                              WHERE e.episode_code = %s ORDER BY rl.id DESC LIMIT 1""", (episode_code,)).fetchone()
+    if row is None:
+        raise click.ClickException(f"{episode_code} has no release yet")
+    status, video, channel, title = row
+    click.echo(f"{episode_code}: {status}  ·  \"{title}\"  ·  channel {channel}")
+    if video:
+        click.echo(f"private video {video}: check it in YouTube Studio: https://studio.youtube.com/video/{video}/edit")
+
+
+@youtube.command("check")
+def youtube_check() -> None:
+    """Publisher only: confirm the saved access still works and which channel it uploads to."""
+    from app.adapters.http import ProviderError
+    from app.adapters.youtube import Credentials, YouTube
+    from app.workers.base import Blocked
+    from app.workers.publish import load_publisher_credentials
+
+    try:
+        creds = Credentials.load(load_publisher_credentials())
+        channel = YouTube(creds).my_channel()
+    except (Blocked, ProviderError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from None
+    want = get_settings().youtube_channel_id
+    click.echo(f"YouTube access OK: channel \"{channel['title']}\" ({channel['id']})")
+    if want and want != channel["id"]:
+        raise click.ClickException(f"YOUTUBE_CHANNEL_ID in .env is {want}, but the saved access is for {channel['id']}")
 
 
 # --- Kristen's voice (Gemini-TTS on Vertex AI) --------------------------------------------------------
