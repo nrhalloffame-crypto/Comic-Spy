@@ -584,3 +584,35 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
         dest, again, seconds = parallax_preview(conn, store, settings, dg, episode_code=CODE,
                                                 out_dir=tmp_path / "previews", actor="render_t")
         assert all(d.reused for d in again) and dg.calls == 5 and dest.exists() and seconds > 5
+
+    # Veo test (option B): clips for chosen panels, made once and counted against the video spend guard; the
+    # preview animates those panels and uses parallax for the rest.
+    import subprocess
+
+    from app.adapters.vertex import ClipResult
+    from app.control import clips as cl
+
+    sample = tmp_path / "veo.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=720x1280:rate=24:duration=2",
+                    "-pix_fmt", "yuv420p", str(sample)], check=True)
+    made = []
+
+    def animate(image, mime, prompt, secs):
+        made.append(prompt)
+        if "stacked picture" in prompt:   # the reveal gets filtered, like a real safety block
+            raise ProviderError("vertex", "request", "Veo returned no clip (filtered)", cost=secs * 0.1)
+        return ClipResult(sample.read_bytes(), "video/mp4", secs, secs * 0.1, "veo-test")
+
+    with render() as conn:
+        out = cl.make_clips(conn, store, animate, env="test", episode_code=CODE, panels=["P2", "P4"], model="veo-test",
+                            seconds=4, usd_per_second=0.1, spend_limit=20, actor="render_t")
+        assert [(c.panel_id, bool(c.asset_key), bool(c.error)) for c in out] == [("P2", True, False),
+                                                                               ("P4", False, True)]
+        assert cl.total_spend(conn) == pytest.approx(0.8)
+        settings2 = settings.model_copy(update={"video_model": "veo-test", "video_usd_per_second": 0.1})
+        dest, again, total = cl.veo_preview(conn, store, settings2, animate, episode_code=CODE, panels=["P2"],
+                                            seconds=4, out_dir=tmp_path / "previews", actor="render_t")
+        assert again[0].reused and dest.exists() and len(made) == 2 and total > 5
+        assert "spend guard" in cl.make_clips(conn, store, animate, env="test", episode_code=CODE, panels=["P1"],
+                                              model="veo-test", seconds=8, usd_per_second=0.1, spend_limit=1.0,
+                                              actor="render_t")[0].error

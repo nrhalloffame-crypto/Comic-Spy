@@ -316,3 +316,62 @@ def _audio_to_wav(data: bytes, mime: str) -> bytes:
         rate = re.search(r"rate=(\d+)", m)
         return pcm_to_wav(data, int(rate.group(1)) if rate else 24000)
     raise ProviderError("vertex", "request", f"Gemini returned audio as {mime}, which Comic Spy can't use")
+
+
+# --- animated panels (owner's test of option B, 2026-11-21: Veo image-to-video) -----------------------
+
+@dataclass(frozen=True)
+class ClipResult:
+    video: bytes
+    mime_type: str
+    seconds: int
+    cost_usd: float
+    model: str
+
+
+def veo_base(project: str, location: str, model: str) -> str:
+    host = "aiplatform.googleapis.com" if location == "global" else f"{location}-aiplatform.googleapis.com"
+    return f"https://{host}/v1/projects/{project}/locations/{location}/publishers/google/models/{model}"
+
+
+def animate_image(post, token, *, project: str, location: str, model: str, image: bytes, mime: str, prompt: str,
+                  seconds: int, usd_per_second: float, resolution: str = "720p", timeout: float = 60,
+                  poll_every: float = 10, max_wait: float = 900, sleep=time.sleep) -> ClipResult:
+    """Start a Veo long-running job for one image, poll it, and return the clip bytes (no Cloud Storage: the
+    video comes back inline). Billed per generated second; a clip the safety filter removes still counts."""
+    base = veo_base(project, location, model)
+    headers = {"authorization": f"Bearer {token.get()}"}
+    payload = {"instances": [{"prompt": prompt, "image": {"bytesBase64Encoded": base64.b64encode(image).decode(),
+                                                          "mimeType": mime}}],
+               "parameters": {"aspectRatio": "9:16", "durationSeconds": seconds, "sampleCount": 1,
+                              "generateAudio": False, "resolution": resolution, "resizeMode": "crop",
+                              "personGeneration": "allow_adult"}}
+    op = post("vertex", f"{base}:predictLongRunning", payload, headers, timeout)
+    name = op.get("name")
+    if not name:
+        raise ProviderError("vertex", "request", f"Veo didn't start a job: {str(op)[:200]}")
+    cost = round(seconds * usd_per_second, 6)
+    waited = 0.0
+    while True:
+        sleep(poll_every)
+        waited += poll_every
+        res = post("vertex", f"{base}:fetchPredictOperation", {"operationName": name},
+                   {"authorization": f"Bearer {token.get()}"}, timeout)
+        if res.get("done"):
+            break
+        if waited >= max_wait:
+            raise ProviderError("vertex", "transient", f"Veo job still running after {int(max_wait)}s", cost=cost)
+    if res.get("error"):
+        raise ProviderError("vertex", "request", f"Veo failed: {res['error'].get('message', res['error'])}",
+                            cost=cost)
+    body = res.get("response") or {}
+    videos = body.get("videos") or body.get("generatedSamples") or []
+    inline = [v for v in videos if v.get("bytesBase64Encoded") or (v.get("video") or {}).get("bytesBase64Encoded")]
+    if not inline:
+        reasons = body.get("raiMediaFilteredReasons") or []
+        why = "; ".join(reasons) if reasons else ("filtered by Google's safety filter"
+                                                   if body.get("raiMediaFilteredCount") else "no video returned")
+        raise ProviderError("vertex", "request", f"Veo returned no clip ({why})", cost=cost)
+    v = inline[0]
+    data = v.get("bytesBase64Encoded") or v["video"]["bytesBase64Encoded"]
+    return ClipResult(base64.b64decode(data), v.get("mimeType") or "video/mp4", seconds, cost, model)

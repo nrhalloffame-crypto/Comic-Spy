@@ -329,6 +329,50 @@ def render_parallax_preview(episode_code: str, actor: str | None) -> None:
     click.echo(f"preview ({seconds:.1f}s), not a release candidate · watch it with: open {rel}")
 
 
+@render.command("veo-preview")
+@click.argument("episode_code")
+@click.option("--panel", "panels", multiple=True, type=click.Choice(["P1", "P2", "P3", "P4", "P5"]),
+              help="Animate only these panels (default: all five); the rest use parallax or the push-in")
+@click.option("--seconds", type=click.Choice(["4", "6", "8"]), default="8", show_default=True)
+@click.option("--as", "actor")
+def render_veo_preview(episode_code: str, panels: tuple[str, ...], seconds: str, actor: str | None) -> None:
+    """Test Veo-animated panels (about $0.08 per second of clip, made once), then a preview video in
+    build/renders/<code>/ with the same narration and cues. Runs in the render service."""
+    from app.adapters.http import ProviderError, post_json
+    from app.adapters.storage import store_from_settings
+    from app.adapters.vertex import ServiceAccountToken, animate_image
+    from app.control.clips import veo_preview
+    from app.control.images import ImageError
+    from app.db import connect
+
+    s = get_settings()
+    if not s.vertex_key_file:
+        raise click.ClickException("VERTEX_KEY_FILE is not set; run this in the render service "
+                                   "(scripts/veo_preview.sh)")
+    token = ServiceAccountToken(s.vertex_key_file, timeout=60)
+
+    def animate(image, mime, prompt, secs):
+        return animate_image(post_json, token, project=s.google_cloud_project or "", location=s.video_location,
+                             model=s.video_model, image=image, mime=mime, prompt=prompt, seconds=secs,
+                             usd_per_second=s.video_usd_per_second, resolution=s.video_resolution,
+                             timeout=s.provider_timeout_seconds)
+
+    try:
+        with connect(s.database_url, autocommit=True) as conn:
+            dest, clips, total = veo_preview(conn, store_from_settings(s), s, animate, episode_code=episode_code,
+                                             panels=list(panels) or ["P1", "P2", "P3", "P4", "P5"],
+                                             seconds=int(seconds),
+                                             out_dir=REPO_ROOT / "build" / "renders" / episode_code,
+                                             actor=_identity(actor))
+    except (ImageError, ProviderError) as exc:
+        raise click.ClickException(str(exc)) from None
+    for c in clips:
+        state = "reused" if c.reused else (f"FAILED - {c.error}" if c.error else "animated")
+        click.echo(f"{c.panel_id}: clip {state}" + (f"  (~${c.cost:.2f})" if c.cost else ""))
+    rel = dest.relative_to(REPO_ROOT) if dest.is_relative_to(REPO_ROOT) else dest
+    click.echo(f"preview ({total:.1f}s), not a release candidate · watch it with: open {rel}")
+
+
 @render.command("approve")
 @click.argument("episode_code")
 @click.option("--as", "actor")

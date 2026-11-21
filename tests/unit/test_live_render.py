@@ -132,3 +132,20 @@ def test_parallax_layers_render(tmp_path):
                                                 depths={k: v for k, v in depths.items() if k in ("P1", "P4")})
     assert checks.passed, checks.errors
     assert (tmp_path / "layer_P1_fg.png").exists() and not (tmp_path / "layer_P2_fg.png").exists()
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
+def test_animated_clip_segment_fills_a_longer_panel(tmp_path):
+    import subprocess
+
+    from app.config import load_settings
+
+    settings = load_settings({"DATABASE_URL": "postgresql://x@y/z", "STORAGE_BACKEND": "local"})
+    clip = tmp_path / "clip.mp4"   # a 2-second 720x1280 24 fps clip, like Veo's
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=720x1280:rate=24:duration=2",
+                    "-pix_fmt", "yuv420p", str(clip)], check=True)
+    out = lr.render_segment(settings, clip, "screen_setup", 3.0, tmp_path / "seg.mp4", clip=clip)
+    assert lr.media_seconds(settings, out) == pytest.approx(3.0, abs=0.1)
+    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
+                            "stream=width,height", "-of", "csv=p=0", str(out)], capture_output=True, text=True)
+    assert probe.stdout.strip() == "1080,1920"
