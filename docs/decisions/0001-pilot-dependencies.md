@@ -171,3 +171,14 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   resumes; it never starts a second upload.
 - A live episode can only be approved for release once `YOUTUBE_CHANNEL_ID` is set (no fixture channel).
 - Quota: 100 uploads a day per project (YouTube's upload bucket); Comic Spy uploads one Short at a time.
+
+## 2.5D parallax test (2026-11-21)
+
+- Owner's choice A of three motion options (2.5D parallax; Veo image-to-video at about $0.20 per second; camera
+  moves only). `scripts/parallax_preview.sh CS-001` asks Gemini (`IMAGE_MODEL`) for a grayscale depth map of each
+  approved panel (white near, black far; about $0.07 each, made once per approved image, counted in the image spend
+  guard, migration 0015). FFmpeg cuts each panel into background, middle and near layers by depth; they start
+  aligned and then zoom and drift by different amounts, so the scene moves with depth. The approved art is never
+  redrawn, and arrows, circles and labels stay where they were.
+- It writes a preview file only (`build/renders/<code>/parallax-preview-*.mp4`), reusing the existing narration
+  and cue positions. If the owner likes it, parallax becomes part of the animatic and final render.

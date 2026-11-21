@@ -190,6 +190,7 @@ The schema is at **0009** (`cs db version`):
 | 0012_storyboard_edits | Exact editor edits on storyboard notes (applied word for word, no rewrite) |
 | 0013_animatic_approval | The editor's approval of an animatic by checksum; clears the narration it used |
 | 0014_animatic_approval_older_renders | Approving an animatic rendered before 0013 clears the narration it reused |
+| 0015_panel_depths | Depth maps of approved panels for 2.5D parallax, with their cost |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

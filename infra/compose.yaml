@@ -140,6 +140,7 @@ services:
     mem_limit: ${RENDER_MEMORY:-4g}
     tmpfs:
       - /scratch:size=4g,mode=1777
+    volumes: ["../build:/app/build"]   # previews you can open on this computer (scripts/parallax_preview.sh)
     command: ["worker", "run", "--role", "render"]
 
   publisher:  # the only service that can see YouTube credentials; off unless the "publish" profile is used

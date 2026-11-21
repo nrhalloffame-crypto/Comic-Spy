@@ -294,6 +294,41 @@ def render_animatic(episode_code: str, actor: str | None) -> None:
             click.echo(f"animatic job {job_id} is {status}")
 
 
+@render.command("parallax-preview")
+@click.argument("episode_code")
+@click.option("--as", "actor")
+def render_parallax_preview(episode_code: str, actor: str | None) -> None:
+    """Test 2.5D parallax: depth maps for the approved panels (about $0.07 each, made once), then a preview
+    video in build/renders/<code>/ with the same panels, narration and cues. Runs in the render service."""
+    from app.adapters.http import ProviderError
+    from app.adapters.storage import store_from_settings
+    from app.adapters.vertex import GeminiVertex, ServiceAccountToken
+    from app.control.depth import parallax_preview
+    from app.control.images import ImageError
+    from app.db import connect
+
+    s = get_settings()
+    if not s.vertex_key_file:
+        raise click.ClickException("VERTEX_KEY_FILE is not set; run this in the render service "
+                                   "(scripts/parallax_preview.sh)")
+    gemini = GeminiVertex(ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
+                          location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
+                          usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+    try:
+        with connect(s.database_url, autocommit=True) as conn:
+            dest, depths, seconds = parallax_preview(conn, store_from_settings(s), s, gemini,
+                                                     episode_code=episode_code,
+                                                     out_dir=REPO_ROOT / "build" / "renders" / episode_code,
+                                                     actor=_identity(actor))
+    except (ImageError, ProviderError) as exc:
+        raise click.ClickException(str(exc)) from None
+    for d in depths:
+        state = "reused" if d.reused else (f"FAILED - {d.error}" if d.error else "made")
+        click.echo(f"{d.panel_id}: depth map {state}" + (f"  (~${d.cost:.4f})" if d.cost else ""))
+    rel = dest.relative_to(REPO_ROOT) if dest.is_relative_to(REPO_ROOT) else dest
+    click.echo(f"preview ({seconds:.1f}s), not a release candidate · watch it with: open {rel}")
+
+
 @render.command("approve")
 @click.argument("episode_code")
 @click.option("--as", "actor")

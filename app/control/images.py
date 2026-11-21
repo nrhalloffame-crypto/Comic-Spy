@@ -160,7 +160,9 @@ def approved_images(conn, storyboard_revision_id: int, sb: Storyboard) -> dict[s
 
 
 def total_spend(conn) -> float:
-    return float(conn.execute("SELECT coalesce(sum(est_cost_usd), 0) FROM panel_images").fetchone()[0])
+    """Every image request ever: panel drawings and depth maps."""
+    return float(conn.execute("SELECT (SELECT coalesce(sum(est_cost_usd), 0) FROM panel_images) + "
+                              "(SELECT coalesce(sum(est_cost_usd), 0) FROM panel_depths)").fetchone()[0])
 
 
 def generate(conn, store: ObjectStore, gemini, *, env: str, episode_code: str, panels: list[str] | None,
