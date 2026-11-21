@@ -1,5 +1,6 @@
 """Live research (Agent 1) against the database with fake Claude and Firecrawl transports:
 research -> blocked for the editor -> editor confirms/rejects first-hand -> verified brief."""
+import json
 import re
 import struct
 import zlib
@@ -501,3 +502,61 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
                          "VALUES (%s, 'production', 'pending', 'ci')", (aid,))
     with editor() as conn:
         assert conn.execute("SELECT approve_animatic(%s, %s)", (old_id, "b" * 64)).fetchone()[0] == beats
+
+    # The editor approves the exact cut for release; the publisher uploads it privately. The first attempt
+    # loses its connection mid-upload; the retry asks the session what arrived and finishes, never re-uploading.
+    import os
+
+    from app.adapters import youtube as ytm
+    from app.control.approvals import approve
+    from app.workers.publish import PublishHandler
+
+    class FlakyGoogle:
+        def __init__(self):
+            self.uploads, self.sessions, self.puts, self.received, self.size = 0, 0, 0, 0, 0
+
+        def __call__(self, method, url, headers, body, timeout):
+            if url == ytm.TOKEN_URL:
+                return 200, {}, b'{"access_token": "a"}'
+            if url == ytm.UPLOAD_URL:
+                self.sessions += 1
+                self.size = int(headers["x-upload-content-length"])
+                self.meta = json.loads(body)
+                return 200, {"location": "https://upload.example/s/1"}, b""
+            if headers.get("content-range", "").startswith("bytes */"):
+                return (200, {}, b'{"id": "VIDLIVE1"}') if self.received >= self.size else \
+                    (308, {"range": f"bytes=0-{self.received - 1}"}, b"")
+            self.puts += 1
+            if self.puts == 1:   # half the bytes arrive, then the connection drops
+                self.received = self.size // 2
+                raise ProviderError("youtube", "transient", "network error: ConnectionResetError")
+            self.received = self.size
+            return 200, {}, b'{"id": "VIDLIVE1"}'
+
+    os.environ["PUBLISHER_STATE_DIR"] = str(tmp_path / "publisher-state")
+    google = FlakyGoogle()
+    pub = PublishHandler(youtube=ytm.YouTube(ytm.Credentials("cid", "sec", "r"), send=google))
+    publisher = as_login("publisher_t")
+    with worker() as conn:
+        final_id, final_sha = conn.execute("SELECT id, sha256 FROM renders WHERE kind = 'final' "
+                                           "AND storyboard_revision_id = %s", (rev_id,)).fetchone()
+    with editor() as conn:
+        out = approve(conn, CODE, final_id, final_sha, "UC-COMICSPY")
+    run_until_idle(publisher, settings, store, {"publish": pub})
+    with publisher() as conn:
+        status, ref = conn.execute("SELECT status, upload_session_ref FROM releases WHERE id = %s",
+                                   (out["release_id"],)).fetchone()
+        assert status == "ambiguous" and ref == f"publisher-state:release-{out['release_id']}"   # no URL in the DB
+    with psycopg.connect(settings.database_url, autocommit=True) as conn:   # skip the backoff wait
+        conn.execute("UPDATE jobs SET retry_at = now() WHERE id = %s", (out["publish_job_id"],))
+    run_until_idle(publisher, settings, store, {"publish": pub})
+    assert google.sessions == 1 and google.puts == 2                 # resumed, not re-uploaded
+    assert google.meta["status"]["privacyStatus"] == "private"
+    assert "original illustrated reconstructions" in google.meta["snippet"]["description"]
+    with publisher() as conn:
+        assert conn.execute("SELECT status, youtube_video_id FROM releases WHERE id = %s",
+                            (out["release_id"],)).fetchone() == ("uploaded_private", "VIDLIVE1")
+    assert not list((tmp_path / "publisher-state").glob("*.json"))   # session credential removed
+    with psycopg.connect(settings.database_url, autocommit=True) as conn:   # leave nothing queued for other tests
+        conn.execute("""UPDATE jobs SET status = 'cancelled' WHERE episode_id = (SELECT id FROM episodes
+                        WHERE episode_code = %s) AND status IN ('queued', 'retry_wait')""", (CODE,))

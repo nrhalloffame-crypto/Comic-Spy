@@ -152,7 +152,9 @@ services:
       DATABASE_URL: postgresql://svc_publisher:${SVC_PUBLISHER_PASSWORD:-publisher-local-only}@db:5432/comicspy
       YOUTUBE_CHANNEL_ID: ${YOUTUBE_CHANNEL_ID:-}
       PUBLISHER_CREDENTIALS_FILE: /run/secrets/youtube_oauth
+      PUBLISHER_STATE_DIR: /var/lib/comic-spy-publisher   # resumable upload sessions (credentials): publisher only
     secrets: [youtube_oauth]
+    volumes: ["publisher-state:/var/lib/comic-spy-publisher"]
     command: ["worker", "run", "--role", "publisher"]
 
   cli:  # operator/editor CLI; connect with YOUR login: CLI_DATABASE_URL=postgresql://you:...@db:5432/comicspy
@@ -190,3 +192,4 @@ secrets:
 volumes:
   db-data:
   storage-data:
+  publisher-state:

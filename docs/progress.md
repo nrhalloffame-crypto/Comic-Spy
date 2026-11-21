@@ -45,7 +45,7 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
 - 🟡 **Kristen's voice:** Gemini-TTS on Vertex AI, voice samples to pick from, spend guard (`scripts/voice_samples.sh`, migration 0011).
 - 🟡 **Agent 3 · Live animatic:** narration per beat in Kristen's voice, timing, Gemini-placed arrows and circles, labels and captions, FFmpeg render (`scripts/animatic.sh`).
 - 🟡 **Final cut and Agent 4:** animatic approval clears narration, final render with captions file and manifest, Gemini watches the cut against storyboard, claims and rubric (`scripts/final_cut.sh`, migration 0013).
-- ⬜ Private YouTube upload (Milestone 4).
+- 🟡 **Private YouTube upload:** one-time sign-in (`scripts/youtube_connect.sh`), approval by checksum, resumable private upload that reconciles instead of re-uploading (`scripts/release_private.sh`).
 
 ## 5 · Publishing and memory 🟡
 - 🟡 5.1–5.3 Checks are enforced before upload, the session reference is saved before sending, scheduling starts disabled and can be paused. Real uploads are Milestone 4.

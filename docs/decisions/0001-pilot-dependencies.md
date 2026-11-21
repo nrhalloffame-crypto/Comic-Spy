@@ -152,3 +152,22 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   About a cent per review.
 - **Release**: a passing cut shows in `cs pending`; the editor approves the exact checksum with `cs approve`. The
   private YouTube upload itself is Milestone 4.
+
+## Private YouTube upload (Milestone 4, 2026-11-21)
+
+- **Access:** an OAuth client of type *Desktop app* in project `comic-spy-515317`, YouTube Data API v3 enabled, and
+  the Google Auth Platform app published ("In production") so the refresh token doesn't expire after 7 days (it
+  does in "Testing"). The app is unverified, so Google shows a warning on the owner's one-time sign-in. Scopes:
+  `youtube.upload` and `youtube.readonly` (to confirm the channel and reconcile uploads).
+- `scripts/youtube_connect.sh` runs the sign-in (PKCE, loopback redirect to localhost:8765) and writes the client ID,
+  secret, refresh token and channel ID to `~/.comic-spy-secrets/youtube_oauth.json` (chmod 600), mounted only into
+  the publisher. It records `YOUTUBE_CHANNEL_ID` and `PUBLISHER_CREDENTIALS_FILE` in `.env`.
+- **Upload:** resumable `videos.insert`, always `private` (uploads from unaudited API projects are private anyway),
+  `containsSyntheticMedia: true` (AI narration and illustration), not made for kids, category Entertainment. The
+  description carries the payoff line, what the art and voice are, and credit for the sources the verified facts
+  came from (GCD, Wikipedia CC BY-SA 4.0; Wikidata, Open Library CC0).
+- The session URL is a credential: it stays in the publisher's own volume; the database keeps a reference. A
+  dropped connection marks the release `ambiguous` and the retry asks the session what arrived, then finishes or
+  resumes; it never starts a second upload.
+- A live episode can only be approved for release once `YOUTUBE_CHANNEL_ID` is set (no fixture channel).
+- Quota: 100 uploads a day per project (YouTube's upload bucket); Comic Spy uploads one Short at a time.

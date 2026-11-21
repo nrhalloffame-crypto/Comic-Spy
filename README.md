@@ -59,6 +59,15 @@ cs images list CS-001                        # attempts, decisions and spend
 About $0.07 per image from the Google Cloud credit. Comic Spy stops at `IMAGE_SPEND_LIMIT_USD` (default $250, all image
 requests ever) and `MAX_IMAGE_ATTEMPTS_PER_PANEL` (default 3 per storyboard revision); Google's $70/month cap sits above both.
 
+### Private YouTube upload
+
+```bash
+scripts/youtube_connect.sh                   # once: sign in to Google and allow uploads to your channel
+cs pending                                   # the passing final cut, with its render number and checksum
+scripts/release_private.sh CS-001 RENDER_ID SHA256   # approve that exact cut and upload it as a PRIVATE video
+cs release show CS-001                       # status and the YouTube Studio link
+```
+
 ### Final cut and Agent 4 review
 
 ```bash

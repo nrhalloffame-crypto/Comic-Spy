@@ -58,8 +58,9 @@ def approve(conn, episode_code: str, render_id: int, render_sha256: str, channel
             (episode_id, render_id, sha)).fetchone()[0]
 
         sb = storyboard if isinstance(storyboard, dict) else json.loads(storyboard)
-        metadata = {"title": sb["editorial"]["title_options"][0], "description": sb["editorial"]["payoff"],
-                    "playlist": f"{publisher} · {character}", "tags": []}
+        metadata = {"title": sb["editorial"]["title_options"][0][:100],
+                    "description": release_description(conn, sb),
+                    "playlist": f"{publisher} · {character}", "tags": [publisher, character, "comics", "Shorts"]}
         if existing:  # re-approval after invalidation: same release record, new approval and copy
             release_id = existing[0]
             conn.execute(
@@ -81,6 +82,34 @@ def approve(conn, episode_code: str, render_id: int, render_sha256: str, channel
                       json.dumps({"render_id": render_id, "render_sha256": sha, "approval_id": approval_id,
                                   "release_id": release_id})))
     return {"approval_id": approval_id, "approved_by": editor, "release_id": release_id, "publish_job_id": job_id}
+
+
+LICENSES = {"Grand Comics Database": "CC BY-SA 4.0", "Wikipedia": "CC BY-SA 4.0", "Wikidata": "CC0",
+            "Open Library": "CC0", "TVmaze": "CC BY-SA 4.0"}
+
+
+def release_description(conn, sb: dict) -> str:
+    """The payoff line, what the art and voice are, and credit for the sources the facts came from."""
+    from app.adapters.approved_sources import APPROVED, approved_domain
+
+    brief = conn.execute("SELECT content FROM document_revisions WHERE id = %s",
+                         (sb.get("brief_revision_id"),)).fetchone()
+    names: list[str] = []
+    for claim in ((brief[0] if brief else {}) or {}).get("claims", []):
+        if claim.get("status") != "verified":
+            continue
+        for f in claim.get("findings", []):
+            d = approved_domain(f.get("url") or "")
+            if d and APPROVED[d][0] not in names:
+                names.append(APPROVED[d][0])
+    lines = [sb["editorial"]["payoff"].strip(), "",
+             f"Screen: {sb.get('screen_release', '')}".strip(), f"Comic: {sb.get('comic_issue', '')}".strip(), "",
+             "Artwork: original illustrated reconstructions, not film frames or comic pages.",
+             "Narration: Kristen, Comic Spy's AI narrator."]
+    if names:
+        lines.append("Facts checked with: " + "; ".join(f"{n} ({LICENSES.get(n, 'see site')})" for n in names) + ".")
+    lines += ["", "#Shorts #comics"]
+    return "\n".join(lines)[:5000]
 
 
 def awaiting_approval(conn) -> list[tuple]:
