@@ -125,6 +125,40 @@ def _kristen_reference(conn, store: ObjectStore, pose: str, tmp: Path) -> tuple[
     return path.read_bytes(), row[1]
 
 
+def _panel_key(p: dict | Panel) -> tuple:
+    d = p if isinstance(p, dict) else p.model_dump(mode="json")
+    return d.get("purpose"), d.get("illustration_direction"), d.get("kristen_pose")
+
+
+def approved_images(conn, storyboard_revision_id: int, sb: Storyboard) -> dict[str, dict]:
+    """panel -> approved, production-cleared image for this storyboard revision. An image approved on an
+    earlier revision of the same storyboard carries over when the panel's purpose, art direction and Kristen
+    pose are unchanged (exact edits never touch them), so wording fixes don't force redraws."""
+    rows = conn.execute(
+        """SELECT p.panel_id, p.storyboard_revision_id, r.revision, r.content, a.asset_key, a.sha256, a.object_key,
+                  p.attempt
+           FROM panel_images p JOIN assets a ON a.id = p.asset_id
+           JOIN current_asset_clearances c ON c.asset_id = a.id AND c.intended_use = 'production'
+           JOIN document_revisions r ON r.id = p.storyboard_revision_id
+           WHERE p.episode_id = (SELECT d.episode_id FROM document_revisions x JOIN documents d ON d.id = x.document_id
+                                 WHERE x.id = %s)
+             AND p.status = 'approved' AND c.status = 'cleared'
+           ORDER BY (p.storyboard_revision_id = %s) DESC, r.revision DESC""",
+        (storyboard_revision_id, storyboard_revision_id)).fetchall()
+    wanted = {p.panel_id: _panel_key(p) for p in sb.panels}
+    out: dict[str, dict] = {}
+    for pid, rev_id, revision, content, asset_key, sha, object_key, attempt in rows:
+        if pid in out or pid not in wanted:
+            continue
+        if rev_id != storyboard_revision_id:
+            old = next((p for p in content.get("panels", []) if p.get("panel_id") == pid), None)
+            if old is None or _panel_key(old) != wanted[pid]:
+                continue
+        out[pid] = {"asset_key": asset_key, "sha256": sha, "object_key": object_key, "revision": revision,
+                    "attempt": attempt, "carried": rev_id != storyboard_revision_id}
+    return out
+
+
 def total_spend(conn) -> float:
     return float(conn.execute("SELECT coalesce(sum(est_cost_usd), 0) FROM panel_images").fetchone()[0])
 
@@ -148,8 +182,13 @@ def generate(conn, store: ObjectStore, gemini, *, env: str, episode_code: str, p
     with tempfile.TemporaryDirectory(prefix="panel-images-") as tmpdir:
         tmp = Path(tmpdir)
         refs: dict[str, tuple[bytes, str]] = {}
+        carried = {pid: a for pid, a in approved_images(conn, rev_id, sb).items() if a["carried"]}
         for panel in wanted:
             pid = panel.panel_id
+            if pid in carried and not panels:
+                outcomes.append(PanelOutcome(pid, skipped=f"approved on storyboard revision {carried[pid]['revision']} "
+                                             "(same art direction)"))
+                continue
             history = conn.execute("""SELECT attempt, outcome, status, decision_note FROM panel_images
                                       WHERE storyboard_revision_id = %s AND panel_id = %s ORDER BY attempt""",
                                    (rev_id, pid)).fetchall()

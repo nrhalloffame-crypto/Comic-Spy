@@ -126,3 +126,14 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
 - Video: 1080x1920, slow push-in per panel (stronger on the reveal), source labels and the reconstruction tag,
   captions burned in above YouTube's buttons and written as WebVTT, H.264 + AAC. `cs render fetch CS-001` copies it to
   `build/renders/CS-001/`.
+
+## Editor feedback on the first CS-001 animatic (2026-11-21)
+
+- **No big source labels on screen.** A small "Illustrated reconstruction" tag sits in the top-left corner of the
+  screen, comic and reveal panels (the Content Formatting Guide's reconstruction label); captions stay at the bottom.
+  The narration names the film and the comic with their years ("In Spider-Man, from 2002" / "In Amazing Fantasy #15,
+  from 1962"), and Agent 2 is told to do this from now on, using the cover date from the claims.
+- **Exact edits** (`cs storyboard edit CS-001 --replace FIND REPLACE`): wording changes are applied word for word
+  with no model call (migration 0012) and checked like any storyboard. Art directions are never edited, so images
+  approved on the earlier revision carry over when a panel's purpose, art direction and Kristen pose are unchanged.
+  Unchanged narration lines are reused; only edited lines are read again.

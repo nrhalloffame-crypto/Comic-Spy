@@ -254,9 +254,18 @@ def render_fixture(out: Path) -> None:
 
 
 def _newest_job(conn, code: str, stage: str):
-    return conn.execute("""SELECT job_id, status, blocked_owner, coalesce(blocked_detail, failure_reason)
-                           FROM job_status WHERE episode_code = %s AND stage = %s
-                           ORDER BY created_at DESC LIMIT 1""", (code, stage)).fetchone()
+    """The stage's newest job; for animatic and render, the one built from the current storyboard revision."""
+    current = "AND j.input_revision_id = e.current_storyboard_revision_id" if stage in ("animatic", "render") else ""
+    return conn.execute(f"""SELECT j.id, j.status, j.blocked_owner, coalesce(j.blocked_detail, j.failure_reason)
+                            FROM jobs j JOIN episodes e ON e.id = j.episode_id
+                            WHERE e.episode_code = %s AND j.stage = %s {current}
+                            ORDER BY j.created_at DESC LIMIT 1""", (code, stage)).fetchone()
+
+
+def _script_pending(conn, code: str) -> bool:
+    return conn.execute("""SELECT 1 FROM jobs j JOIN episodes e ON e.id = j.episode_id WHERE e.episode_code = %s
+                           AND j.stage = 'script' AND j.status IN ('queued', 'claimed', 'retry_wait')""",
+                        (code,)).fetchone() is not None
 
 
 @render.command("animatic")
@@ -269,9 +278,12 @@ def render_animatic(episode_code: str, actor: str | None) -> None:
 
     with connect(get_settings().database_url) as conn:
         job = _newest_job(conn, episode_code, "animatic")
+        if job is None and _script_pending(conn, episode_code):
+            click.echo("the storyboard is being updated; its animatic is queued as soon as that's done")
+            return
         if job is None:
-            raise click.ClickException(f"{episode_code} has no animatic job; it's queued when the storyboard is "
-                                       "ready for production")
+            raise click.ClickException(f"{episode_code} has no animatic job for its current storyboard; it's "
+                                       "queued when the storyboard is ready for production")
         job_id, status, owner, detail = job
         if status in ("blocked", "exhausted", "cancelled"):
             retry(conn, job_id, _identity(actor))
@@ -294,8 +306,17 @@ def render_wait(episode_code: str, stage: str, timeout: int) -> None:
     while True:
         with connect(get_settings().database_url) as conn:
             job = _newest_job(conn, episode_code, stage)
+            writing = job is None and _script_pending(conn, episode_code)
+        if writing:   # the storyboard edit is still being applied; its animatic is queued right after
+            if last != "script":
+                click.echo("waiting for the storyboard edit to be applied")
+                last = "script"
+            if time.monotonic() > deadline:
+                raise click.ClickException(f"the storyboard is still being written after {timeout}s")
+            time.sleep(5)
+            continue
         if job is None:
-            raise click.ClickException(f"{episode_code} has no {stage} job")
+            raise click.ClickException(f"{episode_code} has no {stage} job for its current storyboard")
         job_id, status, owner, detail = job
         if status != last:
             click.echo(f"{stage} job {job_id}: {status}")
@@ -731,6 +752,27 @@ def storyboard_revise(episode_code: str, notes: tuple[str, ...], actor: str | No
     click.echo(f"check in a minute or two with: comic-spy storyboard show {episode_code}")
 
 
+@storyboard.command("edit")
+@click.argument("episode_code")
+@click.option("--replace", "edits", nargs=2, multiple=True, required=True, metavar="FIND REPLACE",
+              help="Exact text to change, everywhere it appears (art directions excepted); repeat for several")
+@click.option("--as", "actor")
+def storyboard_edit(episode_code: str, edits: tuple[tuple[str, str], ...], actor: str | None) -> None:
+    """Editor: change wording exactly, with no rewrite. Approved panel images carry over."""
+    from app.control.storyboards import StoryboardError, request_edits
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        try:
+            revision, job, cancelled, counts = request_edits(conn, episode_code, list(edits), _identity(actor))
+        except StoryboardError as exc:
+            raise click.ClickException(str(exc)) from None
+    for (find, repl), n in zip(edits, counts):
+        click.echo(f"  {find!r} -> {repl!r}  ({n} place{'s' if n != 1 else ''})")
+    click.echo(f"edits recorded on {episode_code} storyboard revision {revision}; job {job} applies them "
+               "(no rewrite), then the animatic is queued")
+
+
 # --- reference library (Format Playbook: inspiration Shorts) ------------------------
 
 @main.group()
@@ -925,7 +967,18 @@ def images_list(episode_code: str) -> None:
         extra = r["note"] or r["error"] or ""
         click.echo(f"  {r['panel']} attempt {r['attempt']}: {state:<8} ~${float(r['cost']):.4f}"
                    + (f"  {extra[:160]}" if extra else ""))
-    if not rows:
+    from app.contracts.handoffs import Storyboard
+    from app.control.images import approved_images
+
+    with connect(get_settings().database_url) as conn:
+        rev_id, content = conn.execute("""SELECT r.id, r.content FROM episodes e JOIN document_revisions r
+                                          ON r.id = e.current_storyboard_revision_id WHERE e.episode_code = %s""",
+                                       (episode_code,)).fetchone()
+        carried = {p: a for p, a in approved_images(conn, rev_id, Storyboard.model_validate(content)).items()
+                   if a["carried"]}
+    for pid, a in sorted(carried.items()):
+        click.echo(f"  {pid} approved on revision {a['revision']} (attempt {a['attempt']}), carried over: same art direction")
+    if not rows and not carried:
         click.echo("  no images yet (scripts/panel_images.sh)")
 
 

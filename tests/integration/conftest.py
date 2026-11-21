@@ -27,7 +27,8 @@ def migrated(db_url):
     applied = migrate(db_url, "ci")
     assert applied == ["0001_core.sql", "0002_slate_import.sql", "0003_queue.sql", "0004_access.sql",
                        "0005_invalidation.sql", "0006_live_research.sql", "0007_comic_from_sources.sql", "0008_reference_library.sql", "0009_storyboard_notes.sql",
-                       "0010_panel_images.sql", "0011_voice.sql"]
+                       "0010_panel_images.sql", "0011_voice.sql",
+                       "0012_storyboard_edits.sql"]
     assert migrate(db_url, "ci") == []  # second run is a no-op
     return db_url
 
