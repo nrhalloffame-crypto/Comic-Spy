@@ -82,9 +82,10 @@ class Settings(BaseModel, frozen=True):
     google_cloud_project: str | None = None      # vertex backend: project ID (not a secret)
     google_cloud_location: str = "global"        # vertex backend: region for the image model
     vertex_key_file: Path | None = None  # vertex backend: service-account JSON, mounted as a secret
-    # Reference study (Gemini on Vertex watching the inspiration Shorts). Prices are estimates per
-    # million tokens for the chosen model; check Vertex AI pricing and override if they differ.
-    reference_model: str = "gemini-2.5-flash"
+    # Reference study (Gemini on Vertex watching the inspiration Shorts). Google retires model IDs
+    # (gemini-2.5-flash went 2026-10-20 and then answers 404); override with REFERENCE_MODEL.
+    # Prices are estimates per million tokens; check Vertex AI pricing and override if they differ.
+    reference_model: str = "gemini-3.8-flash"
     gemini_usd_per_mtok_in: float = Field(default=0.30, ge=0)
     gemini_usd_per_mtok_out: float = Field(default=2.50, ge=0)
     reference_max_cost_usd: float = Field(default=1.0, gt=0)

@@ -48,7 +48,7 @@ on screen reproduces comic text. Claims about exact wording or fine visual detai
 ## Reference study (2026-11-20, owner's choice)
 
 Agent 2 learns technique from the five inspiration Shorts (CS-REF-01…05 in the Format Playbook) through a **reference
-study**: Gemini on Vertex AI (`REFERENCE_MODEL`, default `gemini-2.5-flash`) receives each public YouTube URL and Google
+study**: Gemini on Vertex AI (`REFERENCE_MODEL`, default `gemini-3.8-flash`) receives each public YouTube URL and Google
 fetches the video itself; nothing is downloaded. It returns a style guide (hook, pacing, captions, sound, structure,
 ending) and up to eight timestamped technique moments per Short, recorded as reviewed through an **AI timestamped
 breakdown**. **No transcripts**: answers are paraphrased and any quote over eight words is removed, so another
