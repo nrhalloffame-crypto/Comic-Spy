@@ -96,3 +96,10 @@ def test_renders_a_checked_1080x1920_animatic(tmp_path):
     assert (checks.width, checks.height) == (1080, 1920) and checks.has_audio
     assert checks.duration_seconds == pytest.approx(tl.total, abs=0.1)
     assert vtt.read_text().startswith("WEBVTT") and "Peter dodges" in vtt.read_text()
+
+
+def test_overlays_resolve_from_the_app_root_not_the_installed_package():
+    from app.config import REPO_ROOT
+
+    assert lr.OVERLAYS == REPO_ROOT / "assets" / "overlays"
+    assert (lr.OVERLAYS / "ring.png").exists() and (lr.OVERLAYS / "arrow.png").exists()

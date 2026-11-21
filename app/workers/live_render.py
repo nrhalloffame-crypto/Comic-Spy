@@ -24,7 +24,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from app.config import Settings
+from app.config import REPO_ROOT, Settings
 from app.contracts.assets import RenderChecks
 from app.contracts.handoffs import Beat, Panel, Storyboard
 
@@ -37,7 +37,7 @@ CAPTION_CHARS = 24         # characters per caption line at 56 px
 LABEL_CHARS = 40           # characters per label line at 38 px
 CUE_WORDS = re.compile(r"\b(arrow|circle|ring|outline|underline|highlight)", re.I)
 RECON_PURPOSES = {"screen_setup", "comic_evidence", "comparison_reveal"}
-OVERLAYS = Path(__file__).resolve().parents[2] / "assets" / "overlays"
+OVERLAYS = REPO_ROOT / "assets" / "overlays"   # same root as the pinned font, in the image and in a checkout
 
 
 class LiveRenderError(RuntimeError):
@@ -349,8 +349,9 @@ def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path],
                     ) -> tuple[Path, Path, RenderChecks, Timeline]:
     from app.workers.render import probe
 
-    if not settings.render_font_file.exists():
-        raise LiveRenderError(f"pinned font missing: {settings.render_font_file}")
+    for needed in (settings.render_font_file, OVERLAYS / "ring.png", OVERLAYS / "arrow.png"):
+        if not needed.exists():
+            raise LiveRenderError(f"render asset missing: {needed}")
     by_beat = {a.beat_id: a for a in audio}
     tl = plan_timeline(sb, {a.beat_id: a.seconds for a in audio})
     captions: list[tuple[float, float, str]] = []
