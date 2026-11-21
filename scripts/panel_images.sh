@@ -32,4 +32,4 @@ echo
 echo "== building the review page"
 mkdir -p build
 "${C[@]}" run --rm -T -e DATABASE_URL="$ME" cli images sheet "$CODE"
-echo "approve: cs images approve $CODE P1 --attempt 1    reject: cs images reject $CODE P1 --attempt 1 --note \"...\""
+echo "approve: cs images approve $CODE P1 P3    reject: cs images reject $CODE P2 --note \"...\"  (or --all)"

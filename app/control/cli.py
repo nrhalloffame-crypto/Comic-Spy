@@ -858,33 +858,47 @@ def images_sheet(episode_code: str, out: Path | None) -> None:
     click.echo(f"open it on your Mac with: open {rel}")
 
 
-@images.command("approve")
-@click.argument("episode_code")
-@click.argument("panel_id", type=PANEL_CHOICE)
-@click.option("--attempt", type=int, required=True)
-def images_approve(episode_code: str, panel_id: str, attempt: int) -> None:
-    """Editor: approve one image for a panel (it becomes cleared for production)."""
-    from app.control.images import decide
+def _decide_many(episode_code: str, panel_ids: tuple[str, ...], all_panels: bool, attempt: int | None,
+                 decision: str, note: str | None) -> None:
+    from app.control.images import ImageError, decide
     from app.db import connect
 
+    if all_panels:
+        panel_ids = ("P1", "P2", "P3", "P4", "P5")
+    if not panel_ids:
+        raise click.UsageError("name the panels (e.g. P1 P3) or use --all")
+    if attempt is not None and len(panel_ids) > 1:
+        raise click.UsageError("--attempt works with one panel")
     with connect(get_settings().database_url) as conn:
-        _img_call(lambda: decide(conn, episode_code, panel_id, attempt, "approved", None))
-    click.echo(f"{episode_code} {panel_id} attempt {attempt} approved")
+        for pid in panel_ids:
+            try:
+                with conn.transaction():
+                    n = decide(conn, episode_code, pid, attempt, decision, note)
+                click.echo(f"{episode_code} {pid} attempt {n} {decision}")
+            except ImageError as exc:
+                click.echo(f"{episode_code} {pid}: {exc}")
+
+
+@images.command("approve")
+@click.argument("episode_code")
+@click.argument("panel_ids", nargs=-1, type=PANEL_CHOICE)
+@click.option("--attempt", type=int, help="An older image (default: each panel's newest)")
+def images_approve(episode_code: str, panel_ids: tuple[str, ...], attempt: int | None) -> None:
+    """Editor: approve panels' newest images (each becomes cleared for production)."""
+    _decide_many(episode_code, panel_ids, False, attempt, "approved", None)
 
 
 @images.command("reject")
 @click.argument("episode_code")
-@click.argument("panel_id", type=PANEL_CHOICE)
-@click.option("--attempt", type=int, required=True)
-@click.option("--note", required=True, help="What to fix; the next drawing of this panel is told")
-def images_reject(episode_code: str, panel_id: str, attempt: int, note: str) -> None:
-    """Editor: reject an image with a note; run generate again to redraw that panel."""
-    from app.control.images import decide
-    from app.db import connect
-
-    with connect(get_settings().database_url) as conn:
-        _img_call(lambda: decide(conn, episode_code, panel_id, attempt, "rejected", note))
-    click.echo(f"{episode_code} {panel_id} attempt {attempt} rejected; redraw with scripts/panel_images.sh")
+@click.argument("panel_ids", nargs=-1, type=PANEL_CHOICE)
+@click.option("--all", "all_panels", is_flag=True, help="Every panel")
+@click.option("--attempt", type=int, help="An older image (default: each panel's newest)")
+@click.option("--note", required=True, help="What to fix; the next drawing of these panels is told")
+def images_reject(episode_code: str, panel_ids: tuple[str, ...], all_panels: bool, attempt: int | None,
+                  note: str) -> None:
+    """Editor: reject panels' newest images with a note; scripts/panel_images.sh redraws them."""
+    _decide_many(episode_code, panel_ids, all_panels, attempt, "rejected", note)
+    click.echo("redraw with: scripts/panel_images.sh " + episode_code)
 
 
 @main.group()

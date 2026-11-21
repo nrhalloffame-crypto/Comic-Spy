@@ -23,6 +23,7 @@ from pathlib import Path
 from app.adapters.http import ProviderError
 from app.adapters.storage import ObjectStore, episode_key, sha256_file
 from app.adapters.vertex import IMAGE_TOKENS, ImagePrices
+from app.composition import COMPOSITION_RULES, SHOT_GUIDE
 from app.contracts.handoffs import Panel, Storyboard
 
 EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
@@ -75,7 +76,9 @@ def panel_prompt(sb: Storyboard, panel: Panel, beat_visuals: list[str], rejected
              f"Film: {sb.screen_release}. Comic: {sb.comic_issue}.",
              f"This panel is {PURPOSES[panel.purpose]}.",
              f"Art direction: {panel.illustration_direction}",
-             f"Framing: {panel.framing}"]
+             f"Framing: {panel.framing}",
+             f"Default shot for this panel (the art direction and framing above win if they differ): "
+             f"{SHOT_GUIDE[panel.purpose]}"]
     if beat_visuals:
         lines.append("Edit notes for this panel: " + " ".join(beat_visuals))
     if panel.kristen_pose:
@@ -92,7 +95,7 @@ def panel_prompt(sb: Storyboard, panel: Panel, beat_visuals: list[str], rejected
     if rejected_notes:
         lines.append("Earlier drafts of this panel were rejected by the editor. Fix this: "
                      + " ".join(f"({n})" for n in rejected_notes))
-    return "\n".join(lines) + "\n\n" + RULES
+    return "\n".join(lines) + "\n\n" + COMPOSITION_RULES + "\n\n" + RULES
 
 
 def _current(conn, code: str):
@@ -229,10 +232,17 @@ def list_images(conn, episode_code: str) -> tuple[int, list[dict]]:
     return revision, [dict(zip(cols, r)) for r in rows]
 
 
-def decide(conn, episode_code: str, panel_id: str, attempt: int, decision: str, note: str | None) -> None:
+def decide(conn, episode_code: str, panel_id: str, attempt: int | None, decision: str, note: str | None) -> int:
+    """Approve or reject one image; attempt None means the panel's newest image. Returns the attempt."""
     if decision == "rejected" and not note:
         raise ImageError("a rejection needs --note saying what to fix (the next drawing is told)")
     _, _, rev_id, revision, _ = _current(conn, episode_code)
+    if attempt is None:
+        row = conn.execute("""SELECT max(attempt) FROM panel_images WHERE storyboard_revision_id = %s
+                              AND panel_id = %s AND outcome = 'generated'""", (rev_id, panel_id)).fetchone()
+        if row[0] is None:
+            raise ImageError(f"{panel_id} has no image yet on storyboard revision {revision}")
+        attempt = row[0]
     row = conn.execute("""SELECT outcome, status FROM panel_images
                           WHERE storyboard_revision_id = %s AND panel_id = %s AND attempt = %s""",
                        (rev_id, panel_id, attempt)).fetchone()
@@ -252,6 +262,7 @@ def decide(conn, episode_code: str, panel_id: str, attempt: int, decision: str, 
     conn.execute("""UPDATE panel_images SET status = %s, decision_note = %s
                     WHERE storyboard_revision_id = %s AND panel_id = %s AND attempt = %s""",
                  (decision, note, rev_id, panel_id, attempt))
+    return attempt
 
 
 def write_sheet(conn, store: ObjectStore, episode_code: str, out_dir: Path) -> Path:
@@ -299,7 +310,7 @@ figcaption{{font-size:13px;color:#aaa;margin-top:4px}} .note{{font-size:13px;col
 padding:10px;box-sizing:border-box;background:#2a1a1a;color:#e99;border-radius:8px;font-size:13px}}
 </style></head><body>
 <h1>{episode_code} · storyboard revision {revision} · image spend so far ${spend:.2f}</h1>
-<p>Approve: <code>cs images approve {episode_code} P1 --attempt N</code> · Reject: <code>cs images reject {episode_code} P1 --attempt N --note "what to fix"</code></p>
+<p>Approve: <code>cs images approve {episode_code} P1 P2</code> · Reject: <code>cs images reject {episode_code} P3 --note "what to fix"</code> (the newest image of each panel; add <code>--attempt N</code> for an older one)</p>
 {''.join(cards)}
 </body></html>""", encoding="utf-8")
     return index
