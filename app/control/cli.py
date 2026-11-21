@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from pathlib import Path
 
 import click
@@ -250,6 +251,91 @@ def render_fixture(out: Path) -> None:
                 "checks": checks.model_dump()})
     if not checks.passed:
         sys.exit(1)
+
+
+def _newest_job(conn, code: str, stage: str):
+    return conn.execute("""SELECT job_id, status, blocked_owner, coalesce(blocked_detail, failure_reason)
+                           FROM job_status WHERE episode_code = %s AND stage = %s
+                           ORDER BY created_at DESC LIMIT 1""", (code, stage)).fetchone()
+
+
+@render.command("animatic")
+@click.argument("episode_code")
+@click.option("--as", "actor")
+def render_animatic(episode_code: str, actor: str | None) -> None:
+    """Start (or restart) the episode's animatic: re-queues its newest animatic job if it's blocked."""
+    from app.control.queue import retry
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        job = _newest_job(conn, episode_code, "animatic")
+        if job is None:
+            raise click.ClickException(f"{episode_code} has no animatic job; it's queued when the storyboard is "
+                                       "ready for production")
+        job_id, status, owner, detail = job
+        if status in ("blocked", "exhausted", "cancelled"):
+            retry(conn, job_id, _identity(actor))
+            click.echo(f"animatic job {job_id} re-queued (it was {status}: {detail})")
+        elif status == "succeeded":
+            click.echo(f"animatic job {job_id} already succeeded; fetch it with: cs render fetch {episode_code}")
+        else:
+            click.echo(f"animatic job {job_id} is {status}")
+
+
+@render.command("wait")
+@click.argument("episode_code")
+@click.option("--stage", default="animatic", show_default=True)
+@click.option("--timeout", default=900, show_default=True, help="Seconds")
+def render_wait(episode_code: str, stage: str, timeout: int) -> None:
+    """Wait for the episode's newest job of a stage to finish; exits 1 unless it succeeded."""
+    from app.db import connect
+
+    deadline, last = time.monotonic() + timeout, None
+    while True:
+        with connect(get_settings().database_url) as conn:
+            job = _newest_job(conn, episode_code, stage)
+        if job is None:
+            raise click.ClickException(f"{episode_code} has no {stage} job")
+        job_id, status, owner, detail = job
+        if status != last:
+            click.echo(f"{stage} job {job_id}: {status}")
+            last = status
+        if status not in ("queued", "running", "retry_wait"):
+            break
+        if time.monotonic() > deadline:
+            raise click.ClickException(f"still {status} after {timeout}s; check `cs jobs list --episode {episode_code}`")
+        time.sleep(5)
+    if status != "succeeded":
+        raise click.ClickException(f"{stage} job {job_id} {status}" + (f" ({owner}): {detail}" if detail else ""))
+
+
+@render.command("fetch")
+@click.argument("episode_code")
+@click.option("--kind", type=click.Choice(["animatic", "final"]), default="animatic", show_default=True)
+@click.option("--out", type=click.Path(path_type=Path), default=None, help="Default: build/renders/<EPISODE_CODE>")
+def render_fetch(episode_code: str, kind: str, out: Path | None) -> None:
+    """Copy the episode's newest render of a kind to your Mac to watch."""
+    from app.adapters.storage import store_from_settings
+    from app.db import connect
+
+    s = get_settings()
+    out = out or REPO_ROOT / "build" / "renders" / episode_code
+    with connect(s.database_url) as conn:
+        row = conn.execute("""SELECT r.id, d.revision, a.object_key, r.checks->>'duration_seconds'
+                              FROM renders r JOIN episodes e ON e.id = r.episode_id
+                              JOIN assets a ON a.id = r.media_asset_id
+                              JOIN document_revisions d ON d.id = r.storyboard_revision_id
+                              WHERE e.episode_code = %s AND r.kind = %s ORDER BY r.id DESC LIMIT 1""",
+                           (episode_code, kind)).fetchone()
+    if row is None:
+        raise click.ClickException(f"{episode_code} has no {kind} yet")
+    render_id, revision, key, seconds = row
+    out.mkdir(parents=True, exist_ok=True)
+    dest = out / f"{kind}-r{revision}-render{render_id}.mp4"
+    if not dest.exists():
+        store_from_settings(s).fetch(key, dest)
+    rel = dest.relative_to(REPO_ROOT) if dest.is_relative_to(REPO_ROOT) else dest
+    click.echo(f"{kind} render {render_id} ({float(seconds or 0):.1f}s) · watch it with: open {rel}")
 
 
 # --- workers and jobs ----------------------------------------------------------

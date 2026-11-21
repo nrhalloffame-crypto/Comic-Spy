@@ -111,3 +111,18 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   text may be read aloud; if Vertex rejects that field the request is retried once without it. Older models take
   the style as a prompt prefix. Audio is stored as WAV.
 - Prices are set conservatively in config ($1 in / $20 out per million tokens) so estimates err high.
+
+## Live animatic (2026-11-21)
+
+- `scripts/animatic.sh CS-001` re-queues the episode's animatic job; the render service builds it from the storyboard's
+  **approved** panel images and **Kristen's chosen voice**, and blocks (before paying for anything) if either is missing.
+- Narration: one Gemini-TTS request per beat, recorded in `tts_requests`; identical lines (text, voice, model, style)
+  are reused on re-renders. Narration assets start with a pending clearance; the editor's review of the cut clears them.
+- Timing: beats keep their storyboard slots, stretched when the narration needs longer (plus a 0.35 s breath), and the
+  last frame holds 1 s.
+- Cues: storyboard highlight effects are drawn as given. Where a beat's visual note asks for an arrow, circle, outline
+  or underline, Gemini (`REFERENCE_MODEL`) looks at the approved panel and returns the target's box, the word to
+  appear on and an optional label. A cue it can't place is left out and logged.
+- Video: 1080x1920, slow push-in per panel (stronger on the reveal), source labels and the reconstruction tag,
+  captions burned in above YouTube's buttons and written as WebVTT, H.264 + AAC. `cs render fetch CS-001` copies it to
+  `build/renders/CS-001/`.

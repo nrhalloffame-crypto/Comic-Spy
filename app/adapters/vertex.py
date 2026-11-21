@@ -107,10 +107,17 @@ class GeminiVertex:
                 f"/publishers/google/models/{model}:generateContent")
 
     def json_from_video(self, model: str, video_url: str, prompt: str, *, max_tokens: int = 8192) -> GeminiResult:
+        return self._json(model, [{"fileData": {"fileUri": youtube_watch_url(video_url), "mimeType": "video/mp4"}},
+                                  {"text": prompt}], max_tokens)
+
+    def json_from_image(self, model: str, image: bytes, mime: str, prompt: str, *,
+                        max_tokens: int = 4096) -> GeminiResult:
+        return self._json(model, [{"inlineData": {"mimeType": mime, "data": base64.b64encode(image).decode()}},
+                                  {"text": prompt}], max_tokens)
+
+    def _json(self, model: str, parts: list[dict[str, Any]], max_tokens: int) -> GeminiResult:
         payload = {
-            "contents": [{"role": "user", "parts": [
-                {"fileData": {"fileUri": youtube_watch_url(video_url), "mimeType": "video/mp4"}},
-                {"text": prompt}]}],
+            "contents": [{"role": "user", "parts": parts}],
             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2,
                                  "maxOutputTokens": max_tokens},
         }

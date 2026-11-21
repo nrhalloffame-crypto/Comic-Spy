@@ -59,6 +59,16 @@ cs images list CS-001                        # attempts, decisions and spend
 About $0.07 per image from the Google Cloud credit. Comic Spy stops at `IMAGE_SPEND_LIMIT_USD` (default $250, all image
 requests ever) and `MAX_IMAGE_ATTEMPTS_PER_PANEL` (default 3 per storyboard revision); Google's $70/month cap sits above both.
 
+### Live animatic (Agent 3)
+
+```bash
+scripts/animatic.sh CS-001                   # narration in Kristen's voice + approved panels + labels, cues, captions
+open build/renders/CS-001/animatic-r2-render*.mp4
+```
+
+Needs every panel approved (`cs images approve`) and Kristen's voice chosen (`cs voice approve`); otherwise the job
+waits and says which is missing. About two cents per render; identical narration lines are reused.
+
 ### Kristen's voice
 
 ```bash

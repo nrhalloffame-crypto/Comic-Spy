@@ -1,0 +1,497 @@
+"""Agent 3 live animatic: approved panels + Kristen's narration + labels, cues and captions.
+
+Inputs, all required before anything is paid for or drawn:
+  * an approved image for every panel of the storyboard revision (`comic-spy images approve`),
+  * Kristen's voice (`comic-spy voice approve`).
+
+Steps (in the render service, which holds the Vertex key):
+  1. Narration: each beat's voiceover is read in Kristen's voice. Every request is recorded in tts_requests
+     with its cost, the audio is a write-once `narration` asset, and an identical line (same text, voice,
+     model, style) is reused instead of paid for again. VOICE_SPEND_LIMIT_USD applies.
+  2. Timing: each beat keeps its storyboard slot, stretched when the narration runs longer, so nothing is cut.
+  3. Cues: where a beat's visual notes ask for an arrow, circle, outline or underline, Gemini looks at the
+     approved panel and returns where the target is; storyboard highlight effects are used as given.
+     A cue Gemini can't place is left out and logged, never guessed.
+  4. FFmpeg: a slow push-in on each panel, source labels and the reconstruction tag, cues and labels on their
+     words, burned-in captions, and the narration; captions are also written as WebVTT.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from app.config import Settings
+from app.contracts.assets import RenderChecks
+from app.contracts.handoffs import Beat, Panel, Storyboard
+
+WIDTH, HEIGHT, FPS = 1080, 1920, 30
+PAD_AFTER_LINE = 0.35       # breath after each narrated beat
+FINAL_HOLD = 1.0            # hold the last frame after the last word
+CUE_HOLD = 2.5              # default cue duration (Format Playbook: about 2.5 s)
+CAPTION_WORDS = 8          # words per caption card (at most two lines)
+CAPTION_CHARS = 24         # characters per caption line at 56 px
+LABEL_CHARS = 40           # characters per label line at 38 px
+CUE_WORDS = re.compile(r"\b(arrow|circle|ring|outline|underline|highlight)", re.I)
+RECON_PURPOSES = {"screen_setup", "comic_evidence", "comparison_reveal"}
+OVERLAYS = Path(__file__).resolve().parents[2] / "assets" / "overlays"
+
+
+class LiveRenderError(RuntimeError):
+    pass
+
+
+@dataclass
+class BeatAudio:
+    beat_id: str
+    wav: Path
+    seconds: float
+    text: str
+    asset_key: str
+    sha256: str
+
+
+@dataclass
+class Cue:
+    beat_id: str
+    kind: str                    # circle | arrow | outline | underline
+    box: tuple[float, float, float, float]   # x, y, w, h normalized to the output frame
+    start: float
+    end: float
+    label: str | None = None
+    source: str = "gemini"
+
+
+@dataclass
+class Timeline:
+    beats: dict[str, tuple[float, float]] = field(default_factory=dict)   # beat -> (start, end)
+    panels: dict[str, tuple[float, float]] = field(default_factory=dict)  # panel -> (start, end)
+    total: float = 0.0
+
+
+# ---------------------------------------------------------------------------
+# Timing and captions
+# ---------------------------------------------------------------------------
+
+def plan_timeline(sb: Storyboard, audio: dict[str, float]) -> Timeline:
+    """Beats run in order; each keeps its storyboard length unless its narration needs longer."""
+    order = [p.panel_id for p in sb.panels]
+    beats = sorted(sb.beats, key=lambda b: (order.index(b.panel_id), b.short.start))
+    missing = [p for p in order if not any(b.panel_id == p for b in beats)]
+    if missing:
+        raise LiveRenderError(f"panels without beats: {', '.join(missing)}")
+    tl, t = Timeline(), 0.0
+    for b in beats:
+        slot = max(b.short.end - b.short.start, audio.get(b.beat_id, 0.0) + PAD_AFTER_LINE)
+        tl.beats[b.beat_id] = (round(t, 3), round(t + slot, 3))
+        t += slot
+    last = beats[-1].beat_id
+    tl.beats[last] = (tl.beats[last][0], round(t + FINAL_HOLD, 3))
+    tl.total = round(t + FINAL_HOLD, 3)
+    for pid in order:
+        spans = [tl.beats[b.beat_id] for b in beats if b.panel_id == pid]
+        tl.panels[pid] = (min(s for s, _ in spans), max(e for _, e in spans))
+    return tl
+
+
+def word_time(text: str, word: str | None, start: float, seconds: float) -> float | None:
+    """When `word` is spoken, estimated from its position in the line (speech is close to even)."""
+    if not word:
+        return None
+    words = re.findall(r"[\w'’-]+", text.lower())
+    target = re.sub(r"[^\w'’-]", "", word.lower())
+    for i, w in enumerate(words):
+        if w == target or w.startswith(target):
+            return round(start + seconds * i / max(len(words), 1), 3)
+    return None
+
+
+def wrap(text: str, width: int) -> list[str]:
+    """Greedy word wrap; a word longer than the width gets its own line."""
+    lines: list[str] = []
+    for word in text.split():
+        if lines and len(lines[-1]) + 1 + len(word) <= width:
+            lines[-1] += " " + word
+        else:
+            lines.append(word)
+    return lines
+
+
+def wrap_label(text: str, width: int = LABEL_CHARS) -> list[str]:
+    """Labels break at their ' · ' separators first, then by words."""
+    out: list[str] = []
+    for part in [p.strip() for p in text.split(" · ") if p.strip()]:
+        if out and len(out[-1]) + 3 + len(part) <= width:
+            out[-1] += " · " + part
+        else:
+            out += wrap(part, width)
+    return out
+
+
+def caption_cues(text: str, start: float, seconds: float, max_words: int = CAPTION_WORDS,
+                 line_chars: int = CAPTION_CHARS) -> list[tuple[float, float, str]]:
+    """Caption cards of at most two lines, timed by their share of the words. Lines are joined with
+    newlines in the returned text (WebVTT shows them as two lines)."""
+    words = text.split()
+    if not words:
+        return []
+    chunks: list[list[str]] = [[]]
+    for word in words:
+        trial = chunks[-1] + [word]
+        if chunks[-1] and (len(trial) > max_words or len(wrap(" ".join(trial), line_chars)) > 2):
+            chunks.append([word])
+        else:
+            chunks[-1] = trial
+    if len(chunks) > 1 and len(chunks[-1]) <= 2 and len(wrap(" ".join(chunks[-2] + chunks[-1]), line_chars)) <= 2:
+        tail = chunks.pop()   # no one- or two-word orphan card when it fits on the card before
+        chunks[-1] = chunks[-1] + tail
+    cues, done, total = [], 0, len(words)
+    for chunk in chunks:
+        s = start + seconds * done / total
+        done += len(chunk)
+        e = start + seconds * done / total
+        cues.append((round(s, 3), round(max(e, s + 0.4), 3), "\n".join(wrap(" ".join(chunk), line_chars))))
+    return cues
+
+
+def _vtt_time(t: float) -> str:
+    h, rem = divmod(t, 3600)
+    m, s = divmod(rem, 60)
+    return f"{int(h):02d}:{int(m):02d}:{s:06.3f}"
+
+
+def write_vtt(path: Path, cues: list[tuple[float, float, str]]) -> Path:
+    lines = ["WEBVTT", ""]
+    for i, (s, e, text) in enumerate(cues, 1):
+        lines += [str(i), f"{_vtt_time(s)} --> {_vtt_time(e)}", text, ""]
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+# ---------------------------------------------------------------------------
+# Cues
+# ---------------------------------------------------------------------------
+
+CUE_PROMPT = """This image is panel {panel} of a vertical Comic Spy Short. The editor's visual note for this moment:
+"{note}"
+The narration for this moment: "{line}"
+
+If the note asks for an arrow, circle, outline or underline, find what it should point at in THIS image.
+Return JSON only: {{"cues": [{{"cue": "circle" | "arrow" | "outline" | "underline",
+  "target": "what it points at, a few words",
+  "box_2d": [ymin, xmin, ymax, xmax] as integers 0-1000 relative to this image,
+  "anchor_word": "the narration word it should appear on, copied from the narration, or null",
+  "label": "a bold on-screen label of at most 3 words that the note names for this cue, or null"}}]}}
+At most 2 cues. If the note asks for none, or the target is not visible in this image, return {{"cues": []}}."""
+
+
+def wants_cue(beat: Beat) -> bool:
+    return bool(beat.graphic_instructions and CUE_WORDS.search(beat.graphic_instructions))
+
+
+def parse_cues(data: dict, beat: Beat, line_start: float, line_seconds: float, beat_end: float) -> list[Cue]:
+    out = []
+    for c in (data.get("cues") or [])[:2]:
+        kind = str(c.get("cue", "")).lower()
+        box = c.get("box_2d")
+        if kind not in ("circle", "arrow", "outline", "underline") or not isinstance(box, list) or len(box) != 4:
+            continue
+        try:
+            ymin, xmin, ymax, xmax = (min(max(float(v), 0.0), 1000.0) / 1000 for v in box)
+        except (TypeError, ValueError):
+            continue
+        if xmax - xmin < 0.01 or ymax - ymin < 0.01:
+            continue
+        start = word_time(beat.voiceover, c.get("anchor_word"), line_start, line_seconds) or line_start + 0.2
+        end = min(start + CUE_HOLD, beat_end)
+        label = (c.get("label") or "").strip() or None
+        if label and len(label.split()) > 3:
+            label = None
+        out.append(Cue(beat.beat_id, kind, (xmin, ymin, xmax - xmin, ymax - ymin), start, max(end, start + 0.5),
+                       label))
+    return out
+
+
+def storyboard_cues(beat: Beat) -> list[Cue]:
+    out = []
+    for e in beat.effects:
+        if getattr(e, "effect", None) == "highlight" and e.target.space == "output":
+            kind = e.cue_type if e.cue_type in ("circle", "arrow", "outline", "underline") else "outline"
+            out.append(Cue(beat.beat_id, kind, (e.target.x, e.target.y, e.target.w, e.target.h),
+                           e.short.start, e.short.end, None, "storyboard"))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# FFmpeg
+# ---------------------------------------------------------------------------
+
+def _text_file(workdir: Path, n: list[int], text: str) -> str:
+    n[0] += 1
+    path = workdir / f"text_{n[0]:03d}.txt"
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+def _between(s: float, e: float) -> str:
+    return f"enable='between(t,{s:.3f},{e:.3f})'"
+
+
+def panel_labels(panel: Panel) -> list[str]:
+    labels = [lbl.strip() for lbl in panel.source_labels if lbl.strip()]
+    tag = panel.reconstruction_label or ("Illustrated reconstruction" if panel.purpose in RECON_PURPOSES else None)
+    if tag and not any(tag.lower() in lbl.lower() for lbl in labels):
+        labels.append(tag)
+    return labels
+
+
+def build_command(settings: Settings, sb: Storyboard, panels: dict[str, Path], tl: Timeline,
+                  narration: list[tuple[Path, float]], cues: list[Cue], captions: list[tuple[float, float, str]],
+                  workdir: Path, media: Path) -> list[str]:
+    font = str(settings.render_font_file)
+    args = [settings.ffmpeg_bin, "-y", "-v", "error"]
+    filters: list[str] = []
+    order = [p.panel_id for p in sb.panels]
+    for i, pid in enumerate(order):
+        s, e = tl.panels[pid]
+        dur = e - s
+        frames = max(int(round(dur * FPS)), 1)
+        push = 0.08 if sb.panels[i].purpose == "comparison_reveal" else 0.04
+        args += ["-loop", "1", "-framerate", str(FPS), "-t", f"{dur:.3f}", "-i", str(panels[pid])]
+        filters.append(
+            f"[{i}:v]scale=1350:2400:force_original_aspect_ratio=increase,crop=1350:2400,"
+            f"zoompan=z='1+{push}*on/{frames}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+            f":s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,format=yuv420p[p{i}]")
+    filters.append("".join(f"[p{i}]" for i in range(len(order))) + f"concat=n={len(order)}:v=1:a=0[base]")
+    cur, n_in, n_txt, step = "base", len(order), [0], [0]
+
+    def chain(expr: str) -> None:
+        nonlocal cur
+        step[0] += 1
+        nxt = f"s{step[0]}"
+        filters.append(f"[{cur}]{expr}[{nxt}]")
+        cur = nxt
+
+    # Cues: rings and arrows are overlay images, outlines and underlines are boxes.
+    for cue in cues:
+        x, y, w, h = cue.box[0] * WIDTH, cue.box[1] * HEIGHT, cue.box[2] * WIDTH, cue.box[3] * HEIGHT
+        when = _between(cue.start, cue.end)
+        if cue.kind == "circle":
+            rw, rh = max(int(w * 1.35), 120), max(int(h * 1.35), 120)
+            rx, ry = int(x + w / 2 - rw / 2), int(y + h / 2 - rh / 2)
+            args += ["-loop", "1", "-framerate", str(FPS), "-t", f"{tl.total:.3f}", "-i", str(OVERLAYS / "ring.png")]
+            filters.append(f"[{n_in}:v]scale={rw}:{rh},format=rgba[o{n_in}]")
+            step[0] += 1
+            filters.append(f"[{cur}][o{n_in}]overlay={rx}:{ry}:{when}[s{step[0]}]")
+            cur, n_in = f"s{step[0]}", n_in + 1
+        elif cue.kind == "arrow":
+            tip_x, tip_y = int(x + w * 0.3), int(y + h * 0.3)
+            args += ["-loop", "1", "-framerate", str(FPS), "-t", f"{tl.total:.3f}", "-i", str(OVERLAYS / "arrow.png")]
+            filters.append(f"[{n_in}:v]format=rgba[o{n_in}]")
+            step[0] += 1
+            filters.append(f"[{cur}][o{n_in}]overlay={max(tip_x - 250, 0)}:{max(tip_y - 250, 0)}:{when}"
+                           f"[s{step[0]}]")
+            cur, n_in = f"s{step[0]}", n_in + 1
+        elif cue.kind == "outline":
+            chain(f"drawbox=x={int(x)}:y={int(y)}:w={int(w)}:h={int(h)}:color=0xeb2828:t=10:{when}")
+        else:  # underline
+            chain(f"drawbox=x={int(x)}:y={int(y + h - 6)}:w={int(w)}:h=12:color=0xeb2828:t=fill:{when}")
+        if cue.label:
+            ly = min(int(y + h + 30), int(HEIGHT * 0.62))
+            chain(f"drawtext=fontfile={font}:textfile={_text_file(workdir, n_txt, cue.label.upper())}:"
+                  f"fontsize=84:fontcolor=white:box=1:boxcolor=0xeb2828:boxborderw=18:"
+                  f"x=(w-text_w)/2:y={ly}:{when}")
+
+    # Source labels and the reconstruction tag, for the whole panel. The stacked reveal puts the screen
+    # label on the top half and the comic label on the bottom half.
+    for panel in sb.panels:
+        s, e = tl.panels[panel.panel_id]
+        labels = panel_labels(panel)
+        if panel.purpose == "comparison_reveal" and len(labels) >= 2:
+            groups = [(labels[:1] + labels[2:], 150), (labels[1:2], int(HEIGHT * 0.5) + 30)]
+        else:
+            groups = [(labels, 150)]
+        for group, y in groups:
+            for text in group:
+                for line in wrap_label(text):
+                    chain(f"drawtext=fontfile={font}:textfile={_text_file(workdir, n_txt, line)}:fontsize=38:"
+                          f"fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=12:x=(w-text_w)/2:y={y}:"
+                          f"{_between(s, e)}")
+                    y += 62
+
+    # Burned-in captions, above the bottom 20% that YouTube's buttons cover.
+    for s, e, text in captions:
+        for k, line in enumerate(text.split("\n")):
+            chain(f"drawtext=fontfile={font}:textfile={_text_file(workdir, n_txt, line)}:fontsize=56:"
+                  f"fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=14:x=(w-text_w)/2:y={1330 + 84 * k}:"
+                  f"{_between(s, e)}")
+
+    # Narration: each beat's line starts at its beat.
+    for k, (wav, start) in enumerate(narration):
+        args += ["-i", str(wav)]
+        ms = int(round(start * 1000))
+        filters.append(f"[{n_in + k}:a]aresample=48000,adelay={ms}|{ms}[a{k}]")
+    mix = "".join(f"[a{k}]" for k in range(len(narration)))
+    filters.append(f"{mix}amix=inputs={len(narration)}:normalize=0:dropout_transition=0,"
+                   f"apad=whole_dur={tl.total:.3f},atrim=0:{tl.total:.3f}[aout]")
+    args += ["-filter_complex", ";".join(filters), "-map", f"[{cur}]", "-map", "[aout]",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+             "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart",
+             "-t", f"{tl.total:.3f}", str(media)]
+    return args
+
+
+def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path], audio: list[BeatAudio],
+                    cues: list[Cue], workdir: Path, name: str = "animatic"
+                    ) -> tuple[Path, Path, RenderChecks, Timeline]:
+    from app.workers.render import probe
+
+    if not settings.render_font_file.exists():
+        raise LiveRenderError(f"pinned font missing: {settings.render_font_file}")
+    by_beat = {a.beat_id: a for a in audio}
+    tl = plan_timeline(sb, {a.beat_id: a.seconds for a in audio})
+    captions: list[tuple[float, float, str]] = []
+    narration = []
+    for b in sb.beats:
+        a = by_beat.get(b.beat_id)
+        if a is None:
+            continue
+        start = tl.beats[b.beat_id][0]
+        narration.append((a.wav, start))
+        captions += caption_cues(a.text, start, a.seconds)
+    if not narration:
+        raise LiveRenderError("no narration to render")
+    media, vtt = workdir / f"{name}.mp4", workdir / f"{name}.vtt"
+    write_vtt(vtt, sorted(captions))
+    args = build_command(settings, sb, panels, tl, narration, cues, sorted(captions), workdir, media)
+    result = subprocess.run(args, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise LiveRenderError(f"ffmpeg failed: {result.stderr.strip()[-800:]}")
+    return media, vtt, probe(settings, media, vtt), tl
+
+
+# ---------------------------------------------------------------------------
+# Database and providers (used by the animatic stage)
+# ---------------------------------------------------------------------------
+
+def approved_panels(conn, storyboard_revision_id: int) -> dict[str, tuple[str, str, str]]:
+    """panel -> (asset_key, sha256, object_key) of the approved, production-cleared image."""
+    rows = conn.execute(
+        """SELECT p.panel_id, a.asset_key, a.sha256, a.object_key FROM panel_images p
+           JOIN assets a ON a.id = p.asset_id
+           JOIN current_asset_clearances c ON c.asset_id = a.id AND c.intended_use = 'production'
+           WHERE p.storyboard_revision_id = %s AND p.status = 'approved' AND c.status = 'cleared'""",
+        (storyboard_revision_id,)).fetchall()
+    return {r[0]: (r[1], r[2], r[3]) for r in rows}
+
+
+def narration_key(text: str, voice: dict) -> str:
+    return hashlib.sha256(f"{voice['model']}\n{voice['voice']}\n{voice['style']}\n{text}".encode()).hexdigest()[:12]
+
+
+def narrate(ctx, gemini, sb: Storyboard, voice: dict, *, prices, spend_limit: float) -> tuple[list[BeatAudio], float, int]:
+    """Read each beat in Kristen's voice, reusing identical lines. Returns (audio, cost, provider calls).
+    Records commit as they happen (the worker connection is in autocommit), so paid requests stay recorded."""
+    from app.adapters.http import ProviderError
+    from app.adapters.storage import sha256_file
+    from app.control.voice import estimate_cost, total_spend
+    from app.workers.base import Blocked, TransientError, verify_object
+
+    out, cost, calls = [], 0.0, 0
+    for b in sb.beats:
+        text = b.voiceover.strip()
+        if not text:
+            continue
+        digest = narration_key(text, voice)
+        asset_key = f"{ctx.claim.episode_code}-NARR-{b.beat_id}-{digest}"
+        row = ctx.conn.execute("""SELECT a.sha256, a.object_key, t.seconds FROM assets a
+                                  JOIN tts_requests t ON t.asset_id = a.id WHERE a.asset_key = %s""",
+                               (asset_key,)).fetchone()
+        if row:
+            wav = verify_object(ctx, row[1], row[0])
+            out.append(BeatAudio(b.beat_id, wav, float(row[2]), text, asset_key, row[0]))
+            continue
+        spent = total_spend(ctx.conn)
+        if spent + estimate_cost(prices, text) > spend_limit:
+            raise Blocked("operator", f"voice spend guard: ${spent:.2f} of VOICE_SPEND_LIMIT_USD=${spend_limit:.2f} "
+                                      "used", provider_calls=calls, cost=cost)
+        calls += 1
+        try:
+            res = gemini.speak(voice["model"], text, voice["voice"], voice["style"], prices=prices)
+        except ProviderError as exc:
+            cost += exc.cost
+            ctx.conn.execute("""INSERT INTO tts_requests (purpose, episode_id, voice_name, model, style, text,
+                                    est_cost_usd, outcome, error)
+                                VALUES ('narration', %s, %s, %s, %s, %s, %s, 'failed', %s)""",
+                             (ctx.claim.episode_id, voice["voice"], voice["model"], voice["style"], text, exc.cost,
+                              str(exc)[:1000]))
+            if exc.kind == "transient":
+                raise TransientError(f"narration {b.beat_id}: {exc}") from None
+            raise Blocked("operator", f"narration {b.beat_id}: {exc}", provider_calls=calls, cost=cost) from None
+        cost += res.cost_usd
+        wav = ctx.workdir / f"{asset_key}.wav"
+        wav.write_bytes(res.wav)
+        sha = sha256_file(wav)
+        key = ctx.key(sb_revision(ctx), wav.name)
+        ctx.store.put_immutable(key, wav, "audio/wav")
+        provenance = {"origin": "tts", "created_by": ctx.worker_id, "tool": res.model,
+                      "prompt_or_brief_ref": f"{voice['voice']} · beat {b.beat_id}", "source_refs": list(b.claim_ids)}
+        with ctx.conn.transaction():
+            asset_id = ctx.conn.execute(
+                """INSERT INTO assets (asset_key, episode_id, kind, object_key, sha256, content_type, byte_size,
+                                       provenance, created_by)
+                   VALUES (%s, %s, 'narration', %s, %s, 'audio/wav', %s, %s::jsonb, %s) RETURNING id""",
+                (asset_key, ctx.claim.episode_id, key, sha, wav.stat().st_size, json.dumps(provenance),
+                 ctx.worker_id)).fetchone()[0]
+            ctx.conn.execute("""INSERT INTO asset_clearances (asset_id, intended_use, status, decided_by)
+                                VALUES (%s, 'production', 'pending', %s)""", (asset_id, ctx.worker_id))
+            ctx.conn.execute(
+                """INSERT INTO tts_requests (purpose, episode_id, voice_name, model, style, text, input_tokens,
+                                             output_tokens, seconds, est_cost_usd, outcome, asset_id)
+                   VALUES ('narration', %s, %s, %s, %s, %s, %s, %s, %s, %s, 'generated', %s)""",
+                (ctx.claim.episode_id, voice["voice"], voice["model"], voice["style"], text, res.input_tokens,
+                 res.output_tokens, res.seconds, res.cost_usd, asset_id))
+        out.append(BeatAudio(b.beat_id, wav, res.seconds, text, asset_key, sha))
+    ctx.log("narration ready", beats=len(out), cost=round(cost, 6), new_requests=calls)
+    return out, cost, calls
+
+
+def sb_revision(ctx) -> int:
+    return ctx.conn.execute("SELECT revision FROM document_revisions WHERE id = %s",
+                            (ctx.claim.input_revision_id,)).fetchone()[0]
+
+
+def locate_cues(ctx, gemini, model: str, sb: Storyboard, panels: dict[str, Path], audio: list[BeatAudio],
+                tl: Timeline) -> tuple[list[Cue], float, int]:
+    from app.adapters.http import ProviderError
+
+    by_beat = {a.beat_id: a for a in audio}
+    cues, cost, calls = [], 0.0, 0
+    for b in sb.beats:
+        start, end = tl.beats[b.beat_id]
+        cues += [Cue(c.beat_id, c.kind, c.box, start + c.start - b.short.start,
+                     min(start + c.end - b.short.start, end), c.label, c.source) for c in storyboard_cues(b)]
+        if not wants_cue(b) or any(c.beat_id == b.beat_id for c in cues):
+            continue
+        a = by_beat.get(b.beat_id)
+        line_seconds = a.seconds if a else end - start
+        prompt = CUE_PROMPT.format(panel=b.panel_id, note=b.graphic_instructions, line=b.voiceover)
+        calls += 1
+        try:
+            path = panels[b.panel_id]
+            mime = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(path.suffix, "image/png")
+            res = gemini.json_from_image(model, path.read_bytes(), mime, prompt)
+        except ProviderError as exc:
+            cost += exc.cost
+            ctx.log("cue not placed", beat=b.beat_id, error=str(exc)[:200])
+            if exc.kind in ("auth", "quota"):
+                raise
+            continue
+        cost += res.cost_usd
+        found = parse_cues(res.data, b, start, line_seconds, end)
+        ctx.log("cues placed", beat=b.beat_id, cues=[(c.kind, c.label) for c in found])
+        cues += found
+    return cues, cost, calls

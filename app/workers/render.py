@@ -298,12 +298,80 @@ class AnimaticHandler(_RenderStage):
     kind = "animatic"
     next_stage = "editorial_animatic"
 
-    def produce(self, ctx):
-        from app.workers.base import Blocked
+    def __init__(self, gemini=None):
+        self.gemini = gemini  # tests inject a fake; otherwise built from the render service's Vertex key
 
+    def produce(self, ctx):
         if ctx.live:  # a real storyboard never gets a fixture animatic
-            raise Blocked("operator", "live animatic rendering is not wired yet (Milestone 3: images, voice, render)")
+            return self._produce_live(ctx)
         return super().produce(ctx)
+
+    def _produce_live(self, ctx):
+        """Approved panels + Kristen's narration + labels, cues and captions (app/workers/live_render.py)."""
+        from app.adapters.http import ProviderError
+        from app.adapters.vertex import GeminiVertex, ServiceAccountToken, SpeechPrices
+        from app.control.voice import current_voice
+        from app.workers import live_render as lr
+        from app.workers.base import Blocked, verify_object
+
+        s = ctx.settings
+        status = ctx.conn.execute("SELECT handoff_status FROM document_revisions WHERE id = %s",
+                                  (ctx.claim.input_revision_id,)).fetchone()[0]
+        if status != "ready_for_production":
+            raise Blocked("script", f"storyboard revision {ctx.claim.input_revision_id} is {status}")
+        content = ctx.conn.execute("SELECT content FROM document_revisions WHERE id = %s",
+                                   (ctx.claim.input_revision_id,)).fetchone()[0]
+        sb = lr.Storyboard.model_validate(content)
+        approved = lr.approved_panels(ctx.conn, ctx.claim.input_revision_id)
+        missing = [p.panel_id for p in sb.panels if p.panel_id not in approved]
+        if missing:
+            raise Blocked("operator", f"no approved image for {', '.join(missing)} "
+                                      f"(scripts/panel_images.sh {ctx.claim.episode_code}, then cs images approve)")
+        voice = current_voice(ctx.conn)
+        if voice is None:
+            raise Blocked("operator", "Kristen's voice isn't chosen yet (scripts/voice_samples.sh, then "
+                                      "cs voice approve)")
+        if self.gemini is None and not s.vertex_key_file:
+            raise Blocked("operator", "VERTEX_KEY_FILE is not set in the render service")
+        panels = {}
+        for pid, (asset_key, sha, object_key) in approved.items():
+            path = verify_object(ctx, object_key, sha)
+            panels[pid] = path.rename(ctx.workdir / f"panel_{pid}{path.suffix}")
+        gemini = self.gemini or GeminiVertex(
+            ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
+            location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
+            usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+        try:
+            audio, cost, calls = lr.narrate(ctx, gemini, sb, voice,
+                                            prices=SpeechPrices(s.tts_usd_per_mtok_in, s.tts_usd_per_mtok_out),
+                                            spend_limit=s.voice_spend_limit_usd)
+            timeline = lr.plan_timeline(sb, {a.beat_id: a.seconds for a in audio})
+            cues, cue_cost, cue_calls = lr.locate_cues(ctx, gemini, s.reference_model, sb, panels, audio, timeline)
+        except ProviderError as exc:  # auth or quota: the operator has to act
+            raise Blocked("operator", f"Vertex AI: {exc}") from None
+        except lr.LiveRenderError as exc:
+            raise Blocked("script", str(exc)) from None
+        cost, calls = cost + cue_cost, calls + cue_calls
+        try:
+            media, captions, checks, timeline = lr.render_animatic(s, sb, panels, audio, cues, ctx.workdir)
+        except lr.LiveRenderError as exc:
+            raise Blocked("production", str(exc), provider_calls=calls, cost=cost) from None
+        ctx.log("rendered", kind="animatic", seconds=checks.duration_seconds, target=sb.target_duration,
+                cues=len(cues), checks_passed=checks.passed, errors=checks.errors, cost=round(cost, 6))
+        if not checks.passed:
+            raise Blocked("production", f"animatic failed technical checks: {checks.errors}",
+                          provider_calls=calls, cost=cost)
+        used = [(k, sha) for k, sha, _ in approved.values()] + [(a.asset_key, a.sha256) for a in audio]
+        return media, captions, checks, used, (calls, cost)
+
+    def register(self, ctx, produced):
+        from dataclasses import replace
+
+        done = super().register(ctx, produced[:4])
+        if len(produced) > 4:
+            calls, cost = produced[4]
+            done = replace(done, provider_calls=calls, cost=cost)
+        return done
 
 
 class FinalRenderHandler(_RenderStage):

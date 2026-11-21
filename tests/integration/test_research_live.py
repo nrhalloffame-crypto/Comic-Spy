@@ -1,8 +1,19 @@
 """Live research (Agent 1) against the database with fake Claude and Firecrawl transports:
 research -> blocked for the editor -> editor confirms/rejects first-hand -> verified brief."""
 import re
+import struct
+import zlib
 
 import pytest
+
+
+def solid_png(w=90, h=160, rgb=(70, 90, 140)) -> bytes:
+    """A real (decodable) PNG without Pillow."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    raw = b"".join(b"\x00" + bytes(rgb) * w for _ in range(h))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
 psycopg = pytest.importorskip("psycopg")
 
@@ -257,7 +268,7 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
             self.calls.append((prompt, len(refs), aspect_ratio))
             if re.search(r"panel (P\d)", prompt).group(1) in self.fail_on:
                 raise ProviderError("vertex", "request", "Gemini returned no image (SAFETY)", cost=0.001)
-            return ImageResult(b"\x89PNG\r\n\x1a\nfake", "image/png", 3500, 1120, 0.069, model, "")
+            return ImageResult(solid_png(), "image/png", 3500, 1120, 0.069, model, "")
 
     prices = ImagePrices(0.5, 3.0, 60.0)
     kw = dict(env="test", model="gemini-3.1-flash-image", size="1K", prices=prices, actor="render_t")
@@ -306,3 +317,73 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
         assert "reached 2 drawings" in out[0].skipped
         out = im.generate(conn, store, Gem(), episode_code=CODE, panels=["P4"], spend_limit=0.3, max_attempts=3, **kw)
         assert "spend guard" in out[0].skipped
+
+    # Agent 3 renders the live animatic: every panel approved and Kristen's voice chosen first.
+    from app.adapters.vertex import GeminiResult, SpeechPrices, SpeechResult, pcm_to_wav
+    from app.control import voice as v
+    from app.control.queue import retry
+
+    class Voice:
+        def __init__(self):
+            self.lines, self.cue_prompts = [], []
+
+        def speak(self, model, text, voice, style, *, prices):
+            self.lines.append((voice, text))
+            seconds = max(len(text.split()) / 2.6, 0.5)
+            return SpeechResult(pcm_to_wav(b"\x00\x00" * int(24000 * seconds)), seconds, 30, int(seconds * 25),
+                                0.0005, model, True)
+
+        def json_from_image(self, model, image, mime, prompt):
+            self.cue_prompts.append(prompt)
+            return GeminiResult({"cues": [{"cue": "circle", "target": "fist", "box_2d": [400, 300, 600, 600],
+                                           "anchor_word": None, "label": "Rivalry"}]}, 1200, 40, 0.0004, model)
+
+    from app.workers.render import AnimaticHandler
+
+    gem_v = Voice()
+    with worker() as conn:
+        job = conn.execute("""SELECT j.id FROM jobs j JOIN episodes e ON e.id = j.episode_id
+                              WHERE e.episode_code = %s AND j.stage = 'animatic' AND j.status = 'blocked'""",
+                           (CODE,)).fetchone()[0]
+    with operator() as conn:
+        retry(conn, job, "operator_t")
+    run_until_idle(worker, settings, store, {"animatic": AnimaticHandler(gemini=gem_v)})
+    with worker() as conn:
+        detail = conn.execute("SELECT blocked_detail FROM jobs WHERE id = %s", (job,)).fetchone()[0]
+        assert "no approved image for P2, P3, P4, P5" in detail and not gem_v.lines   # nothing paid for
+    with editor() as conn:
+        for pid in ("P2", "P3", "P4", "P5"):
+            im.decide(conn, CODE, pid, None, "approved", None)
+    with operator() as conn:
+        retry(conn, job, "operator_t")
+    run_until_idle(worker, settings, store, {"animatic": AnimaticHandler(gemini=gem_v)})
+    with worker() as conn:
+        assert "voice isn't chosen" in conn.execute("SELECT blocked_detail FROM jobs WHERE id = %s",
+                                                    (job,)).fetchone()[0]
+    with render() as conn:
+        v.samples(conn, store, gem_v, env="test", voices=["Sulafat"], text="Hi.", style=v.KRISTEN_STYLE,
+                  model="gemini-3.8-flash-tts", prices=SpeechPrices(1.0, 20.0), spend_limit=20, actor="render_t")
+    with editor() as conn:
+        v.decide(conn, "Sulafat", "approved", None)
+    with operator() as conn:
+        retry(conn, job, "operator_t")
+    run_until_idle(worker, settings, store, {"animatic": AnimaticHandler(gemini=gem_v)})
+    with worker() as conn:
+        status, detail = conn.execute("SELECT status, coalesce(blocked_detail, failure_reason) FROM jobs "
+                                      "WHERE id = %s", (job,)).fetchone()
+        assert status == "succeeded", detail
+        beats = conn.execute("""SELECT jsonb_array_length(r.content->'beats') FROM episodes e
+                                JOIN document_revisions r ON r.id = e.current_storyboard_revision_id
+                                WHERE e.episode_code = %s""", (CODE,)).fetchone()[0]
+        narr = conn.execute("SELECT voice_name, outcome FROM tts_requests WHERE purpose = 'narration'").fetchall()
+        assert len(narr) == beats and {n for n in narr} == {("Sulafat", "generated")}
+        render_row = conn.execute("""SELECT r.kind, (r.checks->>'duration_seconds')::float, r.checks->'errors'
+                                     FROM renders r JOIN episodes e ON e.id = r.episode_id
+                                     WHERE e.episode_code = %s ORDER BY r.id DESC LIMIT 1""", (CODE,)).fetchone()
+        assert render_row[0] == "animatic" and render_row[1] > 5 and render_row[2] == []
+        cost = conn.execute("""SELECT est_cost_usd, provider_calls FROM job_attempts WHERE job_id = %s
+                               ORDER BY id DESC LIMIT 1""", (job,)).fetchone()
+        assert float(cost[0]) > 0 and cost[1] >= beats
+        assert conn.execute("""SELECT count(*) FROM assets a JOIN current_asset_clearances c ON c.asset_id = a.id
+                               WHERE a.kind = 'narration' AND c.status = 'pending'""").fetchone()[0] == beats
+    assert [line[0] for line in gem_v.lines[1:]] == ["Sulafat"] * beats   # first line was the sample
