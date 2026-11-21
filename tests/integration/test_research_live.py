@@ -43,11 +43,15 @@ class FakeClaude:
 
 
 class FakeScriptClaude:
+    prompts: list[str] = []
+
     def __init__(self, *a, **k):
         pass
 
     def structured(self, **kw):
         from app.adapters.models import StructuredResult, Usage
+
+        FakeScriptClaude.prompts.append(kw.get("user", ""))
 
         c = ["CS-030-C01"]
 
@@ -199,3 +203,31 @@ def test_live_research_needs_first_hand_confirmation(env):
                                JOIN episodes e ON e.id = j.episode_id
                                WHERE e.episode_code = %s AND j.stage = 'script'""", (CODE,)).fetchone()[0]
         assert float(cost) == pytest.approx(0.07)
+
+    # The editor sends it back with notes: the old animatic job is cancelled, Agent 2 rewrites
+    # with the notes in its instructions, and revision 1 stays in history.
+    from app.control.storyboards import request_revision
+
+    with worker() as conn:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            request_revision(conn, CODE, "workers can't write editor notes", "worker_t")
+    with editor() as conn:
+        revision, job, cancelled = request_revision(conn, CODE, "Make Flash's debut the reveal.", "editor_t")
+        assert revision == 1 and len(cancelled) == 1
+        assert conn.execute("SELECT requested_by FROM storyboard_notes").fetchone() == ("editor_t",)
+    run_until_idle(worker, settings, store, {"script": ScriptHandler()})
+    assert "EDITOR NOTES" in FakeScriptClaude.prompts[-1] and "Flash's debut" in FakeScriptClaude.prompts[-1]
+    with worker() as conn:
+        rev, status = conn.execute("""SELECT r.revision, r.handoff_status FROM episodes e JOIN document_revisions r
+                                      ON r.id = e.current_storyboard_revision_id WHERE e.episode_code = %s""",
+                                   (CODE,)).fetchone()
+        assert (rev, status) == (2, "ready_for_production")
+        assert conn.execute("SELECT content->>'revision' FROM document_revisions WHERE id = (SELECT "
+                            "current_storyboard_revision_id FROM episodes WHERE episode_code = %s)",
+                            (CODE,)).fetchone()[0] == "2"
+    run_until_idle(worker, settings, store, {"animatic": AnimaticHandler()})
+    with worker() as conn:
+        anims = conn.execute("""SELECT j.status FROM jobs j JOIN episodes e ON e.id = j.episode_id
+                                WHERE e.episode_code = %s AND j.stage = 'animatic' ORDER BY j.id""",
+                             (CODE,)).fetchall()
+        assert [a[0] for a in anims] == ["cancelled", "blocked"]   # old version cancelled, new one waits

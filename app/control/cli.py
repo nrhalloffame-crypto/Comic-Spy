@@ -623,6 +623,27 @@ def storyboard_show(episode_code: str, as_json: bool) -> None:
         click.echo(f"  {e.claim_id} ({e.kind}): {e.script_line}")
 
 
+@storyboard.command("revise")
+@click.argument("episode_code")
+@click.option("--note", "notes", multiple=True, required=True,
+              help="What to change; repeat --note for several points")
+@click.option("--as", "actor")
+def storyboard_revise(episode_code: str, notes: tuple[str, ...], actor: str | None) -> None:
+    """Editor: send the current storyboard back to Agent 2 with notes (the old revision is kept)."""
+    from app.control.storyboards import StoryboardError, request_revision
+    from app.db import connect
+
+    note = "\n".join(f"- {n.strip()}" for n in notes) if len(notes) > 1 else notes[0]
+    with connect(get_settings().database_url) as conn:
+        try:
+            revision, job, cancelled = request_revision(conn, episode_code, note, _identity(actor))
+        except StoryboardError as exc:
+            raise click.ClickException(str(exc)) from None
+    click.echo(f"notes recorded on {episode_code} storyboard revision {revision}; Agent 2 job {job} queued"
+               + (f"; cancelled jobs built on the old revision: {cancelled}" if cancelled else ""))
+    click.echo(f"check in a minute or two with: comic-spy storyboard show {episode_code}")
+
+
 # --- reference library (Format Playbook: inspiration Shorts) ------------------------
 
 @main.group()

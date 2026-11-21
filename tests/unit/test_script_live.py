@@ -131,3 +131,14 @@ def test_draft_schema_fits_structured_outputs():
     s = strict_schema(DRAFT_SCHEMA)
     assert s["additionalProperties"] is False
     assert "none" in s["properties"]["panels"]["items"]["properties"]["kristen_pose"]["enum"]
+
+
+def test_revision_prompt_puts_editor_notes_first_with_the_previous_version():
+    from app.workers.script import storyboard_summary, user_prompt
+    sb, _ = build(good_draft())
+    prompt = user_prompt(EP, [], [], [], "playbook", revising=(sb, [{"note": "Make Flash's debut the reveal.",
+                                                                    "by": "heka"}]))
+    assert "THIS IS A REVISION of storyboard revision 1" in prompt
+    assert "- (heka) Make Flash's debut the reveal." in prompt
+    assert storyboard_summary(sb).splitlines()[0].startswith("Format F02, 25s")
+    assert "B04 P4 15-21s: And Flash Thompson debuts" in prompt

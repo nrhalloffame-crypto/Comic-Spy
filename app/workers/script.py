@@ -170,8 +170,19 @@ the words.
 - Two accurate title options."""
 
 
+def storyboard_summary(sb: Storyboard) -> str:
+    lines = [f"Format {sb.format_id.value if sb.format_id else '-'}, {sb.target_duration:g}s. Titles: "
+             f"{' | '.join(sb.editorial.title_options)}"]
+    for p in sb.panels:
+        lines.append(f"{p.panel_id} {p.purpose}: Kristen: {p.kristen_line or '-'} | art: {p.illustration_direction}")
+    for b in sb.beats:
+        lines.append(f"{b.beat_id} {b.panel_id} {b.short.start:g}-{b.short.end:g}s: {b.voiceover}")
+    return "\n".join(lines)
+
+
 def user_prompt(ep: dict, claims: list[dict], refs: list[dict], guides: list[dict], playbook: str,
-                problems: list[str] | None = None, previous: dict | None = None) -> str:
+                problems: list[str] | None = None, previous: dict | None = None,
+                revising: tuple[Storyboard, list[dict]] | None = None) -> str:
     parts = [
         f"Episode {ep['code']} (slate #{ep['number']}), playlist: {ep['playlist']}.",
         f"Assigned topic (rewrite it if the claims don't support it): {ep['topic']}",
@@ -186,6 +197,12 @@ def user_prompt(ep: dict, claims: list[dict], refs: list[dict], guides: list[dic
         "", "FORMAT PLAYBOOK (Agent 2 sections):", playbook,
         "", "Write the draft: exactly five panels in order P1-P5, then the timed beats.",
     ]
+    if revising:
+        old, notes = revising
+        parts += ["", f"THIS IS A REVISION of storyboard revision {old.revision}. The editor's notes come first: "
+                  "address every one, keep what the notes don't ask to change, and still follow every rule.",
+                  "EDITOR NOTES:", "\n".join(f"- ({n['by']}) {n['note']}" for n in notes),
+                  "", "PREVIOUS STORYBOARD:", storyboard_summary(old)]
     if problems:
         parts += ["", "YOUR PREVIOUS DRAFT FAILED THESE CHECKS. Fix every one and return a complete new draft:",
                   "\n".join(f"- {p}" for p in problems),
@@ -338,8 +355,24 @@ def build_storyboard(draft: dict, *, ep: dict, brief: ResearchBrief, brief_revis
 
 class ScriptHandler:
     def produce(self, ctx: Context):
-        row = ctx.conn.execute("SELECT handoff_status, content FROM document_revisions WHERE id = %s",
-                               (ctx.claim.input_revision_id,)).fetchone()
+        row = ctx.conn.execute(
+            """SELECT r.handoff_status, r.content, d.kind FROM document_revisions r
+               JOIN documents d ON d.id = r.document_id WHERE r.id = %s""",
+            (ctx.claim.input_revision_id,)).fetchone()
+        revising = None
+        if row[2] == "storyboard":   # an editor asked for a revision of this storyboard
+            if not ctx.live:
+                raise Blocked("operator", "storyboard revisions are for live episodes")
+            old = Storyboard.model_validate(row[1])
+            notes = [{"note": n, "by": by} for n, by in ctx.conn.execute(
+                "SELECT note, requested_by FROM storyboard_notes WHERE storyboard_revision_id = %s ORDER BY id",
+                (ctx.claim.input_revision_id,)).fetchall()]
+            if not notes:
+                raise Blocked("editor", f"no revision notes on storyboard revision {old.revision}")
+            revising = (old, notes)
+            row = ctx.conn.execute("SELECT handoff_status, content, 'research_brief' FROM document_revisions "
+                                   "WHERE id = %s", (old.brief_revision_id,)).fetchone()
+            ctx.log("revising storyboard", revision=old.revision, notes=len(notes))
         if row[0] != "verified":
             raise Blocked("research", f"brief revision {ctx.claim.input_revision_id} is {row[0]}, not verified")
         code, number, publisher, character, topic, film = ctx.conn.execute(
@@ -352,9 +385,11 @@ class ScriptHandler:
             sb = fixtures.storyboard(code, number, f"{publisher} · {character}", ctx.claim.input_revision_id, version)
             return ScriptResult(sb)
         ep = {"code": code, "number": number, "playlist": f"{publisher} · {character}", "topic": topic, "film": film}
-        return self._draft_live(ctx, ep, ResearchBrief.model_validate(row[1]), version)
+        brief_rev = revising[0].brief_revision_id if revising else ctx.claim.input_revision_id
+        return self._draft_live(ctx, ep, ResearchBrief.model_validate(row[1]), version, brief_rev, revising)
 
-    def _draft_live(self, ctx: Context, ep: dict, brief: ResearchBrief, version: str) -> ScriptResult:
+    def _draft_live(self, ctx: Context, ep: dict, brief: ResearchBrief, version: str, brief_rev: int,
+                    revising=None) -> ScriptResult:
         s = ctx.settings
         key = s.anthropic_api_key.get_secret_value() if s.anthropic_api_key else ""
         try:
@@ -380,7 +415,7 @@ class ScriptHandler:
                 break
             try:
                 res = model.structured(system=SYSTEM, user=user_prompt(ep, claims, refs, guides, playbook, problems,
-                                                                       draft), schema=DRAFT_SCHEMA,
+                                                                       draft, revising), schema=DRAFT_SCHEMA,
                                        max_tokens=s.research_max_output_tokens)
             except ProviderError as exc:
                 calls, cost = calls + 1, cost + exc.cost
@@ -391,7 +426,7 @@ class ScriptHandler:
             calls, cost, draft = calls + 1, cost + res.usage.cost_usd, res.data
             ctx.log("draft written", attempt=attempt, input_tokens=res.usage.input_tokens,
                     output_tokens=res.usage.output_tokens, est_cost_usd=res.usage.cost_usd)
-            sb, problems = build_storyboard(draft, ep=ep, brief=brief, brief_revision_id=ctx.claim.input_revision_id,
+            sb, problems = build_storyboard(draft, ep=ep, brief=brief, brief_revision_id=brief_rev,
                                             revision=revision, playbook_version=version, verified=verified,
                                             approved_refs=approved)
             if sb is not None:
