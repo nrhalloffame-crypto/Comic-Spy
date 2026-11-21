@@ -114,3 +114,14 @@ def test_shot_guide_reaches_images_and_agent_2():
         assert SHOT_GUIDE[panel.purpose] in prompt and "One beat per panel" in prompt
     assert set(SHOT_GUIDE) == set(PURPOSES)
     assert "shot type, focal point" in SYSTEM and SHOT_GUIDE["comparison_reveal"] in SYSTEM
+
+
+def test_kristen_panels_and_rewrites_leave_out_names():
+    sb = _storyboard()
+    kristen = next(p for p in sb.panels if p.kristen_pose)
+    screen = next(p for p in sb.panels if p.purpose == "screen_setup")
+    assert sb.screen_release not in panel_prompt(sb, kristen, [], [])
+    assert sb.screen_release in panel_prompt(sb, screen, [], [])
+    rewritten = panel_prompt(sb, screen, ["name-heavy note"], [], direction="two teens at dusk")
+    assert "two teens at dusk" in rewritten and screen.illustration_direction not in rewritten
+    assert "name-heavy note" not in rewritten and sb.screen_release not in rewritten

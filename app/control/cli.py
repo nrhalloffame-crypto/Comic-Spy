@@ -780,8 +780,10 @@ PANEL_CHOICE = click.Choice(["P1", "P2", "P3", "P4", "P5"])
 @click.argument("episode_code")
 @click.option("--panel", "panels", multiple=True, type=PANEL_CHOICE,
               help="Redraw only these panels (even if they have an image waiting for review)")
+@click.option("--direction", help="Replace this panel's art direction for the drawing (one --panel only), "
+                                 "e.g. to describe the scene without character names")
 @click.option("--as", "actor")
-def images_generate(episode_code: str, panels: tuple[str, ...], actor: str | None) -> None:
+def images_generate(episode_code: str, panels: tuple[str, ...], direction: str | None, actor: str | None) -> None:
     """Gemini draws each panel of the current storyboard (runs in the render service, which holds the
     Vertex key). Panels with an image waiting for review or approved are skipped unless named."""
     from app.adapters.http import ProviderError
@@ -805,7 +807,7 @@ def images_generate(episode_code: str, panels: tuple[str, ...], actor: str | Non
                 conn, store_from_settings(s), gemini, env=s.app_env.value, episode_code=episode_code,
                 panels=list(panels) or None, model=s.image_model, size=s.image_size, prices=prices,
                 spend_limit=s.image_spend_limit_usd, max_attempts=s.max_image_attempts_per_panel,
-                actor=_identity(actor)))
+                actor=_identity(actor), direction=direction))
             spent = total_spend(conn)
     except ProviderError as exc:
         raise click.ClickException(str(exc)) from None
