@@ -114,6 +114,9 @@ def study(conn, gemini, *, model: str, playbook: Path, only: list[str] | None, m
             spent += exc.cost
             if exc.kind in ("auth", "quota"):
                 raise
+            if exc.status == 404:
+                raise ReferenceError(f"Gemini model {model!r} isn't available to this project (Google may have "
+                                     "retired it); set REFERENCE_MODEL in .env to a current model") from None
             outcomes.append(StudyOutcome(src.source_id, cost=exc.cost, error=str(exc)))
             continue
         spent += res.cost_usd

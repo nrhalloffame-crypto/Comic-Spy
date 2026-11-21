@@ -197,3 +197,11 @@ def test_study_stops_at_the_cost_cap_and_on_auth_errors():
     with pytest.raises(ProviderError):
         study(FakeConn(), FakeGemini([ProviderError("vertex", "auth", "denied", 403)]), model="m",
               playbook=PLAYBOOK, only=["CS-REF-01"], max_cost=1.0)
+
+
+def test_a_retired_model_stops_the_run_with_a_clear_message():
+    from app.control.references import ReferenceError as RefErr
+    gone = ProviderError("vertex", "request", "Publisher model ... was not found", 404)
+    with pytest.raises(RefErr, match="REFERENCE_MODEL"):
+        study(FakeConn(), FakeGemini([gone, GOOD]), model="gemini-2.5-flash", playbook=PLAYBOOK,
+              only=["CS-REF-01", "CS-REF-02"], max_cost=1.0)
