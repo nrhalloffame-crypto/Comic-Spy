@@ -42,13 +42,48 @@ class FakeClaude:
                                 Usage(12000, 1500, 0.039), "claude-sonnet-5-5", "tool_use")
 
 
+class FakeScriptClaude:
+    def __init__(self, *a, **k):
+        pass
+
+    def structured(self, **kw):
+        from app.adapters.models import StructuredResult, Usage
+
+        c = ["CS-030-C01"]
+
+        def panel(line=None, pose="none", claims=(), labels=()):
+            return {"kristen_line": line, "kristen_pose": pose, "claim_ids": list(claims),
+                    "source_labels": list(labels), "illustration_direction": "art", "framing": "9:16",
+                    "hold_seconds": 2, "captions": [], "transition": "cut"}
+
+        def beat(p, a, b, vo, claims=()):
+            return {"panel": p, "start": a, "end": b, "voiceover": vo, "claim_ids": list(claims),
+                    "evidence_locator": None, "graphic_instructions": "art", "layout": "full", "captions": [],
+                    "transition": None}
+
+        draft = {"format_id": "F02", "format_reason": "r", "target_duration": 25, "hook": "h", "payoff": "p",
+                 "title_options": ["A", "B"],
+                 "panels": [panel("Why?", "walking_toward_camera"), panel(claims=c, labels=["Screen · film"]),
+                            panel(claims=c, labels=["Comic · issue"]), panel(claims=c),
+                            panel("Because.", "resting_crossed_paws")],
+                 "beats": [beat("P1", 0, 3, "Why?"), beat("P2", 3, 9, "He dodges.", c),
+                           beat("P3", 9, 15, "The comic differs.", c), beat("P4", 15, 21, "Compare.", c),
+                           beat("P5", 21, 25, "Because.")],
+                 "evidence": [{"claim_id": "CS-030-C01", "script_line": "He dodges.", "kind": "observation"}],
+                 "references_used": [], "lesson_note": "n"}
+        return StructuredResult(draft, Usage(20000, 3000, 0.07), "claude-sonnet-5-5", "end_turn")
+
+
 @pytest.fixture
 def env(migrated, first_import, logins, tmp_path, monkeypatch):
     from app.adapters.storage import LocalStore
     from app.config import load_settings
     from app.workers import research
 
+    from app.workers import script
+
     monkeypatch.setattr(research, "gather_approved", fake_gather)
+    monkeypatch.setattr(script, "ClaudeClient", FakeScriptClaude)
     monkeypatch.setattr(research, "ClaudeClient", FakeClaude)
     settings = load_settings({
         "DATABASE_URL": migrated, "APP_ENV": "test", "STORAGE_BACKEND": "local",
@@ -144,10 +179,23 @@ def test_live_research_needs_first_hand_confirmation(env):
         with pytest.raises(rc.ResearchCommandError, match="blocked or exhausted"):
             rc.rerun_research(conn, CODE, "operator_t")
 
-    # A live episode never falls back to fixture output downstream (and nothing is left queued).
+    # Agent 2 writes the live storyboard; stages not built yet block instead of using fixtures,
+    # and nothing is left queued.
+    from app.workers.render import AnimaticHandler
+
     run_until_idle(worker, settings, store, {"script": ScriptHandler(), "merchandising": MerchandisingHandler()})
+    run_until_idle(worker, settings, store, {"animatic": AnimaticHandler()})
     with worker() as conn:
         rows = conn.execute("""SELECT j.stage, j.status, j.blocked_owner FROM jobs j JOIN episodes e ON e.id = j.episode_id
                                WHERE e.episode_code = %s AND j.stage <> 'research' ORDER BY j.stage""",
                             (CODE,)).fetchall()
-        assert rows == [("merchandising", "blocked", "operator"), ("script", "blocked", "operator")]
+        assert rows == [("animatic", "blocked", "operator"), ("merchandising", "blocked", "operator"),
+                        ("script", "succeeded", None)]
+        sb = conn.execute("""SELECT r.handoff_status, r.content->>'format_id', r.playbook_version
+                             FROM episodes e JOIN document_revisions r ON r.id = e.current_storyboard_revision_id
+                             WHERE e.episode_code = %s""", (CODE,)).fetchone()
+        assert sb[0] == "ready_for_production" and sb[1] == "F02" and sb[2]
+        cost = conn.execute("""SELECT a.est_cost_usd FROM job_attempts a JOIN jobs j ON j.id = a.job_id
+                               JOIN episodes e ON e.id = j.episode_id
+                               WHERE e.episode_code = %s AND j.stage = 'script'""", (CODE,)).fetchone()[0]
+        assert float(cost) == pytest.approx(0.07)

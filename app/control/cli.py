@@ -576,6 +576,53 @@ def research_reject(episode_code, claim_key, note, actor) -> None:
         _after_decision(conn, cb, open_claims, _identity(actor))
 
 
+@main.group()
+def storyboard() -> None:
+    """Read Agent 2's storyboards."""
+
+
+@storyboard.command("show")
+@click.argument("episode_code")
+@click.option("--json", "as_json", is_flag=True)
+def storyboard_show(episode_code: str, as_json: bool) -> None:
+    """Show the current storyboard: Kristen's lines, the five panels, timed beats and evidence."""
+    from app.contracts.handoffs import Storyboard
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        row = conn.execute("""SELECT r.revision, r.handoff_status, r.content FROM episodes e
+                              JOIN document_revisions r ON r.id = e.current_storyboard_revision_id
+                              WHERE e.episode_code = %s""", (episode_code,)).fetchone()
+    if row is None:
+        raise click.ClickException(f"{episode_code} has no storyboard yet")
+    if as_json:
+        _echo_json(row[2])
+        return
+    sb = Storyboard.model_validate(row[2])
+    click.echo(f"{sb.episode_code} · storyboard revision {row[0]} · {row[1].upper()} · {sb.format_id.value if sb.format_id else '-'}"
+               f" · {sb.target_duration:g}s · playbook {sb.playbook_version}")
+    click.echo(f"Screen: {sb.screen_release}\nComic:  {sb.comic_issue} ({sb.comic_continuity})")
+    click.echo(f"Titles: {' | '.join(sb.editorial.title_options)}\n")
+    for p in sb.panels:
+        who = f" · Kristen ({p.kristen_pose.value})" if p.kristen_pose else ""
+        click.echo(f"[{p.panel_id}] {p.purpose.replace('_', ' ')}{who}" + (f" · {', '.join(p.claim_ids)}" if p.claim_ids else ""))
+        if p.kristen_line:
+            click.echo(f"  Kristen: {p.kristen_line}")
+        if p.source_labels:
+            click.echo(f"  Labels: {' / '.join(p.source_labels)}" + (f" · {p.reconstruction_label}" if p.reconstruction_label else ""))
+        click.echo(f"  Art: {p.illustration_direction}")
+    click.echo("\nBeats:")
+    for b in sb.beats:
+        click.echo(f"  {b.beat_id} {b.panel_id} {b.short.start:>4.1f}–{b.short.end:<4.1f}s  {b.voiceover}")
+        if b.graphic_instructions:
+            click.echo(f"       visual: {b.graphic_instructions}")
+    if sb.references_used:
+        click.echo("\nTechniques: " + "; ".join(f"{r.reference_id} on {r.beat_id} ({r.technique})" for r in sb.references_used))
+    click.echo("\nEvidence:")
+    for e in sb.evidence:
+        click.echo(f"  {e.claim_id} ({e.kind}): {e.script_line}")
+
+
 # --- reference library (Format Playbook: inspiration Shorts) ------------------------
 
 @main.group()

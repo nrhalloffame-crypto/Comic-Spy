@@ -298,6 +298,13 @@ class AnimaticHandler(_RenderStage):
     kind = "animatic"
     next_stage = "editorial_animatic"
 
+    def produce(self, ctx):
+        from app.workers.base import Blocked
+
+        if ctx.live:  # a real storyboard never gets a fixture animatic
+            raise Blocked("operator", "live animatic rendering is not wired yet (Milestone 3: images, voice, render)")
+        return super().produce(ctx)
+
 
 class FinalRenderHandler(_RenderStage):
     kind = "final"
