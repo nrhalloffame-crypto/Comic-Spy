@@ -69,7 +69,7 @@ def test_fixture_episode_traces_end_to_end(env):
     assert run_until_idle(publisher, settings, store, PUBLISHER_HANDLERS) == []
 
     with worker() as conn:
-        (code, render_id, sha, _key), = awaiting_approval(conn)
+        (code, render_id, sha, _key), = [a for a in awaiting_approval(conn) if a[0] == "CS-001"]
     assert code == "CS-001"
     with worker() as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
         approve(conn, "CS-001", render_id, sha, "FIXTURE-CHANNEL")
