@@ -757,6 +757,136 @@ def references_reject(ref_ids: tuple[str, ...], note: str) -> None:
     click.echo(f"rejected {len(done)}: {', '.join(done)}")
 
 
+# --- panel illustrations (Agent 3, Gemini image on Vertex AI) ----------------------------------------
+
+@main.group()
+def images() -> None:
+    """Draw the storyboard panels as original illustrations and review them."""
+
+
+def _img_call(fn):
+    from app.control.images import ImageError
+
+    try:
+        return fn()
+    except ImageError as exc:
+        raise click.ClickException(str(exc)) from None
+
+
+PANEL_CHOICE = click.Choice(["P1", "P2", "P3", "P4", "P5"])
+
+
+@images.command("generate")
+@click.argument("episode_code")
+@click.option("--panel", "panels", multiple=True, type=PANEL_CHOICE,
+              help="Redraw only these panels (even if they have an image waiting for review)")
+@click.option("--as", "actor")
+def images_generate(episode_code: str, panels: tuple[str, ...], actor: str | None) -> None:
+    """Gemini draws each panel of the current storyboard (runs in the render service, which holds the
+    Vertex key). Panels with an image waiting for review or approved are skipped unless named."""
+    from app.adapters.http import ProviderError
+    from app.adapters.storage import store_from_settings
+    from app.adapters.vertex import GeminiVertex, ImagePrices, ServiceAccountToken
+    from app.control.images import generate, total_spend
+    from app.db import connect
+
+    s = get_settings()
+    if not s.vertex_key_file:
+        raise click.ClickException("VERTEX_KEY_FILE is not set; run this in the render service "
+                                   "(scripts/panel_images.sh)")
+    prices = ImagePrices(s.image_usd_per_mtok_in, s.image_usd_per_mtok_out_text, s.image_usd_per_mtok_out_image)
+    try:
+        token = ServiceAccountToken(s.vertex_key_file, timeout=60)
+        gemini = GeminiVertex(token, project=s.google_cloud_project or "", location=s.google_cloud_location,
+                              timeout=s.provider_timeout_seconds, usd_per_mtok_in=s.gemini_usd_per_mtok_in,
+                              usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+        with connect(s.database_url, autocommit=True) as conn:
+            outcomes = _img_call(lambda: generate(
+                conn, store_from_settings(s), gemini, env=s.app_env.value, episode_code=episode_code,
+                panels=list(panels) or None, model=s.image_model, size=s.image_size, prices=prices,
+                spend_limit=s.image_spend_limit_usd, max_attempts=s.max_image_attempts_per_panel,
+                actor=_identity(actor)))
+            spent = total_spend(conn)
+    except ProviderError as exc:
+        raise click.ClickException(str(exc)) from None
+    for o in outcomes:
+        if o.skipped:
+            click.echo(f"{o.panel_id}: skipped - {o.skipped}")
+        elif o.error:
+            click.echo(f"{o.panel_id}: attempt {o.attempt} FAILED - {o.error}  (~${o.cost:.4f})")
+        else:
+            click.echo(f"{o.panel_id}: attempt {o.attempt} drawn  (~${o.cost:.4f})")
+    click.echo(f"this run ~${sum(o.cost for o in outcomes):.4f}; all image requests so far ~${spent:.2f} "
+               f"of IMAGE_SPEND_LIMIT_USD=${s.image_spend_limit_usd:.0f}")
+
+
+@images.command("list")
+@click.argument("episode_code")
+def images_list(episode_code: str) -> None:
+    """Every image request for the current storyboard revision, with decisions and cost."""
+    from app.control.images import list_images, total_spend
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        revision, rows = _img_call(lambda: list_images(conn, episode_code))
+        spent = total_spend(conn)
+    click.echo(f"{episode_code} · storyboard revision {revision} · image spend so far ~${spent:.2f}")
+    for r in rows:
+        state = r["status"] if r["outcome"] == "generated" else "failed"
+        extra = r["note"] or r["error"] or ""
+        click.echo(f"  {r['panel']} attempt {r['attempt']}: {state:<8} ~${float(r['cost']):.4f}"
+                   + (f"  {extra[:160]}" if extra else ""))
+    if not rows:
+        click.echo("  no images yet (scripts/panel_images.sh)")
+
+
+@images.command("sheet")
+@click.argument("episode_code")
+@click.option("--out", type=click.Path(path_type=Path), default=None,
+              help="Default: build/images/<EPISODE_CODE>")
+def images_sheet(episode_code: str, out: Path | None) -> None:
+    """Copy the current images into a folder with an index.html you can open."""
+    from app.adapters.storage import store_from_settings
+    from app.control.images import write_sheet
+    from app.db import connect
+
+    s = get_settings()
+    out = out or REPO_ROOT / "build" / "images" / episode_code
+    with connect(s.database_url) as conn:
+        index = _img_call(lambda: write_sheet(conn, store_from_settings(s), episode_code, out))
+    rel = index.relative_to(REPO_ROOT) if index.is_relative_to(REPO_ROOT) else index
+    click.echo(f"open it on your Mac with: open {rel}")
+
+
+@images.command("approve")
+@click.argument("episode_code")
+@click.argument("panel_id", type=PANEL_CHOICE)
+@click.option("--attempt", type=int, required=True)
+def images_approve(episode_code: str, panel_id: str, attempt: int) -> None:
+    """Editor: approve one image for a panel (it becomes cleared for production)."""
+    from app.control.images import decide
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        _img_call(lambda: decide(conn, episode_code, panel_id, attempt, "approved", None))
+    click.echo(f"{episode_code} {panel_id} attempt {attempt} approved")
+
+
+@images.command("reject")
+@click.argument("episode_code")
+@click.argument("panel_id", type=PANEL_CHOICE)
+@click.option("--attempt", type=int, required=True)
+@click.option("--note", required=True, help="What to fix; the next drawing of this panel is told")
+def images_reject(episode_code: str, panel_id: str, attempt: int, note: str) -> None:
+    """Editor: reject an image with a note; run generate again to redraw that panel."""
+    from app.control.images import decide
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        _img_call(lambda: decide(conn, episode_code, panel_id, attempt, "rejected", note))
+    click.echo(f"{episode_code} {panel_id} attempt {attempt} rejected; redraw with scripts/panel_images.sh")
+
+
 @main.group()
 def trace() -> None:
     """Section 1.3: follow one episode end to end."""

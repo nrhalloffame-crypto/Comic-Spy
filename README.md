@@ -45,6 +45,20 @@ cs storyboard show CS-001                                  # Kristen's lines, pa
 cs storyboard revise CS-001 --note "…" [--note "…"]        # editor: send it back; Agent 2 rewrites (history kept)
 ```
 
+### Panel illustrations (Agent 3)
+
+```bash
+scripts/panel_images.sh CS-001               # Gemini draws the current storyboard's panels, then builds the review page
+open build/images/CS-001/index.html          # look at them (newest attempt first)
+cs images approve CS-001 P1 --attempt 1      # editor: cleared for production (one approved image per panel)
+cs images reject CS-001 P2 --attempt 1 --note "Peter should be mid-dodge"   # redrawn on the next run, told why
+scripts/panel_images.sh CS-001 --panel P2    # redraw one panel now
+cs images list CS-001                        # attempts, decisions and spend
+```
+
+About $0.07 per image from the Google Cloud credit. Comic Spy stops at `IMAGE_SPEND_LIMIT_USD` (default $250, all image
+requests ever) and `MAX_IMAGE_ATTEMPTS_PER_PANEL` (default 3 per storyboard revision); Google's $70/month cap sits above both.
+
 ### Reference Library (inspiration Shorts)
 
 ```bash
@@ -122,6 +136,7 @@ The schema is at **0009** (`cs db version`):
 | 0007_comic_from_sources | Comic side may be verified from quoted sources (two approved sites, one database) |
 | 0008_reference_library | Reference Library: style guides and editor-reviewed technique moments from the inspiration Shorts |
 | 0009_storyboard_notes | Editor revision notes on storyboards (permanent, login recorded) |
+| 0010_panel_images | Panel illustrations: every Gemini image request with its cost, and the editor's approve/reject (mirrored into clearances) |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

@@ -90,7 +90,17 @@ class Settings(BaseModel, frozen=True):
     gemini_usd_per_mtok_in: float = Field(default=0.30, ge=0)
     gemini_usd_per_mtok_out: float = Field(default=2.50, ge=0)
     reference_max_cost_usd: float = Field(default=1.0, gt=0)
-    max_image_attempts_per_panel: int = Field(default=3, ge=1, le=10)  # caps image spend per Short
+    # Panel illustrations: Gemini 3.1 Flash Image (GA 2026-05-28, global). Prices per million tokens from
+    # Vertex AI pricing: input $0.50, text out $3, image out $60 (a 1K image is 1120 tokens, ~$0.067).
+    image_model: str = "gemini-3.1-flash-image"
+    image_size: Literal["512", "1K", "2K"] = "1K"
+    image_usd_per_mtok_in: float = Field(default=0.50, ge=0)
+    image_usd_per_mtok_out_text: float = Field(default=3.0, ge=0)
+    image_usd_per_mtok_out_image: float = Field(default=60.0, ge=0)
+    # Comic Spy's own guard, under Google's $70/month cap: stop all image requests once recorded image
+    # cost (every request ever, all episodes) reaches this; and cap requests per storyboard panel.
+    image_spend_limit_usd: float = Field(default=250.0, gt=0)
+    max_image_attempts_per_panel: int = Field(default=3, ge=1, le=10)
     voicestudio_url: str = "http://127.0.0.1:3900"
     voicestudio_api_key: SecretStr | None = None
     youtube_channel_id: str | None = None  # channel only; OAuth lives with the publisher

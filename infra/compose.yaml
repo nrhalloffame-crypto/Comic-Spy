@@ -127,6 +127,10 @@ services:
       VERTEX_KEY_FILE: /run/secrets/vertex_sa
       REFERENCE_MODEL: ${REFERENCE_MODEL:-gemini-3.8-flash}
       REFERENCE_MAX_COST_USD: ${REFERENCE_MAX_COST_USD:-1.0}
+      IMAGE_MODEL: ${IMAGE_MODEL:-gemini-3.1-flash-image}
+      IMAGE_SIZE: ${IMAGE_SIZE:-1K}
+      IMAGE_SPEND_LIMIT_USD: ${IMAGE_SPEND_LIMIT_USD:-250}
+      MAX_IMAGE_ATTEMPTS_PER_PANEL: ${MAX_IMAGE_ATTEMPTS_PER_PANEL:-3}
       VOICESTUDIO_URL: ${VOICESTUDIO_URL:-http://host.docker.internal:3900}
       VOICESTUDIO_API_KEY: ${VOICESTUDIO_API_KEY:-}
     secrets: [vertex_sa]
