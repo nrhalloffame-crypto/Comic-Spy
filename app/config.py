@@ -100,6 +100,13 @@ class Settings(BaseModel, frozen=True):
     # Comic Spy's own guard, under Google's $70/month cap: stop all image requests once recorded image
     # cost (every request ever, all episodes) reaches this; and cap requests per storyboard panel.
     image_spend_limit_usd: float = Field(default=250.0, gt=0)
+    # Kristen's voice: Gemini-TTS on Vertex AI (same project, credit and $70 cap as images). Prices are set
+    # at the higher of Gemini 3.1 Flash TTS ($1 / $20) and Gemini 3.8 Flash TTS from 2027 ($0.50 / $18) per
+    # million text-in / audio-out tokens; 25 audio tokens per second, so a 30-second Short is about $0.02.
+    tts_model: str = "gemini-3.8-flash-tts"
+    tts_usd_per_mtok_in: float = Field(default=1.0, ge=0)
+    tts_usd_per_mtok_out: float = Field(default=20.0, ge=0)
+    voice_spend_limit_usd: float = Field(default=20.0, gt=0)
     max_image_attempts_per_panel: int = Field(default=3, ge=1, le=10)
     voicestudio_url: str = "http://127.0.0.1:3900"
     voicestudio_api_key: SecretStr | None = None

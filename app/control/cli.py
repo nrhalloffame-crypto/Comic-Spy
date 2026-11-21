@@ -903,6 +903,125 @@ def images_reject(episode_code: str, panel_ids: tuple[str, ...], all_panels: boo
     click.echo("redraw with: scripts/panel_images.sh " + episode_code)
 
 
+# --- Kristen's voice (Gemini-TTS on Vertex AI) --------------------------------------------------------
+
+@main.group()
+def voice() -> None:
+    """Pick Kristen's voice from Gemini-TTS samples."""
+
+
+def _voice_call(fn):
+    from app.control.voice import VoiceError
+
+    try:
+        return fn()
+    except VoiceError as exc:
+        raise click.ClickException(str(exc)) from None
+
+
+@voice.command("samples")
+@click.option("--episode", help="Read this episode's narration (shows real pacing); default: a short intro")
+@click.option("--voice", "voices", multiple=True, help="Gemini voice names (default: six to start from)")
+@click.option("--as", "actor")
+def voice_samples(episode: str | None, voices: tuple[str, ...], actor: str | None) -> None:
+    """Gemini voices read the same script in Kristen's style (runs in the render service)."""
+    from app.adapters.http import ProviderError
+    from app.adapters.storage import store_from_settings
+    from app.adapters.vertex import GeminiVertex, ServiceAccountToken, SpeechPrices
+    from app.control.voice import DEFAULT_TEXT, DEFAULT_VOICES, KRISTEN_STYLE, episode_narration, samples, total_spend
+    from app.db import connect
+
+    s = get_settings()
+    if not s.vertex_key_file:
+        raise click.ClickException("VERTEX_KEY_FILE is not set; run this in the render service "
+                                   "(scripts/voice_samples.sh)")
+    prices = SpeechPrices(s.tts_usd_per_mtok_in, s.tts_usd_per_mtok_out)
+    try:
+        gemini = GeminiVertex(ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
+                              location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
+                              usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+        with connect(s.database_url, autocommit=True) as conn:
+            text = _voice_call(lambda: episode_narration(conn, episode)) if episode else DEFAULT_TEXT
+            outcomes = _voice_call(lambda: samples(
+                conn, store_from_settings(s), gemini, env=s.app_env.value, voices=list(voices or DEFAULT_VOICES),
+                text=text, style=KRISTEN_STYLE, model=s.tts_model, prices=prices,
+                spend_limit=s.voice_spend_limit_usd, actor=_identity(actor)))
+            spent = total_spend(conn)
+    except ProviderError as exc:
+        raise click.ClickException(str(exc)) from None
+    for o in outcomes:
+        if o.skipped:
+            click.echo(f"{o.voice}: skipped - {o.skipped}")
+        elif o.error:
+            click.echo(f"{o.voice}: FAILED - {o.error}  (~${o.cost:.4f})")
+        else:
+            click.echo(f"{o.voice}: {o.seconds:.1f}s  (~${o.cost:.4f})")
+    click.echo(f"this run ~${sum(o.cost for o in outcomes):.4f}; all speech so far ~${spent:.2f} of "
+               f"VOICE_SPEND_LIMIT_USD=${s.voice_spend_limit_usd:.0f}")
+
+
+@voice.command("list")
+def voice_list() -> None:
+    """Samples, decisions, spend and Kristen's current voice."""
+    from app.control.voice import current_voice, list_samples, total_spend
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        rows, chosen, spent = list_samples(conn), current_voice(conn), total_spend(conn)
+    click.echo("Kristen's voice: " + (f"{chosen['voice']} (sample {chosen['sample_request_id']}, {chosen['model']}, "
+                                      f"approved by {chosen['decided_by']})" if chosen else "not chosen yet"))
+    click.echo(f"speech spend so far ~${spent:.2f}")
+    for r in rows:
+        state = r["decision"] or ("failed" if r["outcome"] != "generated" else "waiting")
+        secs = f"{float(r['seconds']):.1f}s" if r["seconds"] else "-"
+        extra = r["note"] or r["error"] or ""
+        click.echo(f"  #{r['id']} {r['voice']:<12} {state:<9} {secs:>6} ~${float(r['cost']):.4f}"
+                   + (f"  {extra[:150]}" if extra else ""))
+
+
+@voice.command("sheet")
+@click.option("--out", type=click.Path(path_type=Path), default=None, help="Default: build/voices")
+def voice_sheet(out: Path | None) -> None:
+    """Copy the samples into a folder with an index.html that plays them."""
+    from app.adapters.storage import store_from_settings
+    from app.control.voice import write_sheet
+    from app.db import connect
+
+    s = get_settings()
+    out = out or REPO_ROOT / "build" / "voices"
+    with connect(s.database_url) as conn:
+        index = write_sheet(conn, store_from_settings(s), out)
+    rel = index.relative_to(REPO_ROOT) if index.is_relative_to(REPO_ROOT) else index
+    click.echo(f"open it on your Mac with: open {rel}")
+
+
+@voice.command("approve")
+@click.argument("voice_name")
+@click.option("--sample", "sample_id", type=int, help="A specific sample id (default: that voice's newest)")
+def voice_approve(voice_name: str, sample_id: int | None) -> None:
+    """Editor: make this voice Kristen's voice for every narration."""
+    from app.control.voice import decide
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        rid = _voice_call(lambda: decide(conn, voice_name.capitalize(), "approved", None, sample_id))
+    click.echo(f"Kristen's voice is now {voice_name.capitalize()} (sample {rid})")
+
+
+@voice.command("reject")
+@click.argument("voice_name")
+@click.option("--note", required=True)
+@click.option("--sample", "sample_id", type=int)
+def voice_reject(voice_name: str, note: str, sample_id: int | None) -> None:
+    """Editor: reject a voice's sample with a note."""
+    from app.control.voice import decide
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        rid = _voice_call(lambda: decide(conn, voice_name.capitalize(), "rejected", note, sample_id))
+    click.echo(f"{voice_name.capitalize()} sample {rid} rejected")
+
+
 @main.group()
 def trace() -> None:
     """Section 1.3: follow one episode end to end."""

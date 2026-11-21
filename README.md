@@ -59,6 +59,19 @@ cs images list CS-001                        # attempts, decisions and spend
 About $0.07 per image from the Google Cloud credit. Comic Spy stops at `IMAGE_SPEND_LIMIT_USD` (default $250, all image
 requests ever) and `MAX_IMAGE_ATTEMPTS_PER_PANEL` (default 3 per storyboard revision); Google's $70/month cap sits above both.
 
+### Kristen's voice
+
+```bash
+scripts/voice_samples.sh                     # six Gemini voices read a short intro in Kristen's style
+scripts/voice_samples.sh --episode CS-001    # or read CS-001's narration (real pacing)
+open build/voices/index.html                 # listen
+cs voice approve Sulafat                     # editor: Kristen's voice for every narration
+cs voice reject Kore --note "too flat"
+cs voice list                                # samples, decisions, spend and the current voice
+```
+
+About a cent per sample from the Google Cloud credit; Comic Spy stops at `VOICE_SPEND_LIMIT_USD` (default $20).
+
 ### Reference Library (inspiration Shorts)
 
 ```bash
@@ -137,6 +150,7 @@ The schema is at **0009** (`cs db version`):
 | 0008_reference_library | Reference Library: style guides and editor-reviewed technique moments from the inspiration Shorts |
 | 0009_storyboard_notes | Editor revision notes on storyboards (permanent, login recorded) |
 | 0010_panel_images | Panel illustrations: every Gemini image request with its cost, and the editor's approve/reject (mirrored into clearances) |
+| 0011_voice | Kristen's voice: every speech request with its cost, and the editor's voice pick (append-only) |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 
