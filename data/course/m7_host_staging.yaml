@@ -9,7 +9,7 @@
 # estimates to confirm then. Readings are text pages added to the knowledge store, not watched.
 # Optional and paid (not watched by Gemini): Udemy "Make Motion Comics" (David Miller, ~2 h); the owner's notes
 # would become cards the same way.
-status: pending  # Gate 1
+status: approved  # Gate 1, owner "yes" 2026-11-22; video IDs still to fill in
 module: M7
 modules:
   M7: {title: "Host on location", videos: 8, minutes: "~170 (to confirm)"}

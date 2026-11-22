@@ -51,7 +51,7 @@ code (for example easing on push-ins, minimum hold times) are proposed separatel
 ## Module 7 · Host on location (added 2026-11-22)
 The owner asked for material on "a host walking or presenting". Pixar in a Box has none, so Module 7 adds eight
 free public videos (a narrator on screen, walking with weight on two and four legs, staging a walk and talk) and
-two Google readings on Veo prompting and reference images: `data/course/m7_host_staging.yaml`, Gate 1 pending.
+two Google readings on Veo prompting and reference images: `data/course/m7_host_staging.yaml`, Gate 1 approved 2026-11-22.
 After approval: fill in the video IDs from the creators' channels, extend the course tables for M7 and its
 channels, then the same watch → cards (Gate 2) → practice path. Its practice target is COMIC-5 (Kristen walks
 through the scene, narrating), built ahead of the course so the first run shows the starting point.
