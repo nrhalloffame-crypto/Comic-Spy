@@ -21,7 +21,9 @@ class FakeClaude:
         ids = re.findall(r"^\[(C-M3-\d\d)\] \(course card\)", system, re.MULTILINE)
         panels = [{"panel_id": p, "move": "push_in", "strength": "strong" if p == "P4" else "gentle",
                    "direction": "none", "ease": "ease_in_out", "still_beat_s": 0.4 if p == "P4" else 0,
-                   "settle_s": 0.6, "cue_style": "draw" if p == "P4" else "snap", "line_of_action": "none",
+                   "settle_s": 0.6, "cue_style": "draw" if p == "P4" else "snap",
+                   "target": "Flash's fist" if p == "P2" else "centre", "clip_direction": "", "clip_seconds": 0,
+                   "line_of_action": "none",
                    "feel": "calm", "cards_applied": ["C-M3-01"]} for p in ("P1", "P2", "P3", "P4", "P5")]
         if self.bad_first and self.calls == 1:
             panels[0]["move"] = "parallax"             # no depth layers: must be repaired
@@ -39,7 +41,9 @@ class FakeGemini:
 
         ids = re.findall(r"^\[(C-M3-\d\d)\]", prompt, re.MULTILINE)
         cards = [{"id": i, "status": "fail" if i == "C-M3-07" else "pass", "note": "seen", "at": "0:14"} for i in ids]
-        return GeminiResult({"cards": cards, "summary": "Smooth.", "top_fixes": ["Pause P4 longer"]},
+        assert "constant-speed push-in to the centre" in prompt          # judged against the current cut
+        return GeminiResult({"cards": cards, "summary": "Smooth.", "top_fixes": ["Pause P4 longer"],
+                             "improvement": "better", "what_improved": ["camera goes to the fist"]},
                             9000, 200, 0.004, model)
 
 
@@ -86,11 +90,12 @@ def test_plan_report_grade_and_redo(env, tmp_path):
                         VALUES (%s, 'M3', 'render', 1, %s::jsonb)""",
                      (ep, json.dumps({"plan_id": conn.execute(
                          "SELECT max(id) FROM course_practice WHERE step = 'plan'").fetchone()[0],
-                         "file": str(video), "compare_file": None})))
+                         "file": str(video)})))
         g = grade_practice(conn, FakeGemini(), settings, episode_code=CODE, module="M3", report_dir=tmp_path)
-    assert (g["passed"], g["graded"], g["result"]) == (11, 12, "pass")
+    assert (g["passed"], g["graded"], g["result"], g["improvement"]) == (11, 12, "pass", "better")
     card = open(g["report"]).read()
     assert "| C-M3-07 A beat of stillness before the reveal | FAIL |" in card and "Agent 2's card report" in card
+    assert "better than the current cut" in card and "camera goes to the fist" in card
 
     # The redo: Agent 2's next plan is briefed with Agent 4's failed cards.
     claude2 = FakeClaude()

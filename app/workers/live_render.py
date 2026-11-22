@@ -73,17 +73,19 @@ class Cue:
 class Motion:
     """How one panel moves when a motion plan is used (animation course practice; R1 and R2 in
     docs/plan/animation_course.md). Without a plan the renderer keeps its original constant-speed push-in."""
-    move: str = "push_in"        # push_in | parallax | hold
+    move: str = "push_in"        # push_in | pull_out | parallax | hold | clip (a Veo clip plays instead)
     strength: str = "medium"     # gentle | medium | strong
     direction: str = "none"      # left | right | up | down | none: drift that follows the line of action
     ease: str = "ease_in_out"    # ease_in_out | ease_out | linear
     still_beat: float = 0.0      # seconds the panel holds still before the move starts
     settle: float = 0.5          # seconds the panel holds still after the move, before the cut
     cue_style: str = "snap"      # snap | draw: how this panel's arrows and circles arrive
+    target: tuple[float, float] | None = None   # where an aimed move ends (push_in) or starts (pull_out), 0-1
 
 
-MOTION_MOVES = ("push_in", "parallax", "hold")
+MOTION_MOVES = ("push_in", "pull_out", "parallax", "hold", "clip")
 MOTION_STRENGTHS = {"gentle": 0.03, "medium": 0.06, "strong": 0.10}      # push-in zoom added over the move
+AIM_ZOOM = {"gentle": 0.15, "medium": 0.25, "strong": 0.40}               # zoom when the move travels to a target
 LAYER_STRENGTH = {"gentle": 0.6, "medium": 1.0, "strong": 1.3}            # scales the parallax layer zooms
 DRIFT = {"gentle": 0.35, "medium": 0.55, "strong": 0.75}                  # share of the zoom margin used to drift
 MOTION_DIRECTIONS = ("left", "right", "up", "down", "none")
@@ -329,6 +331,16 @@ def _planned_filter(cover: str, frames: int, layered: bool, m: Motion) -> str:
     e = ease_expr(m, frames)
     dx, dy = _drift(m.direction)
     d = DRIFT.get(m.strength, 0.55)
+    if m.move in ("push_in", "pull_out") and (m.target or m.move == "pull_out") and not (
+            layered and m.move == "parallax"):
+        # Aimed move: travel from the whole panel to the target (push_in) or from the target out (pull_out).
+        tx, ty = m.target or (0.5, 0.5)
+        zmax = AIM_ZOOM.get(m.strength, 0.25) if m.target else MOTION_STRENGTHS.get(m.strength, 0.06)
+        k = e if m.move == "push_in" else f"(1-{e})"
+        cx, cy = f"(0.5+{tx - 0.5:.4f}*{k})", f"(0.5+{ty - 0.5:.4f}*{k})"
+        return (f"[0:v]{cover},zoompan=z='1+{zmax}*{k}':d=1"
+                f":x='clip(iw*{cx}-iw/zoom/2,0,iw-iw/zoom)':y='clip(ih*{cy}-ih/zoom/2,0,ih-ih/zoom)'"
+                f":s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,format=yuv420p[v]")
     if not layered or m.move != "parallax":
         push = 0.0 if m.move == "hold" else MOTION_STRENGTHS.get(m.strength, 0.06)
         x = f"(iw-iw/zoom)/2*(1+{dx * d:.2f}*{e})"
