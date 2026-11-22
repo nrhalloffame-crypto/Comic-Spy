@@ -1783,8 +1783,9 @@ def course_practice_plan(episode_code: str, module: str) -> None:
 @click.option("--as", "actor")
 def course_practice_render(episode_code: str, module: str, out: str, actor: str | None) -> None:
     """Agent 3 renders the practice video from the newest shot list (render service): Veo animates each panel's
-    characters (about $0.08 per second of clip, reused when unchanged), each clip is checked for warping, each
-    beat's target is found in the art, then the motion comic is rendered over the moving pictures."""
+    characters (VIDEO_USD_PER_SECOND per second of clip, reused when unchanged); where Kristen isn't drawn, Veo
+    makes an 8-second shot of her walking through the panel from its art and her reference poses. Each clip is
+    checked, each beat's target is found in the art, then the motion comic is rendered over the moving pictures."""
     from app.adapters.http import ProviderError, post_json
     from app.adapters.storage import store_from_settings
     from app.adapters.vertex import GeminiVertex, ServiceAccountToken, animate_image
@@ -1801,11 +1802,11 @@ def course_practice_render(episode_code: str, module: str, out: str, actor: str 
                               timeout=s.provider_timeout_seconds, usd_per_mtok_in=s.gemini_usd_per_mtok_in,
                               usd_per_mtok_out=s.gemini_usd_per_mtok_out)
 
-        def animate(image, mime, prompt, secs):
+        def animate(image, mime, prompt, secs, references=None):
             return animate_image(post_json, token, project=s.google_cloud_project or "", location=s.video_location,
                                  model=s.video_model, image=image, mime=mime, prompt=prompt, seconds=secs,
                                  usd_per_second=s.video_usd_per_second, resolution=s.video_resolution,
-                                 timeout=s.provider_timeout_seconds)
+                                 timeout=s.provider_timeout_seconds, references=references)
     else:
         click.echo("no VERTEX_KEY_FILE: no clips or targets; still pictures with a centred camera")
     try:

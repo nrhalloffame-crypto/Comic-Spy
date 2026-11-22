@@ -20,7 +20,7 @@ from pathlib import Path
 from app.adapters.http import ProviderError
 from app.adapters.storage import ObjectStore, sha256_file, shared_key
 from app.contracts.handoffs import Panel, Storyboard
-from app.control.images import ImageError, approved_images
+from app.control.images import ImageError, _kristen_reference, approved_images
 
 STYLE = ("Animate this exact illustration for a vertical comic-explainer video. Keep its art style, colours, "
          "characters and composition exactly as they are. Add no new characters, objects or text, no camera cuts "
@@ -55,19 +55,25 @@ def total_spend(conn) -> float:
     return float(conn.execute("SELECT coalesce(sum(est_cost_usd), 0) FROM panel_clips").fetchone()[0])
 
 
-def clip_for(conn, panel_asset_key: str, model: str, prompt: str, seconds: int) -> tuple[str, str, str] | None:
+def clip_for(conn, panel_asset_key: str, model: str, prompt: str, seconds: int,
+             references: list[str] | None = None) -> tuple[str, str, str] | None:
     return conn.execute(
         """SELECT c.asset_key, c.sha256, c.object_key FROM panel_clips p
            JOIN assets a ON a.id = p.panel_asset_id JOIN assets c ON c.id = p.clip_asset_id
            WHERE a.asset_key = %s AND p.model = %s AND p.prompt = %s AND p.seconds = %s AND p.outcome = 'generated'
-           ORDER BY p.id DESC LIMIT 1""", (panel_asset_key, model, prompt, seconds)).fetchone()
+             AND p.reference_assets = %s::text[]
+           ORDER BY p.id DESC LIMIT 1""", (panel_asset_key, model, prompt, seconds, references or [])).fetchone()
 
 
 def make_clips(conn, store: ObjectStore, animate, *, env: str, episode_code: str, panels: list[str], model: str,
                seconds: int, usd_per_second: float, spend_limit: float, actor: str,
-               prompts: dict[str, str] | None = None) -> list[ClipOutcome]:
+               prompts: dict[str, str] | None = None,
+               references: dict[str, list[str]] | None = None) -> list[ClipOutcome]:
     """`animate(image, mime, prompt, seconds) -> ClipResult`. conn in autocommit: records commit as they happen.
-    `prompts` replaces the default motion prompt for those panels (practice runs direct their own motion)."""
+    `prompts` replaces the default motion prompt for those panels (practice runs direct their own motion).
+    `references` names Kristen's reference poses for a panel: that panel's clip is made by reference-to-video
+    (the art as the scene, Kristen from her approved poses), called as animate(..., references=[(bytes, mime)])."""
+
     row = conn.execute("""SELECT r.id, r.content FROM episodes e JOIN document_revisions r
                           ON r.id = e.current_storyboard_revision_id WHERE e.episode_code = %s""",
                        (episode_code,)).fetchone()
@@ -86,7 +92,9 @@ def make_clips(conn, store: ObjectStore, animate, *, env: str, episode_code: str
                 out.append(ClipOutcome(p.panel_id, error="no approved image"))
                 continue
             prompt = (prompts or {}).get(p.panel_id) or motion_prompt(p)
-            have = clip_for(conn, a["asset_key"], model, prompt, seconds)
+            poses = list((references or {}).get(p.panel_id) or [])
+            ref_keys = [f"KRISTEN-{x.upper().replace('_', '-')}" for x in poses]
+            have = clip_for(conn, a["asset_key"], model, prompt, seconds, ref_keys)
             if have:
                 out.append(ClipOutcome(p.panel_id, asset_key=have[0], reused=True))
                 continue
@@ -99,11 +107,15 @@ def make_clips(conn, store: ObjectStore, animate, *, env: str, episode_code: str
                                              (a["asset_key"],)).fetchone()
             src = store.fetch(a["object_key"], tmp / f"{p.panel_id}.src")
             try:
-                res = animate(src.read_bytes(), mime, prompt, seconds)
+                if poses:
+                    refs = [_kristen_reference(conn, store, x, tmp) for x in poses]
+                    res = animate(src.read_bytes(), mime, prompt, seconds, references=refs)
+                else:
+                    res = animate(src.read_bytes(), mime, prompt, seconds)
             except ProviderError as exc:
                 conn.execute("""INSERT INTO panel_clips (panel_asset_id, model, prompt, seconds, est_cost_usd, outcome,
-                                    error) VALUES (%s, %s, %s, %s, %s, 'failed', %s)""",
-                             (panel_db_id, model, prompt, seconds, exc.cost, str(exc)[:1000]))
+                                    error, reference_assets) VALUES (%s, %s, %s, %s, %s, 'failed', %s, %s)""",
+                             (panel_db_id, model, prompt, seconds, exc.cost, str(exc)[:1000], ref_keys))
                 if exc.status == 404:
                     raise ImageError(f"video model {model!r} isn't available to this project; set VIDEO_MODEL in "
                                      ".env") from None
@@ -112,23 +124,25 @@ def make_clips(conn, store: ObjectStore, animate, *, env: str, episode_code: str
                 out.append(ClipOutcome(p.panel_id, exc.cost, error=str(exc)))
                 continue
             digest = sha256_file_bytes(res.video)[:10]
-            path = tmp / f"{a['asset_key']}-clip-{digest}.mp4"
+            kind = "host-clip" if poses else "clip"      # Kristen's shots are named apart from plain animation
+            path = tmp / f"{a['asset_key']}-{kind}-{digest}.mp4"
             path.write_bytes(res.video)
             key = shared_key(env, "panel-clips", path.name)
             store.put_immutable(key, path, "video/mp4")
             provenance = {"origin": "generated_graphic", "created_by": "panel_clips", "tool": res.model,
-                          "prompt_or_brief_ref": f"animated {a['asset_key']}", "source_refs": [a["asset_key"]]}
+                          "prompt_or_brief_ref": f"{'reference-to-video from' if poses else 'animated'} "
+                                                 f"{a['asset_key']}", "source_refs": [a["asset_key"], *ref_keys]}
             with conn.transaction():
                 clip_id = conn.execute(
                     """INSERT INTO assets (asset_key, kind, object_key, sha256, content_type, byte_size, provenance,
                                            created_by)
                        VALUES (%s, 'graphic', %s, %s, 'video/mp4', %s, %s::jsonb, %s) RETURNING id""",
-                    (f"{a['asset_key']}-CLIP-{digest}", key, sha256_file(path), path.stat().st_size,
+                    (f"{a['asset_key']}-{kind.upper()}-{digest}", key, sha256_file(path), path.stat().st_size,
                      json.dumps(provenance), actor)).fetchone()[0]
                 conn.execute("""INSERT INTO panel_clips (panel_asset_id, model, prompt, seconds, est_cost_usd, outcome,
-                                    clip_asset_id) VALUES (%s, %s, %s, %s, %s, 'generated', %s)""",
-                             (panel_db_id, res.model, prompt, seconds, res.cost_usd, clip_id))
-            out.append(ClipOutcome(p.panel_id, res.cost_usd, f"{a['asset_key']}-CLIP-{digest}"))
+                                    clip_asset_id, reference_assets) VALUES (%s, %s, %s, %s, %s, 'generated', %s, %s)""",
+                             (panel_db_id, res.model, prompt, seconds, res.cost_usd, clip_id, ref_keys))
+            out.append(ClipOutcome(p.panel_id, res.cost_usd, f"{a['asset_key']}-{kind.upper()}-{digest}"))
     return out
 
 

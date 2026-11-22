@@ -269,3 +269,20 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   the still panel if it fails. A clip is slowed at most 1.15x, then holds its last frame; the comic camera runs over
   it. About $3-4 the first run; clips are reused when the directions don't change. Practice runs only.
 
+
+## Kristen walks through the scene (2026-11-22)
+
+- Owner: "did the agents learn the skills to make it where kristen is walking through the scene narrating" (no:
+  image-to-video can only animate what is drawn, and Kristen is drawn only in P1 and P5). Chose Veo 3.1
+  reference-to-video ("Ingredients to Video") plus a Module 7 course on host staging, tested on CS-001 P2-P4.
+- Veo can't combine a first frame with reference images, so a Kristen panel is a new 8-second shot made from three
+  asset references: the panel's approved art (the scene) and her approved poses `reference_portrait` and
+  `walking_toward_camera` (cleared Kristen references only). `veo-3.1-fast-generate-001`, 9:16, video only;
+  $0.80 a clip at the configured $0.10/s, inside `VIDEO_SPEND_LIMIT_USD`. Migration 0020 records the reference
+  assets with each clip so a clip is reused only when they match.
+- Agent 2 stages her in every panel she isn't drawn in (`host`: entrance, action on the narration, what she must
+  never cover); there the clip stages the shot, so beats hold the camera with no effects or sound words, and the
+  panel's arrows and circles are left out (they were placed on the old art). Agent 3 checks the clip for her look,
+  cat-like walk, warping and covering the evidence, and falls back to the still panel if it fails. Agent 4 grades
+  COMIC-5 "Kristen walks through the scene, narrating". Practice runs only.
+- Trade-off to judge on the first run: the scene is Veo's re-creation of the panel, not the approved art itself.

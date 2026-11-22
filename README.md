@@ -233,6 +233,7 @@ The schema is at **0019** (`cs db version`):
 | 0017_knowledge | Agent briefings (pgvector): searchable passages, lessons and editor decisions, work summaries, what each job was briefed with |
 | 0018_course | Animation course: the approved Pixar in a Box catalogue and Gemini's study notes per viewing, with cost |
 | 0019_course_practice | Animation course practice runs: Agent 2's motion plan and card report, the preview, Agent 4's grade |
+| 0020_clip_references | Veo clips made from reference images (Kristen walking through a panel) record which references made them |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 
