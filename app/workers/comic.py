@@ -143,6 +143,19 @@ def camera_filter(path: CameraPath) -> str:
             f"setsar=1,format=yuv420p[v]")
 
 
+MAX_STRETCH = 1.15   # a clip is slowed at most this much (more reads as slow motion); then its last frame holds
+
+
+def clip_camera_filter(path: CameraPath, seconds: float, clip_seconds: float) -> str:
+    """The comic camera over an animated clip: the clip plays at (nearly) natural speed, its last frame holds
+    for any time left, and the same word-timed camera path moves over it."""
+    stretch = min(max(seconds / clip_seconds, 1.0), MAX_STRETCH) if clip_seconds > 0 else 1.0
+    still = camera_filter(path)
+    moves = still.split("zoompan=", 1)[1]
+    return (f"[0:v]{HI},setpts=PTS*{stretch:.4f},fps={FPS},tpad=stop_mode=clone:stop_duration={seconds + 1:.2f},"
+            f"zoompan={moves}")
+
+
 def screen_point(path: CameraPath, t: float, target: tuple[float, float]) -> tuple[float, float]:
     """Where a point of the panel art sits on screen at time t (0-1), kept inside the safe area."""
     z, cx, cy = path.state_at(t)

@@ -72,3 +72,16 @@ def test_word_timed_push_moves_then_holds(tmp_path):
 def test_sound_word_card_renders(tmp_path):
     out = cm.sound_word_png("ffmpeg", REPO_ROOT / "assets/fonts/Bangers-Regular.ttf", "WHAM!", tmp_path / "w.png")
     assert out.stat().st_size > 2000
+
+
+@needs_ffmpeg
+def test_comic_camera_runs_over_an_animated_clip(tmp_path):
+    s = load_settings({"DATABASE_URL": "postgresql://x/y", "APP_ENV": "test", "STORAGE_BACKEND": "local"})
+    clip = tmp_path / "clip.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=360x640:r=24:d=4", "-pix_fmt",
+                    "yuv420p", str(clip)], check=True)
+    path = cm.camera_path(cm.ComicPanel((B(0.5, "push_to", (0.5, 0.4), "strong"),)), 5.0)
+    out = lr.render_segment(s, REPO_ROOT / "tests/fixtures/kristen/inspecting_clue.png", "screen_setup", 5.0,
+                            tmp_path / "seg.mp4", clip=clip, comic_path=path)
+    assert abs(lr.media_seconds(s, out) - 5.0) < 0.05          # 4 s clip, slowed to 4.6 s, last frame held
+    assert "setpts=PTS*1.1500" in cm.clip_camera_filter(path, 5.0, 4.0)

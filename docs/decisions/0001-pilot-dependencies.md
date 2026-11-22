@@ -255,3 +255,17 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   (described, not shown: the owner asked for no side-by-side); a pass needs 80% of applicable cards and "better" or
   "clearly better".
 
+## Motion comic and natural character movement (2026-11-22)
+
+- Owner: "movement in each scene that matches the narration … like a comic book" (chose word-timed camera and comic
+  effects, action effects, sound words, transitions, narration boxes), then "natural movements of every character
+  in each scene" (chose Veo on all five panels with the comic camera on top).
+- `app/workers/comic.py`: shot beats tied to phrases Kristen says (matched word for word in that panel's lines),
+  one eased camera path per panel, jolts that die out in 0.3 s, speed lines, impact bursts and sound words placed on
+  the target inside the safe area, comic narration boxes, panel borders, slide/wipe/iris transitions that keep each
+  panel on its narration time. Fonts: Bangers and Comic Neue (SIL OFL).
+- Every panel's characters are animated by Veo from the approved art, from Agent 2's per-character directions (camera
+  held still; faces, glasses, lettering unchanged). Agent 3 has Gemini check each clip for warping and falls back to
+  the still panel if it fails. A clip is slowed at most 1.15x, then holds its last frame; the comic camera runs over
+  it. About $3-4 the first run; clips are reused when the directions don't change. Practice runs only.
+

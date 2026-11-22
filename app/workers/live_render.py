@@ -399,8 +399,14 @@ def render_segment(settings: Settings, panel: Path, purpose: str, seconds: float
     frames = max(int(round(seconds * FPS)), 1)
     loop = ["-loop", "1", "-framerate", str(FPS), "-t", f"{seconds:.3f}"]
     if clip is not None:
+        if comic_path is not None:
+            from app.workers.comic import clip_camera_filter
+
+            graph = clip_camera_filter(comic_path, seconds, media_seconds(settings, clip))
+        else:
+            graph = clip_filter(seconds, media_seconds(settings, clip))
         args = [settings.ffmpeg_bin, "-y", "-v", "error", "-i", str(clip),
-                "-filter_complex", clip_filter(seconds, media_seconds(settings, clip)), "-map", "[v]",
+                "-filter_complex", graph, "-map", "[v]",
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-an",
                 "-frames:v", str(frames), str(out)]
         result = subprocess.run(args, capture_output=True, text=True)
