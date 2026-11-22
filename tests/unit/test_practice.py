@@ -232,3 +232,15 @@ def test_kristen_walks_through_panels_she_isnt_drawn_in():
     qa = HOST_QA_PROMPT.format(scene="a newsstand", action=walk["action"], keep_clear="the comic cover")
     assert "she covers the comic cover" in qa and "{" not in qa.replace('{"ok"', "")
     assert [c["id"] for c in comic_checks(good)][-1] == "COMIC-5" and len(comic_checks(plan())) == 4
+
+
+def test_module_7_cards_build_on_m3():
+    from app.control.practice import cards_text, load_cards
+
+    cards = load_cards("M7")
+    ids = [c["id"] for c in cards]
+    assert ids[:12] == [f"C-M3-{i:02d}" for i in range(1, 13)] and ids[12:] == [f"C-M7-{i:02d}" for i in range(1, 11)]
+    for c in cards[12:]:
+        assert c["title"] and c["principle"] and c["do"]["agent2"] and c["do"]["agent3"] and c["check"]
+        assert c["done_wrong"] and c["sources"] and "#190" not in c["sources"]   # #190 was never watched
+    assert "[C-M7-01] (course card) Kristen walks like a cat" in cards_text(cards)

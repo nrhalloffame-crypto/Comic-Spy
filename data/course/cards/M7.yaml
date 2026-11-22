@@ -1,0 +1,110 @@
+# Animation course, module M7 Host on location: principle cards (docs/plan/animation_course.md, Module 7).
+# From the Module 7 notes (build/course/M7.md: #191-#197; #190 retired, Gemini never saw it) and the Google
+# Developer forum walkthrough of Veo reference images. Mirrors the Gate 2 review doc. status: proposed until the
+# editor approves. Practice runs for M7 also brief the M3 cards (M7 builds on them).
+# Kristen is a cat: she walks on all fours. Her walking shots are Veo reference-to-video clips (the panel's art +
+# her reference poses), so most "do" lines are about what Agent 2 asks Veo for and what Agent 3/4 reject.
+module: M7
+status: proposed
+builds_on: [M3]
+cards:
+  - id: C-M7-01
+    title: "Kristen walks like a cat, not a person on all fours"
+    agents: [script, render, editorial]
+    principle: "Cats walk on their toes with their heels raised high. Each back paw lands about where the front paw on that side just lifted, the four legs fall one after another (never in pairs), front legs fold at the wrist as they lift while back legs stay straighter."
+    do:
+      agent2: "In host.action say how she walks: 'pads in on all fours, paws placed one after another, heels high'. Ask for a three-quarter angle so all four legs read; avoid walking straight at the camera."
+      agent3: "Reject a clip where her legs move in matching pairs, her heels touch the ground, or she moves like a person crawling."
+    done_wrong: "Kristen shuffles forward with front and back legs swinging together, flat on her heels, like someone in a cat costume."
+    check: "Her walk reads as a cat's: four separate footfalls, raised heels, front wrists folding as they lift."
+    sources: "#194 1:27, 2:34, 4:07, 8:07; #195 0:43"
+  - id: C-M7-02
+    title: "Her weight dips and rises with each step"
+    agents: [script, render, editorial]
+    principle: "A walk is a controlled fall: the body drops as a leg takes the weight and lifts as it passes over it. Without that, a character floats. For a four-legged walk the rise and fall is gentle, not a bounce."
+    do:
+      agent2: "Ask for 'a gentle rise and fall in her shoulders and hips with each step'. Never ask for a bouncy or hopping walk."
+      agent3: "Reject clips where she glides at one height, or bobs so hard her glasses and face blur on a phone."
+    done_wrong: "Kristen slides through the scene at a fixed height, like a cut-out pulled across the background."
+    check: "Her body has a small, regular rise and fall; her face stays readable."
+    sources: "#193 7:15, 9:38, 11:40; #194 11:40, 16:43; #195 1:50, 8:19"
+  - id: C-M7-03
+    title: "Planted paws stick to the ground"
+    agents: [script, render, editorial]
+    principle: "A paw on the ground does not move until it lifts. If the camera or background moves at a different speed from her steps, she skates."
+    do:
+      agent2: "When the camera follows her, say so ('the camera tracks with her at walking pace') rather than asking for a separate push-in."
+      agent3: "Reject clips where a planted paw slides, sinks below the floor or lifts early; keep the comic camera still on her panels (it would make her skate)."
+    done_wrong: "Kristen's paws drift across the floor while she walks, as if the floor were ice."
+    check: "No paw slides while it's on the ground."
+    sources: "#195 1:11, 4:54, 14:48; #196 (render notes); #193 12:18"
+  - id: C-M7-04
+    title: "Head steady, eyes on what she's talking about"
+    agents: [script, render, editorial]
+    principle: "Cats hold their heads level while the body moves. Where she looks is where the viewer looks: her gaze and her nose lead to the evidence as she names it."
+    do:
+      agent2: "In host.action, tie each look to a phrase: 'glances up at the screen on \"the movie\", turns her nose to the cover on \"issue one\"'."
+      agent3: "Reject clips where her head bobs with every step or she stares into empty space while naming something."
+    done_wrong: "Kristen's head nods with each step and her eyes wander to the edge of the frame while she names the comic."
+    check: "Her head is steady and she looks at what she's naming, on the word."
+    sources: "#195 3:20, 11:08; #194 25:00; #196 4:36"
+  - id: C-M7-05
+    title: "Coat and tail trail behind her, then settle"
+    agents: [script, render, editorial]
+    principle: "Loose things follow the body a moment late: the coat hem swings back as a leg drives forward, the tail sways after the hips. When she stops they come to rest. (C-M3-12 still applies: small, and never stealing focus.)"
+    do:
+      agent2: "Name one trailing motion at most: 'her coat hem sways with her steps and settles when she sits'."
+      agent3: "Reject clips where the coat or tail moves stiffly with her body, warps, or keeps moving after she stops."
+    done_wrong: "The coat is frozen to her body while she walks, then flaps on its own once she has sat down."
+    check: "Coat and tail lag a little behind her movement and are still soon after she stops."
+    sources: "#193 15:33, 18:31; #194 23:38; #195 2:46"
+  - id: C-M7-06
+    title: "Walk with a purpose: enter, show, stop"
+    agents: [script, render, editorial]
+    principle: "In a walk-and-talk the walk carries the viewer to the next piece of information, and stopping marks the turning point. A walk that only fills time is dead air."
+    do:
+      agent2: "Every host.action has three parts: where she enters, the evidence she walks to, where she stops. She stops before the key phrase; on the reveal (P4) she stops or sits and stays still."
+      agent3: "Reject clips where she is still walking when the panel's key phrase lands, or wanders without arriving anywhere."
+    done_wrong: "Kristen strolls across the reveal panel the whole time and is still moving when the narration says what the difference is."
+    check: "Each walk ends at the evidence, and she is still for the key phrase and the whole reveal."
+    sources: "#196 0:21, 9:14, 11:24; #192 31:14"
+  - id: C-M7-07
+    title: "Lead with her face; start wide, end on her"
+    agents: [script, render, editorial]
+    principle: "A camera leading a walking presenter keeps the face visible; a camera tracking alongside keeps her centred as she crosses a scene. Starting wide and letting her walk into a closer shot shows the place, then the presenter."
+    do:
+      agent2: "Pick one camera per shot: 'the camera leads her as she walks toward the viewer at a three-quarter angle' or 'the camera tracks alongside her'. Start wide enough to show the panel's scene."
+      agent3: "Reject clips that combine several camera moves, or crop her paws, tail or face against the 9:16 edges or the caption zone."
+    done_wrong: "The camera follows behind her for the whole panel, so the viewer only ever sees her back and coat."
+    check: "Her face is visible while she presents; one clear camera move; she stays inside the safe area."
+    sources: "#196 4:36, 5:13, 7:54; #197 17:47, 20:50; #194 (storyboard notes)"
+  - id: C-M7-08
+    title: "One action and one camera per 8-second shot"
+    agents: [script, render, editorial]
+    principle: "Veo reference shots are 8 seconds and keep a character consistent best when each prompt asks for one focused action and one camera setup. About 20-25 words of narration fit one shot."
+    do:
+      agent2: "Keep host.action to one walk and one gesture (point, glance or sit), not a chain of five actions; if the panel's narration is much longer than one shot, note it."
+      agent3: "Reuse the same reference pair for every Kristen shot in an episode; reject shots where she changes look between panels."
+    done_wrong: "The prompt asks Kristen to enter, jump on a desk, point twice, turn and sit in 8 seconds; Veo garbles half of it."
+    check: "Each Kristen shot shows one clear action; she looks the same in every panel."
+    sources: "Google Developer forum, Veo reference images walkthrough (2025)"
+  - id: C-M7-09
+    title: "Ground her in the scene"
+    agents: [script, render, editorial]
+    principle: "A character feels in a place, not pasted on, when she casts a soft contact shadow, passes between foreground and background objects, and the background stays a little quieter than she is."
+    do:
+      agent2: "Mention one depth cue: 'she walks behind the desk edge in the foreground' or 'a soft shadow under her paws'."
+      agent3: "Reject clips where she floats with no shadow, has a cut-out outline, or the background competes with her white fur."
+    done_wrong: "Kristen looks pasted on top of the panel: no shadow, same sharpness as the flat background, no overlap with anything."
+    check: "She has a contact shadow and sits in the scene's depth; she stays the clearest thing in the frame."
+    sources: "#192 14:15, 15:20, 73:11, 86:20; #191 9:34"
+  - id: C-M7-10
+    title: "Small touches make her a presenter, not a passer-by"
+    agents: [script, render, editorial]
+    principle: "A small interaction with the scene (a paw on the comic, a nudge of her glasses) and eyes that move every few seconds make a character feel alive and present. Held poses with quick changes read sharper than slow drifting."
+    do:
+      agent2: "Give her one small touch per Kristen panel, tied to a phrase: 'taps a paw on the cover on \"right here\"'."
+      agent3: "Reject clips with a fixed stare for the whole shot or slow, floaty gestures that never settle."
+    done_wrong: "Kristen walks in and stares straight ahead for eight seconds without touching or looking at anything."
+    check: "Each Kristen panel has one small, clear interaction, and her eyes are alive."
+    sources: "#191 0:58, 14:56; #192 31:14, 50:11"

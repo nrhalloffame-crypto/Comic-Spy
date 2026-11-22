@@ -42,10 +42,12 @@ class PracticeError(RuntimeError):
 # ---------------------------------------------------------------------------
 
 def load_cards(module: str) -> list[dict]:
+    """A module's cards, after the cards of the modules it builds on (M7 Host on location builds on M3)."""
     path = CARDS_DIR / f"{module}.yaml"
     if not path.is_file():
         raise PracticeError(f"no cards for {module} yet ({path.name})")
-    return yaml.safe_load(path.read_text(encoding="utf-8"))["cards"]
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return [c for m in data.get("builds_on") or [] for c in load_cards(m)] + data["cards"]
 
 
 def cards_text(cards: list[dict]) -> str:
