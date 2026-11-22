@@ -82,6 +82,9 @@ scripts/course_watch.sh --limit 5            # Phase 2: Gemini watches the first
 scripts/course_watch.sh                      # then the rest (189 videos, about $4; stops at COURSE_SPEND_LIMIT_USD)
 cs course status                             # notes per module, spend, any video that needs a re-watch
 open build/course/M3.md                      # the notes, one file per module
+scripts/course_practice.sh CS-001 M3         # practice: Agent 2 plans motion from the M3 cards, Agent 3 renders,
+                                             # Agent 4 grades; run again for the redo with Agent 4's feedback
+open build/renders/CS-001/compare-M3-*.mp4   # current cut | practice, side by side; scorecard in build/course/
 ```
 
 Plan and gates: [`docs/plan/animation_course.md`](docs/plan/animation_course.md); the approved video list is
@@ -207,7 +210,7 @@ Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console 
 
 ### Migration version
 
-The schema is at **0018** (`cs db version`):
+The schema is at **0019** (`cs db version`):
 
 | Version | Adds |
 | --- | --- |
@@ -229,6 +232,7 @@ The schema is at **0018** (`cs db version`):
 | 0016_panel_clips | Veo-animated clips of approved panels (preview test), with their cost |
 | 0017_knowledge | Agent briefings (pgvector): searchable passages, lessons and editor decisions, work summaries, what each job was briefed with |
 | 0018_course | Animation course: the approved Pixar in a Box catalogue and Gemini's study notes per viewing, with cost |
+| 0019_course_practice | Animation course practice runs: Agent 2's motion plan and card report, the preview, Agent 4's grade |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

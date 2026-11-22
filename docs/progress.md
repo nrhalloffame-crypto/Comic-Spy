@@ -49,8 +49,10 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
 
 ## Animation course (docs/plan/animation_course.md)
 - ✅ Plan approved; ✅ Gate 1 catalogue approved (189 videos)
-- 🟡 Phase 2 viewing built (`scripts/course_watch.sh`); first run pending
-- ⬜ Phase 3 cards and cheat sheets (Gate 2) · ⬜ Phase 4 practice · ⬜ Phase 5 exam (Gate 3) · ⬜ graduation
+- ✅ Phase 2 notes: 188 of 189 videos (one artist profile to re-watch)
+- 🟡 Phase 3: M3 Animation cards drafted for Gate 2 review; M1, M2, M4–M6 to come
+- 🟡 Phase 4: practice runs built (`scripts/course_practice.sh`), R1/R2 motion behind a plan; first CS-001 run pending
+- ⬜ Phase 5 exam (Gate 3) · ⬜ graduation
 
 ## 5 · Publishing and memory 🟡
 - 🟡 5.1–5.3 Checks are enforced before upload, the session reference is saved before sending, scheduling starts disabled and can be paused. Real uploads are Milestone 4.

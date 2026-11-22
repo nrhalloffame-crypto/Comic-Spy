@@ -104,23 +104,13 @@ def make_depths(conn, store: ObjectStore, gemini, *, env: str, episode_code: str
     return out
 
 
-def parallax_preview(conn, store: ObjectStore, settings, gemini, *, episode_code: str, out_dir: Path,
-                     actor: str) -> tuple[Path, list[DepthOutcome], float]:
-    """Re-render the current storyboard with 2.5D parallax, as a preview file only (no render record, no
-    approval). Reuses the approved panels, Kristen's existing narration for each line and the cue positions of
-    the newest animatic; only missing depth maps are paid for. Returns (video, depth outcomes, seconds)."""
-    import datetime as dt
-    import shutil
-
-    from app.adapters.vertex import ImagePrices
+def preview_inputs(conn, store: ObjectStore, episode_code: str, tmp: Path):
+    """What a preview re-render needs, fetched into `tmp`: (storyboard, panels, depth maps, narration, cues).
+    The approved panels of the current storyboard, their depth maps where made, Kristen's existing narration
+    for each line and the cue positions of the newest animatic. Nothing is paid for."""
     from app.control.voice import current_voice
     from app.workers import live_render as lr
 
-    prices = ImagePrices(settings.image_usd_per_mtok_in, settings.image_usd_per_mtok_out_text,
-                         settings.image_usd_per_mtok_out_image)
-    depths = make_depths(conn, store, gemini, env=settings.app_env.value, episode_code=episode_code,
-                         model=settings.image_model, prices=prices, spend_limit=settings.image_spend_limit_usd,
-                         actor=actor)
     rev_id, content, episode_id = conn.execute(
         """SELECT r.id, r.content, e.id FROM episodes e JOIN document_revisions r
            ON r.id = e.current_storyboard_revision_id WHERE e.episode_code = %s""", (episode_code,)).fetchone()
@@ -138,23 +128,45 @@ def parallax_preview(conn, store: ObjectStore, settings, gemini, *, episode_code
                            ORDER BY id DESC LIMIT 1""", (rev_id,)).fetchone()
     cues = [lr.Cue(**{**c, "box": tuple(c["box"])}) for c in ((anim[0] or {}).get("cues", []) if anim else [])]
     approved = approved_images(conn, rev_id, sb)
+    panels, depth_files, audio = {}, {}, []
+    for p in sb.panels:
+        if p.panel_id not in approved:
+            raise ImageError(f"{p.panel_id} has no approved image")
+        a = approved[p.panel_id]
+        panels[p.panel_id] = store.fetch(a["object_key"], tmp / f"panel_{p.panel_id}.png")
+        d = depth_for(conn, a["asset_key"])
+        if d:
+            depth_files[p.panel_id] = store.fetch(d[2], tmp / f"depth_{p.panel_id}.png")
+    for b in sb.beats:
+        text = b.voiceover.strip()
+        if text not in lines:
+            raise ImageError(f"no narration yet for {b.beat_id}; render the animatic first")
+        key, sha, seconds, akey = lines[text]
+        audio.append(lr.BeatAudio(b.beat_id, store.fetch(key, tmp / f"{b.beat_id}.wav"), float(seconds), text,
+                                  akey, sha))
+    return sb, panels, depth_files, audio, cues
+
+
+def parallax_preview(conn, store: ObjectStore, settings, gemini, *, episode_code: str, out_dir: Path,
+                     actor: str) -> tuple[Path, list[DepthOutcome], float]:
+    """Re-render the current storyboard with 2.5D parallax, as a preview file only (no render record, no
+    approval). Reuses the approved panels, Kristen's existing narration for each line and the cue positions of
+    the newest animatic; only missing depth maps are paid for. Returns (video, depth outcomes, seconds)."""
+    import datetime as dt
+    import shutil
+
+    from app.adapters.vertex import ImagePrices
+    from app.workers import live_render as lr
+
+    prices = ImagePrices(settings.image_usd_per_mtok_in, settings.image_usd_per_mtok_out_text,
+                         settings.image_usd_per_mtok_out_image)
+    depths = make_depths(conn, store, gemini, env=settings.app_env.value, episode_code=episode_code,
+                         model=settings.image_model, prices=prices, spend_limit=settings.image_spend_limit_usd,
+                         actor=actor)
     settings.render_tmp_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=settings.render_tmp_dir, prefix="parallax-") as tmpdir:
         tmp = Path(tmpdir)
-        panels, depth_files, audio = {}, {}, []
-        for p in sb.panels:
-            a = approved[p.panel_id]
-            panels[p.panel_id] = store.fetch(a["object_key"], tmp / f"panel_{p.panel_id}.png")
-            d = depth_for(conn, a["asset_key"])
-            if d:
-                depth_files[p.panel_id] = store.fetch(d[2], tmp / f"depth_{p.panel_id}.png")
-        for b in sb.beats:
-            text = b.voiceover.strip()
-            if text not in lines:
-                raise ImageError(f"no narration yet for {b.beat_id}; render the animatic first")
-            key, sha, seconds, akey = lines[text]
-            audio.append(lr.BeatAudio(b.beat_id, store.fetch(key, tmp / f"{b.beat_id}.wav"), float(seconds), text,
-                                      akey, sha))
+        sb, panels, depth_files, audio, cues = preview_inputs(conn, store, episode_code, tmp)
         media, _, checks, tl = lr.render_animatic(settings, sb, panels, audio, cues, tmp, name="parallax",
                                                   depths=depth_files)
         if not checks.passed:

@@ -69,6 +69,50 @@ class Cue:
     source: str = "gemini"
 
 
+@dataclass(frozen=True)
+class Motion:
+    """How one panel moves when a motion plan is used (animation course practice; R1 and R2 in
+    docs/plan/animation_course.md). Without a plan the renderer keeps its original constant-speed push-in."""
+    move: str = "push_in"        # push_in | parallax | hold
+    strength: str = "medium"     # gentle | medium | strong
+    direction: str = "none"      # left | right | up | down | none: drift that follows the line of action
+    ease: str = "ease_in_out"    # ease_in_out | ease_out | linear
+    still_beat: float = 0.0      # seconds the panel holds still before the move starts
+    settle: float = 0.5          # seconds the panel holds still after the move, before the cut
+    cue_style: str = "snap"      # snap | draw: how this panel's arrows and circles arrive
+
+
+MOTION_MOVES = ("push_in", "parallax", "hold")
+MOTION_STRENGTHS = {"gentle": 0.03, "medium": 0.06, "strong": 0.10}      # push-in zoom added over the move
+LAYER_STRENGTH = {"gentle": 0.6, "medium": 1.0, "strong": 1.3}            # scales the parallax layer zooms
+DRIFT = {"gentle": 0.35, "medium": 0.55, "strong": 0.75}                  # share of the zoom margin used to drift
+MOTION_DIRECTIONS = ("left", "right", "up", "down", "none")
+MOTION_EASES = ("ease_in_out", "ease_out", "linear")
+CUE_STYLES = ("snap", "draw")
+
+
+def ease_expr(motion: Motion, frames: int) -> str:
+    """0 -> 1 over the moving part of the panel, as an FFmpeg expression of the output frame number `on`:
+    still for `still_beat`, moving on an S-curve (or ease-out, or linear), then still for `settle`."""
+    a = max(motion.still_beat, 0.0) * FPS
+    z = max(motion.settle, 0.0) * FPS
+    moving = frames - a - z
+    if moving < 0.4 * frames:              # keep the move at least 40% of the panel
+        scale = (0.6 * frames) / max(a + z, 1e-6)
+        a, z = a * scale, z * scale
+        moving = frames - a - z
+    p = f"clip((on-{a:.2f})/{max(moving, 1.0):.2f},0,1)"
+    if motion.ease == "linear":
+        return p
+    if motion.ease == "ease_out":
+        return f"(1-(1-{p})*(1-{p}))"
+    return f"({p})*({p})*(3-2*({p}))"
+
+
+def _drift(direction: str) -> tuple[int, int]:
+    return {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}.get(direction, (0, 0))
+
+
 @dataclass
 class Timeline:
     beats: dict[str, tuple[float, float]] = field(default_factory=dict)   # beat -> (start, end)
@@ -250,12 +294,15 @@ def reconstruction_tag(panel: Panel) -> str | None:
     return (panel.reconstruction_label or "Illustrated reconstruction").strip() or None
 
 
-def segment_filter(purpose: str, frames: int, layered: bool) -> str:
+def segment_filter(purpose: str, frames: int, layered: bool, motion: Motion | None = None) -> str:
     """The motion for one panel: a slow push-in, or 2.5D parallax when it has depth layers (inputs 0 = panel,
     1 = middle layer, 2 = near layer). The layers start aligned (same zoom, centred) and then move apart: the
-    background zooms least and drifts one way, the nearest layer zooms most and drifts the other."""
+    background zooms least and drifts one way, the nearest layer zooms most and drifts the other.
+    With a Motion (practice runs), the move eases in and out, can wait and settle, and drifts its way."""
     reveal = purpose == "comparison_reveal"
     cover = "scale=1350:2400:force_original_aspect_ratio=increase,crop=1350:2400"
+    if motion is not None:
+        return _planned_filter(cover, frames, layered, motion)
     if not layered:
         push = 0.08 if reveal else 0.04
         return (f"[0:v]{cover},zoompan=z='1+{push}*on/{frames}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
@@ -270,6 +317,48 @@ def segment_filter(purpose: str, frames: int, layered: bool) -> str:
                      f":s={WIDTH}x{HEIGHT}:fps={FPS},format={fmt}[{tag}]")
     parts.append("[bg][mid]overlay=0:0[bm];[bm][fg]overlay=0:0,setsar=1,format=yuv420p[v]")
     return ";".join(parts)
+
+
+HI_COVER = "scale=2700:4800:force_original_aspect_ratio=increase,crop=2700:4800"   # 2x: less zoom shimmer
+
+
+def _planned_filter(cover: str, frames: int, layered: bool, m: Motion) -> str:
+    """zoompan rounds to whole pixels, which shows as a slight shimmer during slow moves (C-M3-05); working at
+    twice the size cuts it by about 60% (measured on a 3 s push-in: frame-to-frame zig-zag 0.41 -> 0.17)."""
+    cover = HI_COVER
+    e = ease_expr(m, frames)
+    dx, dy = _drift(m.direction)
+    d = DRIFT.get(m.strength, 0.55)
+    if not layered or m.move != "parallax":
+        push = 0.0 if m.move == "hold" else MOTION_STRENGTHS.get(m.strength, 0.06)
+        x = f"(iw-iw/zoom)/2*(1+{dx * d:.2f}*{e})"
+        y = f"(ih-ih/zoom)/2*(1+{dy * d:.2f}*{e})"
+        return (f"[0:v]{cover},zoompan=z='1+{push}*{e}':d=1:x='{x}':y='{y}'"
+                f":s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,format=yuv420p[v]")
+    k = LAYER_STRENGTH.get(m.strength, 1.0)
+    zoom = {"bg": 0.02 * k, "mid": 0.05 * k, "fg": 0.09 * k}
+    sx, sy = (dx, dy) if (dx or dy) else (0, 0)
+    pan = {"bg": -0.6, "mid": 0.0, "fg": 0.6}
+    parts = []
+    layer = "scale=2700:4800,format=rgba,"
+    for tag, idx, pre, fmt in (("bg", 0, cover + ",", "yuv420p"), ("mid", 1, layer, "rgba"),
+                               ("fg", 2, layer, "rgba")):
+        parts.append(f"[{idx}:v]{pre}zoompan=z='{PARALLAX_START}+{zoom[tag]:.4f}*{e}':d=1"
+                     f":x='(iw-iw/zoom)/2*(1+{pan[tag] * sx:.2f}*{e})':y='(ih-ih/zoom)/2*(1+{pan[tag] * sy:.2f}*{e})'"
+                     f":s={WIDTH}x{HEIGHT}:fps={FPS},format={fmt}[{tag}]")
+    parts.append("[bg][mid]overlay=0:0[bm];[bm][fg]overlay=0:0,setsar=1,format=yuv420p[v]")
+    return ";".join(parts)
+
+
+def cue_scale_expr(start: float, style: str) -> str:
+    """Size factor over time for a cue that settles in (R2): snap = 60% -> 110% -> 100% in 0.2 s (one small
+    overshoot); draw = 85% -> 100% easing out over 0.35 s. Evaluated per frame by the scale filter (`t`)."""
+    s = f"{start:.3f}"
+    if style == "draw":
+        u = f"(t-{s})/0.35"
+        return f"if(lt(t,{s}),0.85,if(lt(t,{s}+0.35),0.85+0.15*(1-(1-{u})*(1-{u})),1))"
+    return (f"if(lt(t,{s}),0.6,if(lt(t,{s}+0.12),0.6+0.5*(t-{s})/0.12,"
+            f"if(lt(t,{s}+0.2),1.1-0.1*(t-{s}-0.12)/0.08,1)))")
 
 
 def clip_filter(seconds: float, clip_seconds: float) -> str:
@@ -290,7 +379,8 @@ def media_seconds(settings: Settings, path: Path) -> float:
 
 
 def render_segment(settings: Settings, panel: Path, purpose: str, seconds: float, out: Path,
-                   layers: tuple[Path, Path] | None = None, clip: Path | None = None) -> Path:
+                   layers: tuple[Path, Path] | None = None, clip: Path | None = None,
+                   motion: Motion | None = None) -> Path:
     """One panel's moving picture, rendered on its own so only one panel's frames are in memory at a time:
     an animated clip, 2.5D parallax layers, or a slow push-in."""
     frames = max(int(round(seconds * FPS)), 1)
@@ -307,7 +397,7 @@ def render_segment(settings: Settings, panel: Path, purpose: str, seconds: float
     args = [settings.ffmpeg_bin, "-y", "-v", "error"] + loop + ["-i", str(panel)]
     for layer in layers or ():
         args += loop + ["-i", str(layer)]
-    args += ["-filter_complex", segment_filter(purpose, frames, layers is not None), "-map", "[v]",
+    args += ["-filter_complex", segment_filter(purpose, frames, layers is not None, motion), "-map", "[v]",
              "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-an",
              "-frames:v", str(frames), str(out)]
     result = subprocess.run(args, capture_output=True, text=True)
@@ -319,8 +409,9 @@ def render_segment(settings: Settings, panel: Path, purpose: str, seconds: float
 
 def build_command(settings: Settings, sb: Storyboard, segments: dict[str, Path], tl: Timeline,
                   narration: list[tuple[Path, float]], cues: list[Cue], captions: list[tuple[float, float, str]],
-                  workdir: Path, media: Path) -> list[str]:
-    """Joins the per-panel segments and adds cues, the corner tag, captions and narration in one pass."""
+                  workdir: Path, media: Path, cue_styles: dict[str, str] | None = None) -> list[str]:
+    """Joins the per-panel segments and adds cues, the corner tag, captions and narration in one pass.
+    With cue_styles (beat -> snap | draw; practice runs) rings and arrows settle in and fade out (R2)."""
     font = str(settings.render_font_file)
     args = [settings.ffmpeg_bin, "-y", "-v", "error"]
     filters: list[str] = []
@@ -343,7 +434,25 @@ def build_command(settings: Settings, sb: Storyboard, segments: dict[str, Path],
     for cue in cues:
         x, y, w, h = cue.box[0] * WIDTH, cue.box[1] * HEIGHT, cue.box[2] * WIDTH, cue.box[3] * HEIGHT
         when = _between(cue.start, cue.end)
-        if cue.kind == "circle":
+        style = (cue_styles or {}).get(cue.beat_id)
+        if cue.kind in ("circle", "arrow") and style in CUE_STYLES:
+            if cue.kind == "circle":
+                bw, bh = max(int(w * 1.35), 120), max(int(h * 1.35), 120)
+                cx, cy, png, scale = int(x + w / 2), int(y + h / 2), "ring.png", f"{bw}*S:{bh}*S"
+            else:
+                cx, cy, png, scale = int(x + w * 0.3), int(y + h * 0.3), "arrow.png", "iw*S:ih*S"
+            sz = cue_scale_expr(cue.start, style)   # quoted below: commas stay inside the expression
+            sw, sh = (f"'{part.replace('S', f'({sz})')}'" for part in scale.split(":"))
+            fade_in = 0.12 if style == "snap" else 0.3
+            out_at = max(cue.end - 0.15, cue.start + fade_in)
+            args += ["-loop", "1", "-framerate", str(FPS), "-t", f"{tl.total:.3f}", "-i", str(OVERLAYS / png)]
+            filters.append(f"[{n_in}:v]format=rgba,scale=w={sw}:h={sh}:eval=frame,"
+                           f"fade=t=in:st={cue.start:.3f}:d={fade_in}:alpha=1,"
+                           f"fade=t=out:st={out_at:.3f}:d=0.15:alpha=1[o{n_in}]")
+            step[0] += 1
+            filters.append(f"[{cur}][o{n_in}]overlay=x={cx}-w/2:y={cy}-h/2:eval=frame:{when}[s{step[0]}]")
+            cur, n_in = f"s{step[0]}", n_in + 1
+        elif cue.kind == "circle":
             rw, rh = max(int(w * 1.35), 120), max(int(h * 1.35), 120)
             rx, ry = int(x + w / 2 - rw / 2), int(y + h / 2 - rh / 2)
             args += ["-loop", "1", "-framerate", str(FPS), "-t", f"{tl.total:.3f}", "-i", str(OVERLAYS / "ring.png")]
@@ -365,9 +474,14 @@ def build_command(settings: Settings, sb: Storyboard, segments: dict[str, Path],
             chain(f"drawbox=x={int(x)}:y={int(y + h - 6)}:w={int(w)}:h=12:color=0xeb2828:t=fill:{when}")
         if cue.label:
             ly = min(int(y + h + 30), int(HEIGHT * 0.62))
+            # With a cue style (practice runs) the label fades in just after its cue arrives and out with it.
+            fade = ""
+            if style in CUE_STYLES:
+                a, b = cue.start + 0.08, max(cue.end - 0.15, cue.start + 0.3)
+                fade = f":alpha='if(lt(t,{a:.3f}),0,if(lt(t,{b:.3f}),min(1,(t-{a:.3f})/0.15),max(0,({b:.3f}+0.15-t)/0.15)))'"
             chain(f"drawtext=fontfile={font}:textfile={_text_file(workdir, n_txt, cue.label.upper())}:"
                   f"fontsize=84:fontcolor=white:box=1:boxcolor=0xeb2828:boxborderw=18:"
-                  f"x=(w-text_w)/2:y={ly}:{when}")
+                  f"x=(w-text_w)/2:y={ly}{fade}:{when}")
 
     # A small "Illustrated reconstruction" tag in the top-left corner of the screen, comic and reveal panels
     # (owner's choice 2026-11-21: no big source labels; the narration names the film and the comic).
@@ -421,7 +535,8 @@ def make_layers(settings: Settings, panel: Path, depth: Path, workdir: Path, pid
 def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path], audio: list[BeatAudio],
                     cues: list[Cue], workdir: Path, name: str = "animatic",
                     depths: dict[str, Path] | None = None,
-                    clips: dict[str, Path] | None = None) -> tuple[Path, Path, RenderChecks, Timeline]:
+                    clips: dict[str, Path] | None = None,
+                    motions: dict[str, Motion] | None = None) -> tuple[Path, Path, RenderChecks, Timeline]:
     from app.workers.render import probe
 
     for needed in (settings.render_font_file, OVERLAYS / "ring.png", OVERLAYS / "arrow.png"):
@@ -450,8 +565,12 @@ def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path],
         start, end = tl.panels[p.panel_id]
         segments[p.panel_id] = render_segment(settings, panels[p.panel_id], p.purpose, end - start,
                                               workdir / f"segment_{p.panel_id}.mp4", layers.get(p.panel_id),
-                                              clips.get(p.panel_id))
-    args = build_command(settings, sb, segments, tl, narration, cues, sorted(captions), workdir, media)
+                                              clips.get(p.panel_id), (motions or {}).get(p.panel_id))
+    cue_styles = None
+    if motions:
+        panel_of = {b.beat_id: b.panel_id for b in sb.beats}
+        cue_styles = {b: motions[pid].cue_style for b, pid in panel_of.items() if pid in motions}
+    args = build_command(settings, sb, segments, tl, narration, cues, sorted(captions), workdir, media, cue_styles)
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode != 0:
         raise LiveRenderError(f"ffmpeg failed (exit {result.returncode}): "

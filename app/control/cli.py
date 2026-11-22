@@ -1742,5 +1742,88 @@ def course_export(out: str) -> None:
         click.echo(f"{out}/{mod}.md  {n} lessons")
 
 
+@course.command("practice-plan")
+@click.argument("episode_code")
+@click.option("--module", default="M3", show_default=True)
+def course_practice_plan(episode_code: str, module: str) -> None:
+    """Agent 2 writes a motion plan from the module's cards (worker service, Claude)."""
+    from app.adapters.http import ProviderError
+    from app.adapters.models import ClaudeClient
+    from app.control.practice import PracticeError, make_plan
+    from app.db import connect
+
+    s = get_settings()
+    try:
+        claude = ClaudeClient(s.anthropic_api_key.get_secret_value() if s.anthropic_api_key else "", s.anthropic_model,
+                              timeout=s.provider_timeout_seconds, usd_per_mtok_in=s.anthropic_usd_per_mtok_in,
+                              usd_per_mtok_out=s.anthropic_usd_per_mtok_out)
+        with connect(s.database_url, autocommit=True) as conn:
+            plan = make_plan(conn, claude, episode_code=episode_code, module=module)
+    except (ProviderError, PracticeError) as exc:
+        raise click.ClickException(str(exc)) from None
+    click.echo(f"Agent 2 · {module} motion plan, attempt {plan['attempt']} (~${plan['cost']:.3f})"
+               + (" · using Agent 4's feedback" if plan["feedback_from"] else ""))
+    for p in plan["panels"]:
+        click.echo(f"  {p['panel_id']}: {p['move']} {p['strength']} {p['direction']} ({p['ease']}), still "
+                   f"{p['still_beat_s']}s, settle {p['settle_s']}s, cues {p['cue_style']} · {p['feel']}")
+    ws = plan["work_summary"]
+    applied = sum(r["status"] == "applied" for r in ws["rules"])
+    click.echo(f"  card report: {applied} applied, {len(ws['rules']) - applied} not relevant")
+
+
+@course.command("practice-render")
+@click.argument("episode_code")
+@click.option("--module", default="M3", show_default=True)
+@click.option("--out", default="build/renders", show_default=True)
+def course_practice_render(episode_code: str, module: str, out: str) -> None:
+    """Agent 3 renders the practice preview from the newest plan (render service; nothing is paid for)."""
+    from app.adapters.storage import store_from_settings
+    from app.control.images import ImageError
+    from app.control.practice import PracticeError, render_practice
+    from app.db import connect
+    from app.workers.live_render import LiveRenderError
+
+    s = get_settings()
+    try:
+        with connect(s.database_url, autocommit=True) as conn:
+            r = render_practice(conn, store_from_settings(s), s, episode_code=episode_code, module=module,
+                                out_dir=Path(out) / episode_code)
+    except (PracticeError, ImageError, LiveRenderError) as exc:
+        raise click.ClickException(str(exc)) from None
+    click.echo(f"practice video ({r['seconds']}s): {r['file']}")
+    if r["compare_file"]:
+        click.echo(f"side by side with the current cut: {r['compare_file']}")
+
+
+@course.command("practice-grade")
+@click.argument("episode_code")
+@click.option("--module", default="M3", show_default=True)
+def course_practice_grade(episode_code: str, module: str) -> None:
+    """Agent 4 watches the practice preview and grades it card by card (render service, Gemini)."""
+    from app.adapters.http import ProviderError
+    from app.adapters.vertex import GeminiVertex, ServiceAccountToken
+    from app.control.practice import PracticeError, grade_practice
+    from app.db import connect
+
+    s = get_settings()
+    if not s.vertex_key_file:
+        raise click.ClickException("VERTEX_KEY_FILE is not set; run this in the render service")
+    try:
+        gemini = GeminiVertex(ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
+                              location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
+                              usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+        with connect(s.database_url, autocommit=True) as conn:
+            g = grade_practice(conn, gemini, s, episode_code=episode_code, module=module,
+                               report_dir=Path("build/course"))
+    except (ProviderError, PracticeError) as exc:
+        raise click.ClickException(str(exc)) from None
+    click.echo(f"Agent 4 · {g['result'].upper()}: {g['passed']}/{g['graded']} cards (~${g['cost']:.3f})")
+    for c in g["cards"]:
+        click.echo(f"  {c['id']} {c['status']:14} {c['note']}")
+    for f in g["top_fixes"]:
+        click.echo(f"  fix: {f}")
+    click.echo(f"scorecard: {g['report']}")
+
+
 if __name__ == "__main__":
     main()
