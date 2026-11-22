@@ -1443,5 +1443,216 @@ def scheduling_resume(actor: str | None) -> None:
     click.echo("scheduling resumed")
 
 
+# --- knowledge, lessons and work summaries (migration 0017) --------------------------------
+
+@main.group()
+def knowledge() -> None:
+    """What agents are briefed with at the start of every job."""
+
+
+@knowledge.command("sync")
+@click.option("--no-embed", is_flag=True, help="Index for keyword search only (no Vertex calls)")
+def knowledge_sync(no_embed: bool) -> None:
+    """Re-index the playbook, plan docs, approved lessons, episode notes, editor notes and work summaries.
+
+    Meaning search needs the Vertex key, so run it in the render service (scripts/knowledge_sync.sh)."""
+    from app.adapters.http import ProviderError
+    from app.config import Providers
+    from app.control.lessons import write_vault
+    from app.db import connect
+    from app.knowledge.embed import vertex_embedder
+    from app.knowledge.store import sync
+
+    s = get_settings()
+    embedder = None
+    if not no_embed:
+        if s.providers is not Providers.live and not s.vertex_key_file:
+            click.echo("fixture providers and no Vertex key: keyword index only")
+        else:
+            try:
+                embedder = vertex_embedder(s)
+            except ProviderError as exc:
+                raise click.ClickException(f"{exc} (or use --no-embed)") from None
+    try:
+        with connect(s.database_url, autocommit=True) as conn:
+            rep = sync(conn, s, embedder, progress=click.echo)
+            lessons = write_vault(conn, s.vault_path)
+    except ProviderError as exc:
+        raise click.ClickException(f"{exc}; passages already embedded are kept, run sync again to resume") from None
+    kinds = ", ".join(f"{k} {n}" for k, n in sorted(rep.by_kind.items()))
+    click.echo(f"indexed: {kinds}; vault/lessons has {lessons} lesson files")
+
+
+@knowledge.command("ask")
+@click.argument("text")
+@click.option("--stage", default="script", show_default=True, help="research, script, editorial_final, ...")
+@click.option("--episode", help="Use this episode's stored search vector (meaning search) and exclude its own notes")
+def knowledge_ask(text: str, stage: str, episode: str | None) -> None:
+    """See what an agent would be told: the rules and past work a search returns."""
+    from app.db import connect
+    from app.knowledge.store import search
+
+    s = get_settings()
+    with connect(s.database_url) as conn:
+        vec = model = ep_id = None
+        if episode:
+            row = conn.execute("""SELECT e.id, q.embedding::text, q.embed_model FROM episodes e
+                                  LEFT JOIN knowledge_queries q ON q.episode_id = e.id AND q.stage = %s
+                                  WHERE e.episode_code = %s""", (stage, episode)).fetchone()
+            if not row:
+                raise click.ClickException(f"episode {episode} not found")
+            ep_id, vec, model = row
+        hits, mode = search(conn, stage, text, query_vec=vec, embed_model=model, rules=s.briefing_rules,
+                            context=s.briefing_context, exclude_episode=ep_id)
+    click.echo(f"search: {mode}" + ("" if vec else " (no stored search vector: keyword only)"))
+    for h in hits:
+        tag = ("LESSON" if h.kind == "lesson" else "RULE") if h.is_rule else "context"
+        click.echo(f"\n[{h.ref}] {tag} · {h.heading}  (score {h.score})")
+        click.echo("  " + h.body[:400].replace("\n", "\n  "))
+    if not hits:
+        click.echo("nothing found; run `cs knowledge sync` first")
+
+
+@knowledge.command("status")
+def knowledge_status() -> None:
+    """Passages indexed by kind, how many have meaning vectors, and lessons by status."""
+    from app.db import connect
+    from app.knowledge.store import stats
+
+    with connect(get_settings().database_url) as conn:
+        rows = stats(conn)
+        lessons = conn.execute("SELECT status, count(*) FROM current_lessons GROUP BY status ORDER BY status").fetchall()
+        queries = conn.execute("SELECT count(*) FROM knowledge_queries").fetchone()[0]
+    for kind, n, embedded, rule in rows:
+        click.echo(f"{kind:13} {n:4} passages  {embedded:4} with meaning vectors  {'rules' if rule else 'context'}")
+    click.echo(f"episode search vectors: {queries}")
+    click.echo("lessons: " + (", ".join(f"{st} {n}" for st, n in lessons) or "none yet"))
+
+
+@main.group()
+def lessons() -> None:
+    """Lessons agents propose; only the ones you approve are used in briefings."""
+
+
+def _lesson_call(fn):
+    from app.control.lessons import LessonError
+
+    try:
+        return fn()
+    except LessonError as exc:
+        raise click.ClickException(str(exc)) from None
+
+
+def _show_lesson(r: dict) -> None:
+    where = f"{r['episode_code'] or '-'}" + (f" · {r['from_stage']}" if r["from_stage"] else "")
+    click.echo(f"{r['ref']}  {r['status'].upper():8}  [{', '.join(r['stages'] or ['all stages'])}]  from {where}")
+    click.echo(f"  {r['text']}")
+    if r["evidence"]:
+        click.echo(f"  evidence: {r['evidence'][:300]}")
+    if r["note"]:
+        click.echo(f"  editor note: {r['note']}")
+
+
+@lessons.command("list")
+@click.option("--status", type=click.Choice(["draft", "approved", "rejected", "retired"]),
+              help="Default: drafts waiting for you, then approved")
+def lessons_list(status: str | None) -> None:
+    from app.control.lessons import list_lessons
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        rows = list_lessons(conn, status) if status else \
+            list_lessons(conn, "draft") + list_lessons(conn, "approved")
+    if not rows:
+        click.echo("no lessons" + (f" with status {status}" if status else " yet"))
+    for r in rows:
+        _show_lesson(r)
+
+
+@lessons.command("add")
+@click.argument("text")
+@click.option("--stage", "stages", multiple=True, help="Stages it applies to (default: all)")
+@click.option("--episode", help="Episode it came from")
+@click.option("--evidence")
+def lessons_add(text: str, stages: tuple[str, ...], episode: str | None, evidence: str | None) -> None:
+    """Write a lesson yourself (it starts as a draft; approve it to use it)."""
+    from app.control.lessons import add
+    from app.db import connect
+
+    with connect(get_settings().database_url, autocommit=True) as conn:
+        ref = _lesson_call(lambda: add(conn, text, stages, evidence, episode))
+    click.echo(f"{ref} added as a draft; `cs lessons approve {ref}` to use it")
+
+
+def _decided(conn, row) -> None:
+    from app.control.lessons import write_vault
+
+    write_vault(conn, get_settings().vault_path)
+    _show_lesson(row)
+    click.echo("run `cs knowledge sync` (scripts/knowledge_sync.sh) so briefings pick this up")
+
+
+@lessons.command("approve")
+@click.argument("ref")
+@click.option("--text", help="Approve with your own wording")
+@click.option("--stage", "stages", multiple=True, help="Change which stages it applies to")
+@click.option("--note")
+def lessons_approve(ref: str, text: str | None, stages: tuple[str, ...], note: str | None) -> None:
+    from app.control.lessons import decide
+    from app.db import connect
+
+    with connect(get_settings().database_url, autocommit=True) as conn:
+        _decided(conn, _lesson_call(lambda: decide(conn, ref, "approved", text=text, stages=stages, note=note)))
+
+
+@lessons.command("reject")
+@click.argument("ref")
+@click.option("--note", required=True)
+def lessons_reject(ref: str, note: str) -> None:
+    from app.control.lessons import decide
+    from app.db import connect
+
+    with connect(get_settings().database_url, autocommit=True) as conn:
+        _decided(conn, _lesson_call(lambda: decide(conn, ref, "rejected", note=note)))
+
+
+@lessons.command("retire")
+@click.argument("ref")
+@click.option("--note", required=True)
+def lessons_retire(ref: str, note: str) -> None:
+    """Stop using an approved lesson (history is kept)."""
+    from app.control.lessons import decide
+    from app.db import connect
+
+    with connect(get_settings().database_url, autocommit=True) as conn:
+        _decided(conn, _lesson_call(lambda: decide(conn, ref, "retired", note=note)))
+
+
+@main.command("summaries")
+@click.argument("episode_code")
+def show_summaries(episode_code: str) -> None:
+    """Every agent's work summary for a Short, in order, with its rule report."""
+    from app.control.lessons import summaries
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        rows = summaries(conn, episode_code)
+    if not rows:
+        click.echo(f"no work summaries for {episode_code} yet")
+    for r in rows:
+        who = "agent" if r["author"] == "agent" else "code"
+        click.echo(f"\n== {r['stage']} attempt {r['attempt']} · {r['outcome']} · written by {who} · "
+                   f"{r['created_at']:%Y-%m-%d %H:%M}")
+        click.echo(f"What I did: {r['what_i_did']}")
+        for label, key in (("Decision", "key_decisions"), ("Problem/fix", "problems_fixes"),
+                           ("Open issue", "open_issues")):
+            for item in r[key] or []:
+                click.echo(f"  {label}: {item}")
+        for rule in r["rules"] or []:
+            click.echo(f"  Rule [{rule['id']}] {rule['status']}: {rule['note']}")
+        if r["lesson_proposed"]:
+            click.echo(f"  Lesson proposed: {r['lesson_proposed']}")
+
+
 if __name__ == "__main__":
     main()

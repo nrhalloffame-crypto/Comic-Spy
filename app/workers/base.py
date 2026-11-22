@@ -63,6 +63,9 @@ class Done:
     cost: float = 0.0
     # Record the outputs but stop here and route to an owner (e.g. a needs_research brief).
     block: tuple[str, str] | None = None
+    # The agent's checked work summary (app/knowledge/report.py). Code-only stages leave it None and the
+    # runner writes one from the job's log.
+    summary: dict | None = None
 
 
 @dataclass
@@ -229,8 +232,10 @@ def run_one(connect: Callable, settings: Settings, store: ObjectStore, handlers:
                     if done.block:
                         owner, detail = done.block
                         ctx.log("blocked", owner=owner, detail=detail)
+                        _summarize(ctx, "blocked", done.summary, detail=f"{owner}: {detail}")
                         queue.block(conn, c, owner, detail, ctx.entries, done.provider_calls, done.cost)
                         return c
+                    _summarize(ctx, "succeeded", done.summary)
                     ctx.log("completed", seconds=round(time.monotonic() - started, 2),
                             next_stages=list(done.next_stages))
                     queue.complete(conn, c, revision_id=done.revision_id, render_id=done.render_id,
@@ -241,7 +246,12 @@ def run_one(connect: Callable, settings: Settings, store: ObjectStore, handlers:
                 log.warning("job=%s attempt=%s lost its lease; output discarded", c.job_id, c.attempt_no)
             except Blocked as b:
                 ctx.log("blocked", owner=b.owner, detail=b.detail)
-                _settle(lambda: queue.block(conn, c, b.owner, b.detail, ctx.entries, b.provider_calls, b.cost))
+
+                def _block(b=b):
+                    with conn.transaction():
+                        _summarize(ctx, "blocked", getattr(b, "summary", None), detail=f"{b.owner}: {b.detail}")
+                        queue.block(conn, c, b.owner, b.detail, ctx.entries, b.provider_calls, b.cost)
+                _settle(_block)
             except TransientError as exc:
                 ctx.log("transient failure", error=str(exc))
                 _settle(lambda: queue.fail(conn, c, str(exc), True, ctx.entries))
@@ -251,6 +261,20 @@ def run_one(connect: Callable, settings: Settings, store: ObjectStore, handlers:
             finally:
                 beat.stop.set()
     return c
+
+
+def _summarize(ctx: Context, outcome: str, summary: dict | None, *, detail: str | None = None) -> None:
+    """Every finished job leaves a work summary: the agent's own, or one written from the job's log."""
+    from app.knowledge.record import record_summary
+    from app.knowledge.report import code_summary
+
+    author = "agent" if summary else "code"
+    if summary is None:
+        summary = code_summary(ctx.claim.stage, ctx.entries, outcome=outcome, detail=detail)
+    elif detail and detail not in summary.get("open_issues", []):
+        summary = {**summary, "open_issues": [*summary.get("open_issues", []), detail]}
+    record_summary(ctx.conn, attempt_id=ctx.attempt_id, episode_id=ctx.claim.episode_id, stage=ctx.claim.stage,
+                   outcome=outcome, author=author, summary=summary)
 
 
 def _settle(action: Callable[[], Any]) -> None:

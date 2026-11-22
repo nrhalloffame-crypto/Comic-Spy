@@ -56,10 +56,31 @@ def _summary(ctx: Context) -> tuple[str, dict]:
         f"- Approved by {release[5]} for render {release[6]} (sha256 {release[2][:12]})",
         f"- Release {release[0]}: {release[3]}, video {release[1]}",
         "",
+        "## Agent work summaries",
+        *_work_summaries(ctx),
+        "",
         "## Seven-day results",
         "- Not available yet." if not fixture else "- FIXTURE: no real results.",
     ]
     return "\n".join(lines) + "\n", links
+
+
+def _work_summaries(ctx: Context) -> list[str]:
+    """What each agent said it did, decided and left open (job_summaries, oldest first)."""
+    rows = ctx.conn.execute(
+        """SELECT stage, outcome, author, what_i_did, key_decisions, open_issues, rules, lesson_proposed
+           FROM job_summaries WHERE episode_id = %s ORDER BY id""", (ctx.claim.episode_id,)).fetchall()
+    out = []
+    for stage, outcome, author, did, decisions, issues, rules, lesson in rows:
+        out.append(f"- **{stage}** ({outcome}{', by code' if author == 'code' else ''}): {did}")
+        out += [f"  - Decision: {d}" for d in decisions or []]
+        out += [f"  - Open issue: {i}" for i in issues or []]
+        applied = [r["id"] for r in rules or [] if r.get("status") == "applied"]
+        if applied:
+            out.append(f"  - Rules applied: {', '.join(applied)}")
+        if lesson:
+            out.append(f"  - Lesson proposed: {lesson}")
+    return out or ["- None recorded."]
 
 
 class MemoryHandler:

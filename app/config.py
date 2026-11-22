@@ -118,6 +118,15 @@ class Settings(BaseModel, frozen=True):
     voicestudio_url: str = "http://127.0.0.1:3900"
     voicestudio_api_key: SecretStr | None = None
     youtube_channel_id: str | None = None  # channel only; OAuth lives with the publisher
+    # Production knowledge (migration 0017): meaning search uses Vertex text embeddings, made only in the
+    # render service during `cs knowledge sync`. Price is per million input tokens; check Vertex pricing.
+    embed_model: str = "gemini-embedding-001"
+    embed_location: str = "us-central1"
+    embed_usd_per_mtok: float = Field(default=0.15, ge=0)
+    # Files indexed as house rules (repo-relative); the playbook is always included.
+    knowledge_docs: str = "docs/plan/ai_production_workflow.md"
+    briefing_rules: int = Field(default=6, ge=0, le=20)     # rules per briefing (lessons first)
+    briefing_context: int = Field(default=4, ge=0, le=20)   # history passages per briefing
 
     worker_version: str = "dev"
     lease_seconds: int = Field(default=300, ge=30)

@@ -49,7 +49,8 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
 
 ## 5 · Publishing and memory 🟡
 - 🟡 5.1–5.3 Checks are enforced before upload, the session reference is saved before sending, scheduling starts disabled and can be paused. Real uploads are Milestone 4.
-- 🟡 5.4 Vault episode summaries. GBrain is Milestone 4.
+- 🟡 5.4 Vault episode summaries now include every agent's work summary. Knowledge store (in PostgreSQL instead of
+  GBrain, migration 0017) built: briefings, rule reports, lessons. First live sync pending.
 - 🟡 5.5 Reporting windows are stored (fixture). YouTube Analytics is Milestone 4.
 
 ## 6 · Operations 🟡
@@ -69,6 +70,7 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
   - 🟡 private upload built (resumable, reconciles a lost acknowledgement to one video ID in tests); first real upload pending
   - ✅ scheduling pause exists; ⬜ exercise it on the live stack
   - ⬜ YouTube Analytics reports attached to their windows
-  - ⬜ GBrain: retrieve a reviewed lesson in a fresh session
+  - 🟡 retrieve a reviewed lesson in a fresh session: passes in tests (stacked-panels case); ⬜ first live sync and a
+    lesson approved from a real Short
   - ⬜ merchandising (Associates) live
 - ⬜ **Milestone 5 · Production readiness:** backup restore, rollback rehearsal, second episode (CS-002), sign-off.

@@ -28,6 +28,9 @@ from app.adapters.deep_research import SearchRun, WebSource
 from app.adapters.http import ProviderError
 from app.adapters.models import ClaudeClient
 from app.contracts.handoffs import ResearchBrief
+from app.knowledge.brief import build_briefing
+from app.knowledge.report import check_summary, with_summary
+from app.knowledge.report import normalize as normalize_summary
 from app.workers import fixtures
 from app.workers.base import Blocked, Context, Done, TransientError, register_revision
 
@@ -40,6 +43,7 @@ class ResearchResult:
     provider_calls: int = 0
     cost: float = 0.0
     notes: dict[str, Any] = field(default_factory=dict)
+    summary: dict | None = None   # Agent 1's checked work summary (live drafts only)
 
 
 @dataclass(frozen=True)
@@ -171,9 +175,8 @@ BRIEF_SCHEMA = {
                 "note": {"type": "string"}},
                 "required": ["description", "intended_use"]},
         },
-        "lesson_note": {"type": "string", "description": "One line: what helped or hurt finding the evidence"},
     },
-    "required": ["claims", "supported_comparison", "observations", "interpretations", "lesson_note"],
+    "required": ["claims", "supported_comparison", "observations", "interpretations"],
 }
 
 
@@ -299,13 +302,33 @@ def research_live(ctx: Context, lead: Lead) -> ResearchResult:
         raise Blocked("operator", f"research prompt exceeds RESEARCH_MAX_COST_USD={s.research_max_cost_usd}",
                       provider_calls=run.calls)
 
-    try:
-        result = model.structured(system=SYSTEM_PROMPT, user=prompt, schema=BRIEF_SCHEMA, max_tokens=max_out)
-    except ProviderError as exc:
-        _raise_provider(exc, calls=run.calls + 1, cost=exc.cost)
-    calls, cost = run.calls + 1, result.usage.cost_usd
-    ctx.log("model finished", model=result.model, input_tokens=result.usage.input_tokens,
-            output_tokens=result.usage.output_tokens, est_cost_usd=cost)
+    briefing = build_briefing(ctx.conn, s, "research", ctx.claim.episode_id, attempt_id=lambda: ctx.attempt_id,
+                              extra=f"{lead.comic_lead} {lead.clip_title} {lead.character}")
+    ctx.log("briefed", search=briefing.mode, rules=briefing.rule_ids, context=[h.ref for h in briefing.context],
+            error=briefing.error)
+    system, schema = f"{SYSTEM_PROMPT}\n\n{briefing.text()}", with_summary(BRIEF_SCHEMA)
+    calls, cost, ask, problems = run.calls, 0.0, prompt, []
+    for attempt in (1, 2):
+        try:
+            result = model.structured(system=system, user=ask, schema=schema, max_tokens=max_out)
+        except ProviderError as exc:
+            _raise_provider(exc, calls=calls + 1, cost=cost + exc.cost)
+        calls, cost = calls + 1, cost + result.usage.cost_usd
+        ctx.log("model finished", model=result.model, input_tokens=result.usage.input_tokens,
+                output_tokens=result.usage.output_tokens, est_cost_usd=result.usage.cost_usd, attempt=attempt)
+        problems = check_summary(result.data.get("work_summary"), briefing.rule_ids)
+        if not problems:
+            break
+        ctx.log("work summary failed checks", attempt=attempt, problems=problems[:10])
+        if cost >= s.research_max_cost_usd:
+            break
+        ask = (f"{prompt}\n\nYOUR PREVIOUS ANSWER'S work_summary FAILED THESE CHECKS. Return the complete answer "
+               "again with every problem fixed:\n" + "\n".join(f"- {p}" for p in problems))
+    if problems:
+        raise Blocked("operator", "research work summary failed its checks twice: " + "; ".join(problems)[:800],
+                      provider_calls=calls, cost=cost)
+    summary = normalize_summary(result.data["work_summary"], briefing.rule_ids)
+    result.data["lesson_note"] = summary["lesson_proposed"]
     try:
         brief, notes = build_live_brief(lead, result.data, run)
     except Exception as exc:  # the draft didn't fit the contract: keep the spend, route to research
@@ -314,7 +337,7 @@ def research_live(ctx: Context, lead: Lead) -> ResearchResult:
     notes.update(model=result.model, input_tokens=result.usage.input_tokens,
                  output_tokens=result.usage.output_tokens, sources_used=len(sources))
     ctx.log("brief drafted", claims=len(brief.claims), **{k: v for k, v in notes.items() if k != "model"})
-    return ResearchResult(brief, provider_calls=calls, cost=cost, notes=notes)
+    return ResearchResult(brief, provider_calls=calls, cost=cost, notes=notes, summary=summary)
 
 
 def _raise_provider(exc: ProviderError, *, calls: int, cost: float):
@@ -482,5 +505,7 @@ class ResearchHandler:
             owner = "editor" if ctx.live else "research"
             detail = needs_research_detail(brief) if ctx.live else \
                 f"needs_research: unresolved claims {[c.claim_id for c in brief.claims if c.status.value != 'verified']}"
-            return Done(revision_id=rev_id, block=(owner, detail), provider_calls=calls, cost=cost)
-        return Done(revision_id=rev_id, next_stages=("script", "merchandising"), provider_calls=calls, cost=cost)
+            return Done(revision_id=rev_id, block=(owner, detail), provider_calls=calls, cost=cost,
+                        summary=result.summary)
+        return Done(revision_id=rev_id, next_stages=("script", "merchandising"), provider_calls=calls, cost=cost,
+                    summary=result.summary)
