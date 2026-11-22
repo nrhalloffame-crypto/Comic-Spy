@@ -64,8 +64,10 @@ def clip_for(conn, panel_asset_key: str, model: str, prompt: str, seconds: int) 
 
 
 def make_clips(conn, store: ObjectStore, animate, *, env: str, episode_code: str, panels: list[str], model: str,
-               seconds: int, usd_per_second: float, spend_limit: float, actor: str) -> list[ClipOutcome]:
-    """`animate(image, mime, prompt, seconds) -> ClipResult`. conn in autocommit: records commit as they happen."""
+               seconds: int, usd_per_second: float, spend_limit: float, actor: str,
+               prompts: dict[str, str] | None = None) -> list[ClipOutcome]:
+    """`animate(image, mime, prompt, seconds) -> ClipResult`. conn in autocommit: records commit as they happen.
+    `prompts` replaces the default motion prompt for those panels (practice runs direct their own motion)."""
     row = conn.execute("""SELECT r.id, r.content FROM episodes e JOIN document_revisions r
                           ON r.id = e.current_storyboard_revision_id WHERE e.episode_code = %s""",
                        (episode_code,)).fetchone()
@@ -83,7 +85,7 @@ def make_clips(conn, store: ObjectStore, animate, *, env: str, episode_code: str
             if a is None:
                 out.append(ClipOutcome(p.panel_id, error="no approved image"))
                 continue
-            prompt = motion_prompt(p)
+            prompt = (prompts or {}).get(p.panel_id) or motion_prompt(p)
             have = clip_for(conn, a["asset_key"], model, prompt, seconds)
             if have:
                 out.append(ClipOutcome(p.panel_id, asset_key=have[0], reused=True))

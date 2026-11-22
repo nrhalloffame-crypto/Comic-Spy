@@ -248,4 +248,10 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   every card; Agent 3 renders a preview from stored inputs (nothing paid) plus a side-by-side with the current
   cut; Agent 4 (Gemini) grades each card (pass at 80% of applicable cards). Running it again gives Agent 2 Agent 4's
   failed cards (the redo). Stored in `course_practice` (migration 0019); about 5 cents a run.
+- Second practice run (owner, after the first looked the same as the current cut): moves can now be aimed. Agent 2
+  names what a push_in ends on or a pull_out starts on; Agent 3 has Gemini find it in the panel art and the camera
+  travels there (zoom 15/25/40%). Agent 2 may animate up to two panels with Veo clips (cards C-M3-11 and 12 in the
+  prompt; about $0.08 per second, reused when unchanged). Agent 4 must also judge the cut against the current one
+  (described, not shown: the owner asked for no side-by-side); a pass needs 80% of applicable cards and "better" or
+  "clearly better".
 
