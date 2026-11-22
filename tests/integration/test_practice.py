@@ -25,7 +25,8 @@ class FakeClaude:
                      "target": "Kristen's glasses", "strength": "strong" if p == "P4" else "medium",
                      "effect": "impact_burst" if p == "P4" else "none", "sound_word": "WHAM!" if p == "P4" else ""}]
         panels = [{"panel_id": p, "transition_in": "slide_left", "beats": beats(p), "feel": "lively",
-                   "cards_applied": ["C-M3-01"]} for p in ("P1", "P2", "P3", "P4", "P5")]
+                   "characters": [{"who": "Kristen", "motion": "blinks, then glances toward the evidence"}],
+                   "clip_seconds": 8, "cards_applied": ["C-M3-01"]} for p in ("P1", "P2", "P3", "P4", "P5")]
         rules = [{"id": i, "status": "not_relevant" if i in ("C-M3-11", "C-M3-12") else "applied",
                   "note": "no AI clips in practice" if i in ("C-M3-11", "C-M3-12") else "planned for it"} for i in ids]
         data = {"panels": panels, "work_summary": {"what_i_did": "Planned motion.", "key_decisions": ["P4 strongest"],
@@ -91,7 +92,7 @@ def test_plan_report_grade_and_redo(env, tmp_path):
                          "SELECT max(id) FROM course_practice WHERE step = 'plan'").fetchone()[0],
                          "file": str(video)})))
         g = grade_practice(conn, FakeGemini(), settings, episode_code=CODE, module="M3", report_dir=tmp_path)
-    assert (g["passed"], g["graded"], g["result"], g["improvement"]) == (14, 15, "pass", "better")
+    assert (g["passed"], g["graded"], g["result"], g["improvement"]) == (15, 16, "pass", "better")
     card = open(g["report"]).read()
     assert "| C-M3-07 A beat of stillness before the reveal | FAIL |" in card and "Agent 2's card report" in card
     assert "better than the current cut" in card and "camera goes to the fist" in card

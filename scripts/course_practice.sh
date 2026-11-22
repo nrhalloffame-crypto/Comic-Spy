@@ -7,11 +7,14 @@
 # 1. Agent 2 (Claude, worker service) writes a motion-comic shot list: per panel a transition and 1-4 beats, each
 #    tied to a phrase Kristen says (camera move to something in the art, optional speed lines, impact burst or
 #    sound word), and reports on every card.
-# 2. Agent 3 (render service) finds each target in the art and renders: word-timed eased camera moves, comic
-#    effects, panel borders and transitions, comic narration boxes. Reuses approved panels, narration and cues.
+# 2. Agent 3 (render service): Veo animates every panel's characters from the approved art (each clip checked
+#    for warped faces, glasses or lettering; a failed clip falls back to the still panel), finds each target in
+#    the art, and renders word-timed camera moves, comic effects, borders, transitions and narration boxes over
+#    the moving pictures. Reuses the narration and cues.
 # 3. Agent 4 (Gemini, render service) grades every card and the comic checks, and says whether it beats the
 #    current cut.
-# A practice video only: the episode's real renders, reviews and approvals are untouched. About 10 cents a run.
+# A practice video only: the episode's real renders, reviews and approvals are untouched. About $3-4 the first run
+# (five Veo clips); clips are reused when Agent 2's character directions don't change.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $# -ge 1 ]] || { echo "usage: scripts/course_practice.sh CS-001 [M3]"; exit 1; }
@@ -31,7 +34,7 @@ echo "== rebuild with the latest code (applies new migrations)"
 echo "== Agent 2 writes the shot list ($MODULE cards)"
 "${C[@]}" run --rm -T worker course practice-plan "$CODE" --module "$MODULE"
 
-echo "== Agent 3 finds the targets and renders the motion comic (several minutes)"
+echo "== Agent 3 animates the characters, checks the clips and renders (10-20 minutes)"
 "${C[@]}" run --rm -T render course practice-render "$CODE" --module "$MODULE"
 
 echo "== Agent 4 grades it"

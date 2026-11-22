@@ -1765,6 +1765,8 @@ def course_practice_plan(episode_code: str, module: str) -> None:
                + (" · using Agent 4's feedback" if plan["feedback_from"] else ""))
     for p in plan["panels"]:
         click.echo(f"  {p['panel_id']} ({p['transition_in']} in) · {p['feel']}")
+        for c in p.get("characters", []):
+            click.echo(f"      {c['who']}: {c['motion']}")
         for b in p["beats"]:
             extra = (f" + {b['effect']}" if b["effect"] != "none" else "") + \
                     (f" + {b['sound_word']}" if b.get("sound_word") else "")
@@ -1780,28 +1782,37 @@ def course_practice_plan(episode_code: str, module: str) -> None:
 @click.option("--out", default="build/renders", show_default=True)
 @click.option("--as", "actor")
 def course_practice_render(episode_code: str, module: str, out: str, actor: str | None) -> None:
-    """Agent 3 renders the practice video from the newest shot list (render service): finds each beat's target
-    in the art, then renders the motion comic. A few cents for the target look-ups."""
-    from app.adapters.http import ProviderError
+    """Agent 3 renders the practice video from the newest shot list (render service): Veo animates each panel's
+    characters (about $0.08 per second of clip, reused when unchanged), each clip is checked for warping, each
+    beat's target is found in the art, then the motion comic is rendered over the moving pictures."""
+    from app.adapters.http import ProviderError, post_json
     from app.adapters.storage import store_from_settings
-    from app.adapters.vertex import GeminiVertex, ServiceAccountToken
+    from app.adapters.vertex import GeminiVertex, ServiceAccountToken, animate_image
     from app.control.images import ImageError
     from app.control.practice import PracticeError, render_practice
     from app.db import connect
     from app.workers.live_render import LiveRenderError
 
     s = get_settings()
-    gemini = None
+    gemini = animate = None
     if s.vertex_key_file:
-        gemini = GeminiVertex(ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
-                              location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
-                              usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+        token = ServiceAccountToken(s.vertex_key_file, timeout=60)
+        gemini = GeminiVertex(token, project=s.google_cloud_project or "", location=s.google_cloud_location,
+                              timeout=s.provider_timeout_seconds, usd_per_mtok_in=s.gemini_usd_per_mtok_in,
+                              usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+
+        def animate(image, mime, prompt, secs):
+            return animate_image(post_json, token, project=s.google_cloud_project or "", location=s.video_location,
+                                 model=s.video_model, image=image, mime=mime, prompt=prompt, seconds=secs,
+                                 usd_per_second=s.video_usd_per_second, resolution=s.video_resolution,
+                                 timeout=s.provider_timeout_seconds)
     else:
-        click.echo("no VERTEX_KEY_FILE: targets can't be located; the camera stays centred")
+        click.echo("no VERTEX_KEY_FILE: no clips or targets; still pictures with a centred camera")
     try:
         with connect(s.database_url, autocommit=True) as conn:
             r = render_practice(conn, store_from_settings(s), s, episode_code=episode_code, module=module,
-                                out_dir=Path(out) / episode_code, gemini=gemini, actor=_identity(actor))
+                                out_dir=Path(out) / episode_code, gemini=gemini, animate=animate,
+                                actor=_identity(actor))
     except (PracticeError, ImageError, LiveRenderError, ProviderError) as exc:
         raise click.ClickException(str(exc)) from None
     for note in r["notes"]:

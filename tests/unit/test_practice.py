@@ -34,8 +34,9 @@ def plan(**over):
             "P4": [beat("Flash Thompson", target="Flash", effect="impact_burst", sound_word="WHAM!")],
             "P5": [beat("ingrained together", "pull_out", "centre")]}
     base.update(over)
-    return {"panels": [{"panel_id": p, "transition_in": "slide_left", "beats": b, "feel": "f", "cards_applied": []}
-                       for p, b in base.items()]}
+    chars = [{"who": "Peter", "motion": "leans back as the fist sweeps past, then straightens"}]
+    return {"panels": [{"panel_id": p, "transition_in": "slide_left", "beats": b, "feel": "f", "cards_applied": [],
+                        "characters": chars, "clip_seconds": 8} for p, b in base.items()]}
 
 
 def test_m3_cards_load_and_brief_by_id():
@@ -55,6 +56,9 @@ def test_plan_checks():
         plan(P1=[beat("dodges", sound_word="ZIP!")], P2=many, P3=[beat("Peter", sound_word="ZAP!")]), PANELS))
     fx = [beat("Flash", effect="speed_lines"), beat("swings", effect="impact_burst"), beat("misses", effect="speed_lines")]
     assert any("at most two effects" in p for p in check_plan(plan(P2=fx), PANELS))
+    lazy = plan()
+    lazy["panels"][2]["characters"] = [{"who": "Flash", "motion": "moves"}]
+    assert any("natural movement" in p for p in check_plan(lazy, PANELS))
     comic = comic_from(plan(), {("P4", "Flash"): (0.6, 0.3)})
     assert comic["P4"].beats[0] == cm.ShotBeat(0.0, "push_to", (0.6, 0.3), "medium", "impact_burst", "WHAM!",
                                                "Flash Thompson")
@@ -165,3 +169,26 @@ def test_snap_cue_overshoots_then_settles(tmp_path):
     ink = [sum(raw[i:i + size]) / size for i in range(0, len(raw), size)]
     peak = max(ink[30:40])
     assert peak > ink[45] > ink[29]                          # grows past full size, settles back
+
+
+def test_veo_prompt_and_clip_check():
+    from app.adapters.vertex import GeminiResult
+    from app.control.practice import check_clip, veo_prompt
+
+    p = veo_prompt({"characters": [{"who": "Peter", "motion": "leans back as the fist sweeps past."},
+                                   {"who": "Flash", "motion": "follows through and stumbles"}]})
+    assert "camera holds completely still" in p and p.endswith("Peter: leans back as the fist sweeps past. "
+                                                               "Flash: follows through and stumbles.")
+
+    class G:
+        def __init__(self, data):
+            self.data = data
+
+        def json_from_media(self, model, data, mime, prompt):
+            assert mime == "video/mp4" and "warps" in prompt
+            return GeminiResult(self.data, 5000, 30, 0.002, model)
+
+    clip = REPO_ROOT / "tests/fixtures/kristen/inspecting_clue.png"   # any bytes: the check is mocked
+    assert check_clip(G({"ok": True, "problems": []}), "m", clip) == (True, [], 0.002)
+    ok, problems, _ = check_clip(G({"ok": True, "problems": ["0:03 glasses bend"]}), "m", clip)
+    assert not ok and problems == ["0:03 glasses bend"]

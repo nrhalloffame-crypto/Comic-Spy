@@ -84,10 +84,16 @@ PANEL_SCHEMA = {
         "panel_id": {"type": "string", "enum": ["P1", "P2", "P3", "P4", "P5"]},
         "transition_in": {"type": "string", "enum": list(cm.TRANSITIONS)},
         "beats": {"type": "array", "items": BEAT_SCHEMA, "minItems": 1, "maxItems": 4},
+        "characters": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
+            "type": "object", "properties": {
+                "who": {"type": "string", "description": "a character visible in this panel's art"},
+                "motion": {"type": "string", "description": "their natural movement, in story order"}},
+            "required": ["who", "motion"]}},
+        "clip_seconds": {"type": "integer", "enum": [4, 6, 8]},
         "feel": {"type": "string", "description": "how the panel should feel, in a few words"},
         "cards_applied": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["panel_id", "transition_in", "beats", "feel", "cards_applied"],
+    "required": ["panel_id", "transition_in", "beats", "characters", "clip_seconds", "feel", "cards_applied"],
 }
 PLAN_SCHEMA = {
     "type": "object",
@@ -120,8 +126,16 @@ so never aim it at a face, and never on the reveal's comparison text.
 And a transition_in for each panel: cut, slide_left, slide_up, wipe or iris (P1's is ignored). Vary them with the \
 story; don't use the same one everywhere.
 
-The renderer eases every camera move in and out, holds still between beats, keeps panel borders, shows Kristen's \
-lines in comic narration boxes, and keeps the panel's arrows and circles on their subjects.
+CHARACTERS: every panel is animated by Veo from its approved art, so every character moves naturally. For each \
+panel list EVERY character visible in its art (who) and their natural movement (motion), in story order and in \
+step with the narration: e.g. Peter: "leans back as the fist sweeps past, then straightens with a small smirk"; \
+Kristen: "blinks, glances toward the evidence, her tail sways once". Keep it subtle and physical (weight, follow- \
+through, settling); no new characters or objects, no talking mouths, faces and glasses stay as drawn. In a stacked \
+comparison panel both halves stay in place; only small movement inside each half. clip_seconds: 8 for panels over \
+7 s, else 6 (4 only for a very short panel); the clip plays at natural speed and holds its last frame.
+
+The renderer eases every camera move in and out over the moving picture, holds still between beats, keeps panel \
+borders, shows Kristen's lines in comic narration boxes, and keeps the panel's arrows and circles on their subjects.
 
 Apply the course cards below. They are your rules for this job.
 
@@ -191,6 +205,12 @@ def check_plan(plan: dict, panels: list[dict]) -> list[str]:
                 words += 1
                 if not cm.clean_sound_word(b["sound_word"]):
                     problems.append(f"{pid}: sound word {b['sound_word']!r} must be 2-12 letters")
+    for p in plan.get("panels") or []:
+        chars = p.get("characters") or []
+        if not chars or any(len(str(c.get("motion") or "").strip()) < 15 for c in chars):
+            problems.append(f"{p.get('panel_id')}: list every character with a natural movement (a short sentence)")
+        if p.get("clip_seconds") not in (4, 6, 8):
+            problems.append(f"{p.get('panel_id')}: clip_seconds must be 4, 6 or 8")
     if words > MAX_SOUND_WORDS:
         problems.append(f"at most {MAX_SOUND_WORDS} sound words in the Short; got {words}")
     return problems
@@ -291,9 +311,36 @@ def locate_target(gemini, model: str, image: Path, target: str) -> tuple[tuple[f
 
 
 
+VEO_STYLE = ("Animate this exact illustration for a vertical comic-book video. Keep its art style, colours, characters "
+             "and composition exactly as they are. The camera holds completely still: no zoom, pan or cut. Add no new "
+             "characters, objects or text. Every face, the glasses and any lettering stay exactly as drawn, with no "
+             "warping. Movement is natural and subtle, with weight and follow-through, and settles at the end. ")
+
+QA_PROMPT = """This short clip was animated from a comic illustration. Check it like a strict animation supervisor.
+Fail it if ANY of these happen: a face or a pair of glasses warps or changes shape; a character changes identity or \
+look; lettering or text changes; limbs appear, vanish or bend wrongly; things melt or smear; the camera zooms, pans \
+or cuts; new characters or objects appear; the picture flickers.
+Return JSON only: {"ok": true or false, "problems": ["what and when, m:ss"]}"""
+
+
+def veo_prompt(panel_plan: dict) -> str:
+    who = " ".join(f"{c['who'].strip()}: {c['motion'].strip().rstrip('.')}." for c in panel_plan["characters"])
+    return VEO_STYLE + who
+
+
+def check_clip(gemini, model: str, clip: Path) -> tuple[bool, list[str], float]:
+    """Agent 3's look at a clip before it is used: (ok, problems, cost)."""
+    res = gemini.json_from_media(model, clip.read_bytes(), "video/mp4", QA_PROMPT)
+    data = res.data if isinstance(res.data, dict) else {}
+    problems = [str(x)[:200] for x in (data.get("problems") or [])][:5]
+    return bool(data.get("ok")) and not problems, problems, res.cost_usd
+
+
 def render_practice(conn, store, settings, *, episode_code: str, module: str, out_dir: Path, gemini=None,
-                    actor: str = "render") -> dict:
-    """`gemini` finds each beat's target in the art (without it the camera stays centred)."""
+                    animate=None, actor: str = "render") -> dict:
+    """`gemini` finds each beat's target in the art and checks each clip; `animate` makes the Veo clips (without
+    it, or for a clip that fails its check, the panel stays a still picture under the moving camera)."""
+    from app.control.clips import make_clips
     from app.control.depth import preview_inputs
 
     episode_id = conn.execute("SELECT id FROM episodes WHERE episode_code = %s", (episode_code,)).fetchone()[0]
@@ -324,15 +371,40 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
                     targets[key] = found
                 else:
                     notes.append(f"{key[0]}: couldn't find {b['target']!r} in the art; camera stays where it is")
+        clip_files = {}
+        for p in plan["panels"]:   # Veo animates every character; Agent 3 checks each clip before using it
+            pid = p["panel_id"]
+            if animate is None or not p.get("characters"):
+                notes.append(f"{pid}: no Veo access; still picture")
+                continue
+            made = make_clips(conn, store, animate, env=settings.app_env.value, episode_code=episode_code,
+                              panels=[pid], model=settings.video_model, seconds=int(p.get("clip_seconds") or 8),
+                              usd_per_second=settings.video_usd_per_second, spend_limit=settings.video_spend_limit_usd,
+                              actor=actor, prompts={pid: veo_prompt(p)})
+            c = made[0] if made else None
+            cost += c.cost if c else 0.0
+            if not (c and c.asset_key):
+                notes.append(f"{pid}: clip failed ({c.error if c else 'nothing made'}); still picture")
+                continue
+            key = conn.execute("SELECT object_key FROM assets WHERE asset_key = %s", (c.asset_key,)).fetchone()[0]
+            clip = store.fetch(key, tmp / f"clip_{pid}.mp4")
+            ok, problems, qa_cost = check_clip(gemini, settings.reference_model, clip) if gemini else (True, [], 0.0)
+            cost += qa_cost
+            if ok:
+                clip_files[pid] = clip
+                notes.append(f"{pid}: characters animated ({'reused clip' if c.reused else 'new clip'})")
+            else:
+                notes.append(f"{pid}: clip rejected ({'; '.join(problems) or 'failed the check'}); still picture")
         comic = comic_from(plan, targets)
         media, _, checks, tl = lr.render_animatic(settings, sb, panels, audio, cues, tmp, name="practice",
-                                                  comic=comic)
+                                                  clips=clip_files, comic=comic)
         if not checks.passed:
             raise PracticeError(f"practice render failed its technical checks: {checks.errors}")
         dest = out_dir / f"practice-{module}-a{plan_row[1]}-{stamp}.mp4"
         shutil.copyfile(media, dest)
     content = {"plan_id": plan_row[0], "file": str(dest), "seconds": round(tl.total, 2),
                "targets": {f"{k[0]}: {k[1]}": v for k, v in targets.items()}, "notes": notes,
+               "clips": sorted(clip_files),
                "cost": round(cost, 4)}
     conn.execute("""INSERT INTO course_practice (episode_id, module, step, attempt, content, est_cost_usd)
                     VALUES (%s, %s, 'render', %s, %s::jsonb, %s)""",
@@ -366,8 +438,8 @@ Give one entry for EVERY card ID. Don't invent problems."""
 
 WHAT_SINGLE = "Watch the attached vertical Short (with sound): the practice cut."
 COMPARE_ASK = ("\nThe current cut (not shown) uses the same art and narration; it moves every panel with a small "
-               "constant-speed push-in to the centre (4%, 8% on the reveal), its arrows and circles pop on and off, "
-               "and its captions are plain subtitles. As a viewer on a phone would, is the practice cut clearly "
+               "constant-speed push-in to the centre (4%, 8% on the reveal), its characters are still pictures, its "
+               "arrows and circles pop on and off, and its captions are plain subtitles. As a viewer on a phone would, is the practice cut clearly "
                "better, better, the same, or worse than that? 'same' if a casual viewer wouldn't notice the "
                "difference. List what improved and what got worse.\n")
 
@@ -379,6 +451,8 @@ COMIC_CHECKS = [
      "check": "Borders, transitions, narration boxes and effects make it read as a comic coming alive."},
     {"id": "COMIC-3", "title": "Effects never cover what matters",
      "check": "Sound words, bursts and speed lines never cover a face, a narration box, a label or the reveal."},
+    {"id": "COMIC-4", "title": "Every character moves naturally",
+     "check": "Characters breathe, blink, gesture or act with weight and follow-through; nothing warps or melts."},
 ]
 
 
