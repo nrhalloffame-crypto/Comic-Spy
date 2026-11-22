@@ -1,6 +1,6 @@
 """Animation course, Phase 2: Gemini watches each approved Pixar in a Box video and writes study notes.
 
-load_catalogue  the Gate 1 list (data/course/pixar_in_a_box.yaml) into course_videos (idempotent).
+load_catalogue  the Gate 1 lists (data/course/pixar_in_a_box.yaml, m7_host_staging.yaml) into course_videos.
 study           (render service, which holds the Vertex key) Gemini watches each video by its public YouTube
                 link (Google fetches it; nothing is downloaded) and returns notes in its own words: summary, key
                 ideas with timestamps, and what each idea means for Agents 2, 3 and 4. Every viewing is recorded
@@ -30,7 +30,7 @@ from app.adapters.http import ProviderError
 from app.contracts.references import strip_long_quotes
 
 MODULES = {"M1": "Pipeline overview", "M2": "Storytelling", "M3": "Animation", "M4": "Virtual Cameras",
-           "M5": "Sets & Staging", "M6": "Color & Lighting", "reference": "Reference only"}
+           "M5": "Sets & Staging", "M6": "Color & Lighting", "M7": "Host on location", "reference": "Reference only"}
 ORDER = list(MODULES)
 TS = re.compile(r"^\d{1,2}:\d{2}$")
 
@@ -112,17 +112,19 @@ SHAPE = {
     "visual_examples": [{"at": "m:ss", "shows": "what the demo or diagram on screen shows"}],
 }
 
-PROMPT = """You are studying one lesson video from Pixar in a Box (Pixar Animation Studios and Khan Academy) so \
+PROMPT = """You are studying one lesson video from {source} so \
 that three AI agents at Comic Spy can learn from it. Comic Spy makes 25-40 second vertical (9:16) YouTube Shorts: \
 an illustrated narrator, Kristen (a white cat in round glasses and a trench coat), compares a superhero film moment \
 with the comic it draws on, in five still illustrated panels (question, screen evidence, comic evidence, comparison \
 reveal, payoff). Motion comes from slow camera push-ins, 2.5D parallax between depth layers, short AI-animated \
-clips, holds, cuts, arrows and circles, and captions. The students:
+clips, holds, cuts, arrows and circles, and captions. In panels she isn't drawn in, Kristen walks through the \
+scene on all fours like a real cat, narrating like a presenter on location, in an AI video shot made from the \
+panel's art and her reference pictures. The students:
 - Agent 2 writes the storyboard: framing, shot choice, holds, transitions and motion directions per panel.
 - Agent 3 renders: push-in speed and easing, parallax depth, clip motion, timing of holds and cuts.
 - Agent 4 reviews the finished cut: is it clear, readable on a phone, well paced, staged so the eye goes to the point?
 
-This lesson: "{title}" (Pixar in a Box · {topic} · {section}). Course module: {module}.
+This lesson: "{title}" ({series} · {topic} · {section}). Course module: {module}.
 
 Watch the whole video, with sound, and write study notes:
 - summary: what the lesson teaches, in your own words.
@@ -131,7 +133,10 @@ Watch the whole video, with sound, and write study notes:
 (what to do, and what it looks like done wrong). Leave a list empty if the lesson doesn't apply to that agent; \
 don't force it. 3D math and engineering lessons will often have little or nothing for the agents.
 - also_fits_modules: other course modules this lesson informs (M1 pipeline, M2 storytelling, M3 animation, \
-M4 virtual cameras, M5 sets and staging, M6 color and lighting).
+M4 virtual cameras, M5 sets and staging, M6 color and lighting, M7 host on location: a narrator walking and \
+presenting in the scene).
+- Software lessons (After Effects, Character Animator, Maya): the agents don't use these programs. Take the \
+animation and staging ideas behind the button clicks, not the steps.
 - visual_examples: demos or diagrams on screen worth remembering, with timestamps.
 
 Rules:
@@ -142,8 +147,15 @@ Answer with one JSON object only, matching this shape:
 {shape}"""
 
 
+PIXAR = ("Pixar", "Khan Academy", "Khan Academy Labs")
+
+
 def build_prompt(v: dict) -> str:
-    return PROMPT.format(title=v["title"], topic=v["topic"], section=v["section"],
+    pixar = v.get("channel", "Pixar") in PIXAR
+    source = ("Pixar in a Box (Pixar Animation Studios and Khan Academy)" if pixar
+              else f"a free tutorial by {v['channel']}, chosen for Comic Spy's course")
+    return PROMPT.format(title=v["title"], topic=v["topic"], section=v["section"], source=source,
+                         series="Pixar in a Box" if pixar else v["channel"],
                          module=f"{v['module']} ({MODULES[v['module']]})", shape=json.dumps(SHAPE, indent=1))
 
 
@@ -169,16 +181,18 @@ def read_catalogue(path: Path) -> list[dict]:
         raise CourseError(f"{path.name} is not approved (Gate 1); status is {data.get('status')!r}")
     out = []
     for v in data["videos"]:
+        if not v.get("id"):
+            raise CourseError(f"{path.name}: video {v.get('n')} has no YouTube ID yet")
         out.append({"video_id": v["id"], "n": int(v["n"]), "title": v["title"], "channel": v["channel"],
-                    "length_s": _seconds(v["length"]), "topic": v["topic"], "section": v["section"],
-                    "module": v["module"]})
+                    "length_s": _seconds(str(v["length"]).lstrip("~")), "topic": v.get("topic") or v["section"],
+                    "section": v["section"], "module": v.get("module") or data["module"]})
     return out
 
 
-def load_catalogue(conn, path: Path) -> int:
-    """Insert videos not yet in course_videos. Returns how many were added."""
+def load_catalogue(conn, path: Path | list[Path]) -> int:
+    """Insert videos not yet in course_videos from one or more approved catalogues. Returns how many were added."""
     added = 0
-    for v in read_catalogue(path):
+    for v in [x for p in (path if isinstance(path, list) else [path]) for x in read_catalogue(p)]:
         row = conn.execute(
             """INSERT INTO course_videos (video_id, n, title, channel, length_s, topic, section, module)
                VALUES (%(video_id)s, %(n)s, %(title)s, %(channel)s, %(length_s)s, %(topic)s, %(section)s, %(module)s)
@@ -195,9 +209,10 @@ def videos_to_watch(conn, *, modules: list[str] | None = None, video_ids: list[s
                     redo: bool = False) -> list[dict]:
     rows = conn.execute(
         """SELECT v.video_id, v.n, v.title, v.topic, v.section, v.module, v.length_s,
-                  EXISTS (SELECT 1 FROM course_notes c WHERE c.video_id = v.video_id AND c.outcome = 'generated')
+                  EXISTS (SELECT 1 FROM course_notes c WHERE c.video_id = v.video_id AND c.outcome = 'generated'),
+                  v.channel
            FROM course_videos v ORDER BY v.n""").fetchall()
-    keys = ("video_id", "n", "title", "topic", "section", "module", "length_s", "done")
+    keys = ("video_id", "n", "title", "topic", "section", "module", "length_s", "done", "channel")
     vids = [dict(zip(keys, r)) for r in rows]
     if video_ids:
         vids = [v for v in vids if v["video_id"] in video_ids]

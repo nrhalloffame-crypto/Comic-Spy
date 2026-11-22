@@ -1672,13 +1672,13 @@ def _course_call(fn):
 
 @course.command("watch")
 @click.option("--module", "modules", multiple=True,
-              type=click.Choice(["M1", "M2", "M3", "M4", "M5", "M6", "reference"]), help="Only these modules")
+              type=click.Choice(["M1", "M2", "M3", "M4", "M5", "M6", "M7", "reference"]), help="Only these modules")
 @click.option("--video", "videos", multiple=True, help="Only these YouTube video IDs")
 @click.option("--limit", type=int, help="Watch at most this many videos this run")
 @click.option("--parallel", default=4, show_default=True, help="Videos watched at the same time")
 @click.option("--redo", is_flag=True, help="Watch again even if notes exist (adds a new version)")
 def course_watch(modules, videos, limit, parallel, redo) -> None:
-    """Gemini watches the approved Pixar in a Box videos and records study notes (runs in the render service,
+    """Gemini watches the approved course videos (Pixar in a Box, Module 7) and records study notes (runs in the render service,
     which holds the Vertex key). Stops at COURSE_SPEND_LIMIT_USD; re-run to continue where it stopped."""
     from app.adapters.http import ProviderError
     from app.adapters.vertex import GeminiVertex, ServiceAccountToken
@@ -1693,7 +1693,7 @@ def course_watch(modules, videos, limit, parallel, redo) -> None:
                               location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
                               usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
         with connect(s.database_url, autocommit=True) as conn:
-            added = _course_call(lambda: load_catalogue(conn, s.course_catalogue))
+            added = _course_call(lambda: load_catalogue(conn, [s.course_catalogue, s.course_catalogue_m7]))
             if added:
                 click.echo(f"catalogue: {added} videos added")
             views = _course_call(lambda: study(conn, gemini, model=s.reference_model,

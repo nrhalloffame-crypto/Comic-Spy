@@ -24,6 +24,30 @@ def test_the_approved_catalogue_reads_cleanly():
     assert vids[1]["video_id"] == "3Iu1Z0h1i1Y" and vids[1]["module"] == "M1"
 
 
+def test_module_7_catalogue_reads_cleanly():
+    """Host on location (Gate 1 approved 2026-11-22): eight tutorials from other creators, numbered after Pixar."""
+    import re
+    vids = read_catalogue(REPO_ROOT / "data/course/m7_host_staging.yaml")
+    assert [v["n"] for v in vids] == list(range(190, 198)) and {v["module"] for v in vids} == {"M7"}
+    assert all(re.fullmatch(r"[A-Za-z0-9_-]{11}", v["video_id"]) for v in vids)
+    pixar = {v["video_id"] for v in read_catalogue(REPO_ROOT / "data/course/pixar_in_a_box.yaml")}
+    assert not pixar & {v["video_id"] for v in vids} and all(v["length_s"] > 0 and v["topic"] for v in vids)
+    walk = next(v for v in vids if v["channel"] == "Animation Mentor")
+    prompt = build_prompt(walk)
+    assert "a free tutorial by Animation Mentor" in prompt and "Pixar in a Box ·" not in prompt
+    assert "M7 (Host on location)" in prompt and "walks through the" in prompt
+    assert "Pixar in a Box ·" in build_prompt({**walk, "channel": "Khan Academy", "module": "M3"})
+
+
+def test_catalogue_without_video_ids_is_refused(tmp_path):
+    from app.control.course import CourseError
+    p = tmp_path / "c.yaml"
+    p.write_text("status: approved\nmodule: M7\nvideos:\n  - {n: 1, id: null, title: t, channel: c, length: '1:00', "
+                 "section: s}\n")
+    with pytest.raises(CourseError, match="no YouTube ID"):
+        read_catalogue(p)
+
+
 def test_unapproved_catalogue_is_refused(tmp_path):
     from app.control.course import CourseError
     p = tmp_path / "c.yaml"

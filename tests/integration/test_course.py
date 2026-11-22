@@ -51,6 +51,8 @@ def test_viewings_are_recorded_capped_and_resumable(env, tmp_path):
     with as_login("render_t") as conn:
         assert load_catalogue(conn, settings.course_catalogue) == 189
         assert load_catalogue(conn, settings.course_catalogue) == 0          # idempotent
+        assert load_catalogue(conn, [settings.course_catalogue, settings.course_catalogue_m7]) == 8   # Module 7
+        assert conn.execute("SELECT count(*) FROM course_videos WHERE module = 'M7'").fetchone()[0] == 8
 
         gem = FakeGemini(bad={"1rMnzNZkIX0"})
         views = study(conn, gem, model="m", spend_limit=15, limit=3, parallel=2)
