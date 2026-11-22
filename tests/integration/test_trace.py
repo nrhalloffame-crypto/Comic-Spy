@@ -67,6 +67,15 @@ def test_fixture_episode_traces_end_to_end(env):
                    "editorial_final"], _job_report(worker)
     # Nothing is published without approval.
     assert run_until_idle(publisher, settings, store, PUBLISHER_HANDLERS) == []
+    # Every finished job left a work summary (fixture stages: written by code from the job log).
+    with operator() as conn:
+        finished = conn.execute("""SELECT count(*) FROM job_attempts a JOIN jobs j ON j.id = a.job_id
+                                   JOIN episodes e ON e.id = j.episode_id
+                                   WHERE e.episode_code = 'CS-001' AND a.outcome IN ('succeeded', 'blocked')""").fetchone()[0]
+        summaries = conn.execute("""SELECT count(*), bool_and(s.author = 'code'), bool_and(length(s.what_i_did) > 10)
+                                    FROM job_summaries s JOIN episodes e ON e.id = s.episode_id
+                                    WHERE e.episode_code = 'CS-001'""").fetchone()
+    assert finished >= 7 and summaries == (finished, True, True)
 
     with worker() as conn:
         (code, render_id, sha, _key), = [a for a in awaiting_approval(conn) if a[0] == "CS-001"]

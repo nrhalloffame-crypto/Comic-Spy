@@ -194,3 +194,30 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
 - A preview file only, reusing the narration, captions and cue positions; panels not animated use parallax (if
   they have depth maps) or the push-in. Arrows and circles were placed on the still image, so they may drift off
   moving targets; that's part of what the test shows.
+
+## Production knowledge: briefings, work summaries and lessons (2026-11-22)
+
+- The owner chose a store inside the existing PostgreSQL over GBrain (a separate Bun/TypeScript service with its own
+  database and embedding keys). The database image is now `pgvector/pgvector:0.8.0-pg16` (same major version, so the
+  existing volume carries over) and migration 0017 adds the store. GBrain remains an option if the store outgrows this.
+- Sources: the Format Playbook, `KNOWLEDGE_DOCS` (default `docs/plan/ai_production_workflow.md`, build notes
+  skipped), the composition rules and approved lessons are **rules**; vault episode summaries, editor notes, review
+  defects, rejected claims and rejected art, and agents' work summaries are **context**. Each passage has a stable ID
+  (`playbook:choose-the-format`, `L-0007`, `note:review-12`).
+- Search: keyword (PostgreSQL full text) plus meaning (Vertex `gemini-embedding-001`, 768 numbers, exact cosine
+  search), merged by reciprocal-rank fusion; approved lessons, house rules and context are ranked separately so a few
+  lessons aren't drowned out. Embeddings are made only in the render service (the only holder of the Vertex key)
+  during `scripts/knowledge_sync.sh`, including one stored search per episode and briefed stage, so production
+  workers search by meaning without the key. If search fails, the briefing says so and the agent works from the
+  playbook. Embedding price is set at $0.15 per million tokens (`EMBED_USD_PER_MTOK`).
+- Enforcement (owner's request): the briefing goes into the agent's instructions with an order of authority (editor
+  notes, then hard rules, then playbook and plan, then lessons). Research, script and Agent 4 must return a
+  `work_summary` (what I did, key decisions, problems and fixes, a report on every briefed rule as applied or
+  not_relevant with a reason, an optional lesson, open issues); an incomplete one gets one repair pass and then
+  blocks the job. Agent 4 gets the script agent's rule report and a `rules_followed` rubric check. Measurable rules
+  stay in code. Code-only stages get a summary written from the job log. Summaries are permanent, feed the next
+  agent's handoff and the vault episode note.
+- Lessons: proposed in work summaries (or added by an editor), approved, reworded, rejected or retired only by an
+  editor (database-enforced), mirrored to `vault/lessons/`. Which passages each job was briefed with is recorded
+  (`knowledge_uses`), so a result can be traced to the lessons behind it.
+

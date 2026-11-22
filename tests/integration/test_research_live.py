@@ -7,6 +7,15 @@ import zlib
 
 import pytest
 
+RULE_LINE = re.compile(r"^\[([^\]]+)\] \((?:approved lesson|house rule)\)", re.M)
+
+
+def fake_summary(briefed: str | None, lesson: str | None = None) -> dict:
+    """A complete work summary that reports on every rule ID found in the agent's instructions."""
+    return {"what_i_did": "Did the job as briefed.", "key_decisions": ["followed the brief"],
+            "problems_and_fixes": [], "open_issues": [], "lesson_proposed": lesson,
+            "rules": [{"id": r, "status": "applied", "note": "followed it"} for r in RULE_LINE.findall(briefed or "")]}
+
 
 def solid_png(w=90, h=160, rgb=(70, 90, 140)) -> bytes:
     """A real (decodable) PNG without Pillow."""
@@ -52,7 +61,8 @@ class FakeClaude:
         }
         second = dict(claim, statement="Flash is in the comic scene.")
         return StructuredResult({"claims": [claim, second], "supported_comparison": "Both show new reflexes.",
-                                 "observations": [], "interpretations": [], "lesson_note": "ok"},
+                                 "observations": [], "interpretations": [],
+                                 "work_summary": fake_summary(kw.get("system"))},
                                 Usage(12000, 1500, 0.039), "claude-sonnet-5-5", "tool_use")
 
 
@@ -88,7 +98,8 @@ class FakeScriptClaude:
                            beat("P3", 9, 15, "The comic differs.", c), beat("P4", 15, 21, "Compare.", c),
                            beat("P5", 21, 25, "Because.")],
                  "evidence": [{"claim_id": "CS-030-C01", "script_line": "He dodges.", "kind": "observation"}],
-                 "references_used": [], "lesson_note": "n"}
+                 "references_used": [],
+                 "work_summary": fake_summary(kw.get("system"), "Open on the dodge; the hook reads faster.")}
         return StructuredResult(draft, Usage(20000, 3000, 0.07), "claude-sonnet-5-5", "end_turn")
 
 
@@ -438,7 +449,7 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
 
     # The editor approves the animatic they watched: its narration is cleared, the final cut reuses that
     # narration and the saved cue positions, and Agent 4 (fake Gemini) watches the exact cut and passes it.
-    from app.workers.review import RUBRIC
+    from app.workers.review import RUBRIC, RULES_CHECK
 
     class Reviewer:
         def __init__(self):
@@ -446,8 +457,8 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
 
         def json_from_media(self, model, data, mime, prompt):
             self.prompts.append((mime, len(data), prompt))
-            return GeminiResult({"checks": {k: True for k in RUBRIC}, "defects": [],
-                                 "lesson_note": "Clear reveal."}, 9000, 120, 0.003, model)
+            return GeminiResult({"checks": {k: True for k in {**RUBRIC, **RULES_CHECK}}, "defects": [],
+                                 "work_summary": fake_summary(prompt, "Clear reveal.")}, 9000, 120, 0.003, model)
 
     with worker() as conn:
         final_job, final_status, detail = conn.execute(
@@ -484,6 +495,16 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
                               (final[0],)).fetchone()
         assert review[0] == "pass" and all(review[1].values()) and "narration_matches_script" in review[1]
     assert reviewer.prompts[0][0] == "video/mp4" and "VERIFIED CLAIMS" in reviewer.prompts[0][2]
+    # Agent 4 checked the cut against the script agent's rule report; every AI agent wrote its own summary,
+    # and the lessons they proposed wait as drafts for the editor.
+    assert "THE SCRIPT AGENT'S RULE REPORT" in reviewer.prompts[0][2] and "rules_followed" in reviewer.prompts[0][2]
+    with worker() as conn:
+        pairs = set(conn.execute("""SELECT s.stage, s.author FROM job_summaries s JOIN episodes e ON e.id = s.episode_id
+                                    WHERE e.episode_code = %s""", (CODE,)).fetchall())
+        drafts = [t for (t,) in conn.execute("""SELECT l.text FROM current_lessons l JOIN episodes e ON e.id = l.episode_id
+                                                WHERE e.episode_code = %s AND l.status = 'draft'""", (CODE,)).fetchall()]
+    assert {("research", "agent"), ("script", "agent"), ("editorial_final", "agent")} <= pairs, pairs
+    assert "Open on the dodge; the hook reads faster." in drafts and "Clear reveal." in drafts
 
     # An animatic rendered before renders listed their inputs: approving it still clears the narration it used.
     with psycopg.connect(settings.database_url, autocommit=True) as conn:   # schema owner simulates the old render

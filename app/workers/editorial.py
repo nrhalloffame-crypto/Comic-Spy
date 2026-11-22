@@ -68,7 +68,7 @@ class EditorialHandler:
                               "clearance": not uncleared, "checksum": True}
 
         lesson = "FIXTURE review: plumbing check only."
-        self.calls, self.cost = 0, 0.0
+        self.calls, self.cost, self.summary = 0, 0.0, None
         if self.stage == "final" and ctx.live and not defects:
             checks_ai, found, lesson = self._watch(ctx, r, media)
             release_checks.update(checks_ai)
@@ -96,7 +96,10 @@ class EditorialHandler:
         from app.adapters.http import ProviderError
         from app.adapters.vertex import GeminiVertex, ServiceAccountToken
         from app.contracts.handoffs import ResearchBrief, Storyboard
-        from app.workers.review import build_prompt, parse_review
+        from app.knowledge.brief import build_briefing
+        from app.knowledge.report import check_summary
+        from app.knowledge.report import normalize as normalize_summary
+        from app.workers.review import build_prompt, parse_review, rubric_for, rule_report_text
         from app.workers.script import verified_claims
 
         s = ctx.settings
@@ -108,21 +111,41 @@ class EditorialHandler:
         sb = Storyboard.model_validate(sb_content)
         brief = ctx.conn.execute("SELECT content FROM document_revisions WHERE id = %s",
                                  (sb.brief_revision_id,)).fetchone()[0]
+        briefing = build_briefing(ctx.conn, s, "editorial_final", ctx.claim.episode_id,
+                                  attempt_id=lambda: ctx.attempt_id, extra=sb.editorial.narration[:1500])
+        script_rules = ctx.conn.execute(
+            """SELECT rules FROM job_summaries WHERE episode_id = %s AND stage = 'script' AND author = 'agent'
+               ORDER BY id DESC LIMIT 1""", (ctx.claim.episode_id,)).fetchone()
+        ctx.log("briefed", search=briefing.mode, rules=briefing.rule_ids, error=briefing.error,
+                script_rule_report=bool(script_rules))
+        rules = f"{briefing.text()}\n\n{rule_report_text(script_rules[0] if script_rules else [])}"
         prompt = build_prompt(sb, verified_claims(ResearchBrief.model_validate(brief)),
-                              (settings or {}).get("timeline"))
+                              (settings or {}).get("timeline"), rules)
         gemini = self.gemini or GeminiVertex(
             ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
             location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
             usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
-        self.calls += 1
-        try:
-            res = gemini.json_from_media(s.reference_model, media.read_bytes(), "video/mp4", prompt)
-        except ProviderError as exc:
-            self.cost += exc.cost
-            raise Blocked("operator", f"editorial review failed: {exc}", provider_calls=self.calls,
-                          cost=self.cost) from None
-        self.cost += res.cost_usd
-        checks, defects, lesson = parse_review(res.data)
+        ask, problems = prompt, []
+        for attempt in (1, 2):
+            self.calls += 1
+            try:
+                res = gemini.json_from_media(s.reference_model, media.read_bytes(), "video/mp4", ask)
+            except ProviderError as exc:
+                self.cost += exc.cost
+                raise Blocked("operator", f"editorial review failed: {exc}", provider_calls=self.calls,
+                              cost=self.cost) from None
+            self.cost += res.cost_usd
+            problems = check_summary(res.data.get("work_summary"), briefing.rule_ids)
+            if not problems:
+                break
+            ctx.log("work summary failed checks", attempt=attempt, problems=problems[:10])
+            ask = (prompt + "\n\nYOUR PREVIOUS ANSWER'S work_summary FAILED THESE CHECKS; answer again in full "
+                   "with them fixed:\n" + "\n".join(f"- {p}" for p in problems))
+        if problems:
+            raise Blocked("operator", "Agent 4's work summary failed its checks twice: " + "; ".join(problems)[:700],
+                          provider_calls=self.calls, cost=self.cost)
+        self.summary = normalize_summary(res.data["work_summary"], briefing.rule_ids)
+        checks, defects, lesson = parse_review(res.data, rubric_for(rules))
         ctx.log("watched final cut", checks=checks, defects=len(defects), cost=res.cost_usd)
         return checks, defects, lesson
 
@@ -136,13 +159,14 @@ class EditorialHandler:
              None if d.end is None else int(round(d.end * 1000)),
              d.defect, d.evidence, d.next_owner.value if d.next_owner else None, d.required_change,
              json.dumps(d.release_checks) if d.release_checks else None))
-        spend = {"provider_calls": getattr(self, "calls", 0), "cost": getattr(self, "cost", 0.0)}
+        spend = {"provider_calls": getattr(self, "calls", 0), "cost": getattr(self, "cost", 0.0),
+                 "summary": getattr(self, "summary", None)}
         if d.decision != "pass":
             return Done(block=(d.next_owner.value, f"{d.decision}: {d.defect}"), **spend)
         if self.stage == "animatic":
             # The approved panel plan is the storyboard revision the animatic was built from.
             sb = ctx.conn.execute("SELECT storyboard_revision_id FROM renders WHERE id = %s",
                                   (d.render_id,)).fetchone()[0]
-            return Done(revision_id=sb, next_stages=("render",))
+            return Done(revision_id=sb, next_stages=("render",), summary=spend["summary"])
         # Final pass: the episode now waits for the human editor's approval.
         return Done(render_id=d.render_id, **spend)

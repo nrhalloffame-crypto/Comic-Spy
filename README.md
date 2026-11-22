@@ -59,6 +59,22 @@ cs images list CS-001                        # attempts, decisions and spend
 About $0.07 per image from the Google Cloud credit. Comic Spy stops at `IMAGE_SPEND_LIMIT_USD` (default $250, all image
 requests ever) and `MAX_IMAGE_ATTEMPTS_PER_PANEL` (default 3 per storyboard revision); Google's $70/month cap sits above both.
 
+### Agent briefings, work summaries and lessons
+
+```bash
+scripts/knowledge_sync.sh                    # index the playbook, plan docs, approved lessons, notes and summaries
+cs knowledge ask "caption covers the face" --stage script --episode CS-001   # what Agent 2 would be told
+cs summaries CS-001                          # every agent's work summary and rule report, in order
+cs lessons list                              # lessons agents proposed, waiting for you
+cs lessons approve L-0003 [--text "better wording"]   # or: cs lessons reject L-0003 --note "why"
+cs lessons add "Keep captions off Kristen's face" --stage script --stage render
+```
+
+Every job starts with a briefing (rules with IDs, past editor notes and defects, and what earlier agents on the same
+Short handed over) and ends with a work summary. AI agents must report each briefed rule as applied or not
+relevant, with a reason, or the job is retried; Agent 4 checks the cut against the script agent's report. Lessons
+reach briefings only after you approve them; run `scripts/knowledge_sync.sh` afterwards.
+
 ### Motion tests (previews only)
 
 ```bash
@@ -179,7 +195,7 @@ Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console 
 
 ### Migration version
 
-The schema is at **0009** (`cs db version`):
+The schema is at **0017** (`cs db version`):
 
 | Version | Adds |
 | --- | --- |
@@ -199,6 +215,7 @@ The schema is at **0009** (`cs db version`):
 | 0014_animatic_approval_older_renders | Approving an animatic rendered before 0013 clears the narration it reused |
 | 0015_panel_depths | Depth maps of approved panels for 2.5D parallax, with their cost |
 | 0016_panel_clips | Veo-animated clips of approved panels (preview test), with their cost |
+| 0017_knowledge | Agent briefings (pgvector): searchable passages, lessons and editor decisions, work summaries, what each job was briefed with |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

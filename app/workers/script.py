@@ -27,6 +27,9 @@ from app.adapters.models import ClaudeClient
 from app.contracts.common import FORMAT_TARGETS, FormatId, KristenPose
 from app.contracts.handoffs import PANEL_PURPOSES, ResearchBrief, Storyboard
 from app.contracts.references import MAX_QUOTE_WORDS
+from app.knowledge.brief import build_briefing
+from app.knowledge.report import check_summary, with_summary
+from app.knowledge.report import normalize as normalize_summary
 from app.workers import fixtures
 from app.workers.base import Blocked, Context, Done, TransientError, register_revision
 
@@ -42,6 +45,7 @@ class ScriptResult:
     provider_calls: int = 0
     cost: float = 0.0
     notes: dict[str, Any] = field(default_factory=dict)
+    summary: dict | None = None   # Agent 2's checked work summary (live drafts only)
 
 
 # ---------------------------------------------------------------------------
@@ -142,10 +146,9 @@ DRAFT_SCHEMA = {
                 "reference_id": {"type": "string"}, "technique": {"type": "string"},
                 "beat_number": {"type": "integer"}},
                 "required": ["reference_id", "technique", "beat_number"]}},
-        "lesson_note": {"type": "string"},
     },
     "required": ["format_id", "format_reason", "target_duration", "hook", "payoff", "title_options", "panels",
-                 "beats", "evidence", "references_used", "lesson_note"],
+                 "beats", "evidence", "references_used"],
 }
 
 SHOT_LINES = "\n".join(f"- {k.replace('_', ' ')}: {v}" for k, v in SHOT_GUIDE.items())
@@ -350,7 +353,7 @@ def build_storyboard(draft: dict, *, ep: dict, brief: ResearchBrief, brief_revis
                           "narration": " ".join(b["voiceover"] for b in beats),
                           "payoff": draft.get("payoff") or "", "title_options": titles},
             "evidence": evidence, "asset_notes": [], "references_used": refs, "status": "ready_for_production",
-            "lesson_note": draft.get("lesson_note") or None})
+            "lesson_note": (draft.get("work_summary") or {}).get("lesson_proposed") or None})
     except ValidationError as exc:  # contract rules (overlaps, runtime, ...) come back as messages
         msgs = []
         for e in exc.errors():
@@ -441,6 +444,12 @@ class ScriptHandler:
             raise Blocked("research", "the brief has no verified claims to write from")
         refs, guides = approved_references(ctx.conn)
         playbook = playbook_guidance(s.playbook_path.read_text(encoding="utf-8"))
+        brief_k = build_briefing(ctx.conn, s, "script", ctx.claim.episode_id, attempt_id=lambda: ctx.attempt_id,
+                                 extra=" ".join(c["statement"] for c in claims)[:1500])
+        ctx.log("briefed", search=brief_k.mode, rules=brief_k.rule_ids, context=[h.ref for h in brief_k.context],
+                error=brief_k.error)
+        system = f"{SYSTEM}\n\n{brief_k.text()}"
+        schema = with_summary(DRAFT_SCHEMA)
         revision = 1 + (ctx.conn.execute(
             """SELECT count(*) FROM document_revisions r JOIN documents d ON d.id = r.document_id
                WHERE d.episode_id = %s AND d.kind = 'storyboard'""", (ctx.claim.episode_id,)).fetchone()[0] or 0)
@@ -452,8 +461,8 @@ class ScriptHandler:
             if cost >= s.script_max_cost_usd:
                 break
             try:
-                res = model.structured(system=SYSTEM, user=user_prompt(ep, claims, refs, guides, playbook, problems,
-                                                                       draft, revising), schema=DRAFT_SCHEMA,
+                res = model.structured(system=system, user=user_prompt(ep, claims, refs, guides, playbook, problems,
+                                                                       draft, revising), schema=schema,
                                        max_tokens=s.research_max_output_tokens)
             except ProviderError as exc:
                 calls, cost = calls + 1, cost + exc.cost
@@ -467,8 +476,10 @@ class ScriptHandler:
             sb, problems = build_storyboard(draft, ep=ep, brief=brief, brief_revision_id=brief_rev,
                                             revision=revision, playbook_version=version, verified=verified,
                                             approved_refs=approved)
-            if sb is not None:
-                return ScriptResult(sb, calls, cost, {"attempts": attempt, "format_reason": draft.get("format_reason")})
+            problems = (problems or []) + check_summary(draft.get("work_summary"), brief_k.rule_ids)
+            if sb is not None and not problems:
+                return ScriptResult(sb, calls, cost, {"attempts": attempt, "format_reason": draft.get("format_reason")},
+                                    summary=normalize_summary(draft["work_summary"], brief_k.rule_ids))
             ctx.log("draft failed checks", attempt=attempt, problems=problems[:10])
         raise Blocked("operator", "the script draft failed its checks twice: " + "; ".join(problems or [])[:800],
                       provider_calls=calls, cost=cost)
@@ -485,5 +496,6 @@ class ScriptHandler:
                          (rev_id, sb.format_id.value if sb.format_id else None, ctx.claim.episode_id))
         if sb.status.value != "ready_for_production":
             return Done(revision_id=rev_id, block=(sb.blocker_owner.value, f"{sb.status.value}: {sb.blocker}"),
-                        provider_calls=calls, cost=cost)
-        return Done(revision_id=rev_id, next_stages=("animatic",), provider_calls=calls, cost=cost)
+                        provider_calls=calls, cost=cost, summary=getattr(result, "summary", None))
+        return Done(revision_id=rev_id, next_stages=("animatic",), provider_calls=calls, cost=cost,
+                    summary=getattr(result, "summary", None))

@@ -11,6 +11,7 @@ RUN pip install -r requirements.lock && pip install --no-deps . && pip check
 COPY db ./db
 COPY data ./data
 COPY FORMAT_PLAYBOOK.md ./
+COPY docs/plan ./docs/plan
 COPY assets ./assets
 COPY tests/fixtures ./tests/fixtures
 USER comicspy

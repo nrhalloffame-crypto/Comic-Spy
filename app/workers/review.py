@@ -22,6 +22,9 @@ RUBRIC = {
     "captions_readable": "Captions are readable, match the narration and don't cover the key detail.",
     "pacing_ok": "Nothing is rushed or cut off; each panel holds long enough to read.",
 }
+# Added when the job has a briefing or the script agent reported on its rules.
+RULES_CHECK = {"rules_followed": "Every rule the script agent marked 'applied' is really visible in the cut, and "
+                                 "nothing in the cut breaks a rule in your briefing."}
 
 PROMPT = """You are Agent 4, the editorial reviewer for Comic Spy, a channel of short vertical videos comparing a
 superhero film moment with the comic it draws on. Watch the attached video (the exact final cut) and review it.
@@ -32,6 +35,7 @@ STORYBOARD (what the video is meant to be):
 VERIFIED CLAIMS (the only facts the video may state):
 {claims}
 
+{rules}
 RUBRIC: answer each check true or false.
 {rubric}
 
@@ -39,8 +43,12 @@ Return JSON only:
 {{"checks": {{{check_keys}}},
   "defects": [{{"beat_id": "B01".."B05" or null, "start_seconds": number, "defect": "what is wrong",
                "owner": "script" | "production" | "research", "required_change": "what to change"}}],
-  "lesson_note": "one sentence a future episode can learn from"}}
-List a defect for every failed check. Do not invent problems; if everything is right, return no defects."""
+  "work_summary": {{"what_i_did": "what you reviewed and decided", "key_decisions": ["each call and why"],
+                   "problems_and_fixes": [], "rules": [{{"id": "a rule ID from your briefing",
+                   "status": "applied" | "not_relevant", "note": "how you checked it, or why it doesn't apply"}}],
+                   "lesson_proposed": "one reusable lesson, or null", "open_issues": []}}}}
+List a defect for every failed check. Do not invent problems; if everything is right, return no defects.
+Give work_summary.rules one entry for EVERY rule ID in your briefing."""
 
 
 def storyboard_text(sb: Storyboard, timeline: dict | None = None) -> str:
@@ -56,16 +64,31 @@ def claims_text(claims: list[dict]) -> str:
     return "\n".join(f"{c['claim_id']} ({c['kind']}): {c['statement']}" for c in claims) or "(none)"
 
 
-def build_prompt(sb: Storyboard, claims: list[dict], timeline: dict | None = None) -> str:
+def rubric_for(rules: str | None) -> dict[str, str]:
+    return {**RUBRIC, **RULES_CHECK} if rules else dict(RUBRIC)
+
+
+def build_prompt(sb: Storyboard, claims: list[dict], timeline: dict | None = None, rules: str | None = None) -> str:
+    """``rules``: the briefing text plus the script agent's rule report, or None."""
+    rubric = rubric_for(rules)
     return PROMPT.format(storyboard=storyboard_text(sb, timeline), claims=claims_text(claims),
-                         rubric="\n".join(f"- {k}: {v}" for k, v in RUBRIC.items()),
-                         check_keys=", ".join(f'"{k}": true|false' for k in RUBRIC))
+                         rules=f"{rules}\n" if rules else "",
+                         rubric="\n".join(f"- {k}: {v}" for k, v in rubric.items()),
+                         check_keys=", ".join(f'"{k}": true|false' for k in rubric))
 
 
-def parse_review(data: dict) -> tuple[dict[str, bool], list[dict], str | None]:
+def rule_report_text(rules: list[dict]) -> str:
+    if not rules:
+        return "THE SCRIPT AGENT'S RULE REPORT: (none recorded)"
+    return "THE SCRIPT AGENT'S RULE REPORT (check the cut against each 'applied' claim):\n" + "\n".join(
+        f"- [{r['id']}] {r['status']}: {r['note']}" for r in rules)
+
+
+def parse_review(data: dict, rubric: dict[str, str] | None = None) -> tuple[dict[str, bool], list[dict], str | None]:
     """(checks, defects, lesson). A check Gemini didn't answer counts as failed."""
+    rubric = rubric or RUBRIC
     raw = data.get("checks") or {}
-    checks = {k: raw.get(k) is True for k in RUBRIC}
+    checks = {k: raw.get(k) is True for k in rubric}
     defects = []
     for d in data.get("defects") or []:
         if not isinstance(d, dict) or not str(d.get("defect", "")).strip():
@@ -80,9 +103,11 @@ def parse_review(data: dict) -> tuple[dict[str, bool], list[dict], str | None]:
                         "required_change": str(d.get("required_change") or "fix the defect")[:500]})
     for k, ok in checks.items():
         if not ok and not any(k.replace("_", " ") in x["defect"].lower() for x in defects):
-            defects.append({"beat_id": None, "start": 0.0, "defect": f"rubric check failed: {k} ({RUBRIC[k]})",
-                            "owner": "production", "required_change": "review and fix before release"})
-    lesson = (data.get("lesson_note") or "").strip() or None
+            defects.append({"beat_id": None, "start": 0.0, "defect": f"rubric check failed: {k} ({rubric[k]})",
+                            "owner": "script" if k == "rules_followed" else "production",
+                            "required_change": "review and fix before release"})
+    summary = data.get("work_summary") if isinstance(data.get("work_summary"), dict) else {}
+    lesson = (summary.get("lesson_proposed") or data.get("lesson_note") or "").strip() or None
     return checks, defects, lesson
 
 
