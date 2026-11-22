@@ -80,3 +80,12 @@ def test_markdown_export_shows_each_agent_section():
                           "notes": CourseNotes.model_validate(GOOD).model_dump()}])
     assert "## #82 Storytelling with camera" in md and "watch?v=i8qDk9gzGg8" in md
     assert "**Agent 3 (render)**" in md and "**Agent 4 (review)**" not in md and "Also fits: M3" in md
+
+
+def test_too_many_examples_are_trimmed_not_failed():
+    """#120 failed with 9 visual examples; the first 8 are kept instead."""
+    many = {**GOOD, "visual_examples": [{"at": f"0:{i:02d}", "shows": f"demo {i}"} for i in range(9)],
+            "key_ideas": GOOD["key_ideas"] * 13}
+    notes = CourseNotes.model_validate(many)
+    assert len(notes.visual_examples) == 8 and notes.visual_examples[-1].shows == "demo 7"
+    assert len(notes.key_ideas) == 12
