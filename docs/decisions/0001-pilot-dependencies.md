@@ -234,3 +234,18 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
 - Notes are indexed by `knowledge sync` as context for the agents they apply to; lessons with nothing for any agent
   stay out of briefings. `cs course export` writes one Markdown file per module for Phase 3.
 
+## Animation course: M3 cards and the first practice run (2026-11-22)
+
+- `data/course/cards/M3.yaml` holds the twelve M3 Animation cards (status proposed; the editor reviews them in the
+  Gate 2 doc). Practice runs may use proposed cards; real Shorts use approved cards only after graduation.
+- The owner asked to see a video made with the course, so R1 and R2 were built now, behind a motion plan that only
+  practice runs pass: `live_render.Motion` (move, strength, drift direction, ease, still beat, settle, cue style).
+  Moves follow an S-curve (or ease-out), wait and settle as planned, and drift with the line of action; planned
+  moves work at 2x size (2700x4800), which cuts zoompan's whole-pixel shimmer by about 60% (771 MB peak for a
+  3-layer parallax segment). Rings and arrows settle in (snap: 60% -> 110% -> 100% in 0.2 s; draw: ease-in over
+  0.35 s) and fade out; their labels fade in just after. Without a plan the renderer is unchanged.
+- `scripts/course_practice.sh CS-001 M3`: Agent 2 (Claude) plans motion with the cards as rules and must report on
+  every card; Agent 3 renders a preview from stored inputs (nothing paid) plus a side-by-side with the current
+  cut; Agent 4 (Gemini) grades each card (pass at 80% of applicable cards). Running it again gives Agent 2 Agent 4's
+  failed cards (the redo). Stored in `course_practice` (migration 0019); about 5 cents a run.
+

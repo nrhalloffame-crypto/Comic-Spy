@@ -1,0 +1,125 @@
+# Animation course, module M3 Animation: principle cards (docs/plan/animation_course.md, Phase 3).
+# Mirrors the Gate 2 review doc. status: proposed until the editor approves; practice runs may use proposed
+# cards, real Shorts only use approved ones after graduation.
+module: M3
+status: proposed
+cards:
+  - id: C-M3-01
+    title: "Ease into and out of every camera move"
+    agents: [script, render, editorial]
+    principle: "Real things speed up and slow down. A move at constant speed reads as software, not as a camera."
+    do:
+      agent2: "Write each panel's move with its feel, e.g. 'slow push-in, eases out of the cut, settles on Peter's hand'."
+      agent3: "Start and end every push-in and parallax drift slowly (an S-shaped curve), never at constant speed."
+    done_wrong: "The push-in starts at full speed on the cut and stops dead at the next cut."
+    check: "No camera move starts or stops abruptly."
+    sources: "#124 1:21, 1:29; #126; #127 0:55; #131"
+  - id: C-M3-02
+    title: "Land the move, then hold"
+    agents: [script, render, editorial]
+    principle: "The eye reads only when things stop. Every move needs a still moment at its end before the cut."
+    do:
+      agent2: "Give each panel a hold after its move, longest on the reveal (P4)."
+      agent3: "Finish the move before the panel's last half-second, so the frame is still when the key word lands."
+    done_wrong: "The camera is still drifting when the cut comes, so the viewer never gets a clear look at the evidence."
+    check: "Each panel is still for a moment before it cuts; the reveal holds longest."
+    sources: "#126; #42 Storyreels; #10"
+  - id: C-M3-03
+    title: "Time motion to the voice"
+    agents: [script, render, editorial]
+    principle: "Cuts, moves and cues land on the words that need them, not on round numbers."
+    do:
+      agent2: "Tie each cue and transition to a phrase in the narration ('arrow on \"same issue\"')."
+      agent3: "Adjust push-in length so it settles where the key phrase ends; bring cues in on their word."
+    done_wrong: "The arrow appears a second before or after the narrator names the detail."
+    check: "Every cue and cut lines up with its spoken phrase."
+    sources: "#42 Storyreels; #126; #9"
+  - id: C-M3-04
+    title: "Arrows and circles arrive with a settle, not a pop"
+    agents: [script, render, editorial]
+    principle: "A graphic that appears on one frame feels like a slideshow. A quick arrival with one small overshoot gives it life and weight."
+    do:
+      agent2: "Mark which cue should snap in (quick facts) and which should draw on (the reveal circle)."
+      agent3: "Bring cues in over a few frames with at most one small overshoot, settled within about 0.2 s."
+    done_wrong: "The circle blinks on and off, or it wobbles for half a second over the caption."
+    check: "Cues arrive smoothly and are still before the narrator finishes the phrase."
+    sources: "#61; #62; #56; #128"
+  - id: C-M3-05
+    title: "Never let motion wobble"
+    agents: [render, editorial]
+    principle: "A bounce is one or two small rebounds and done. More than that is distracting on a phone and hides the caption."
+    do:
+      agent3: "Settle any overshoot within two rebounds; no looping bob, drift or shimmer during holds."
+    done_wrong: "A badge keeps jiggling under the caption; a parallax layer drifts back and forth."
+    check: "Nothing moves during a hold except what the panel is about."
+    sources: "#55; #56; #62; #91"
+  - id: C-M3-06
+    title: "Show weight through timing"
+    agents: [script, render, editorial]
+    principle: "Heavy things take longer to start and stop; light things snap. Timing tells the viewer how important and how heavy something is."
+    do:
+      agent2: "Say how a reveal should feel: a heavy, slow settle for the big comparison; a quick snap for a small fact."
+      agent3: "Give the reveal push-in a longer ease and a longer hold; give quick facts a short move."
+    done_wrong: "Every panel moves at the same tempo, so the reveal feels no bigger than the setup."
+    check: "The reveal visibly takes more time and effort than the panels around it."
+    sources: "#124 1:41, 2:13; #99"
+  - id: C-M3-07
+    title: "A beat of stillness before the reveal"
+    agents: [script, render, editorial]
+    principle: "Anticipation. A small pause or counter-move before a big action tells the viewer something is coming."
+    do:
+      agent2: "Give P4 a short still beat (about 0.3-0.5 s) before its push begins; Kristen can glance toward the evidence first."
+      agent3: "Hold P4's opening frame briefly, then start the reveal push."
+    done_wrong: "The reveal panel starts moving on its first frame, so it reads like every other panel."
+    check: "The reveal has a visible pause before it moves."
+    sources: "#128 0:58; #116; #129"
+  - id: C-M3-08
+    title: "Move along the picture's line of action"
+    agents: [script, render, editorial]
+    principle: "Every action panel has a direction of force (a punch, a dodge, a fall). Camera motion that goes with it adds energy; motion against it stalls the action."
+    do:
+      agent2: "Name each action panel's line of action and the drift direction that follows it ('Flash's swing runs left to right, drift right')."
+      agent3: "Set parallax drift and any pan to follow that direction."
+    done_wrong: "Peter dodges to the left while the background drifts right, so the dodge looks like it's stuck."
+    check: "The motion supports the action's direction."
+    sources: "#27 Motion; #25 Shape; #24 Line"
+  - id: C-M3-09
+    title: "One motion idea per panel"
+    agents: [script, render, editorial]
+    principle: "Motions add up. A push-in, a drift and an arrow all pulling different ways tire the eye."
+    do:
+      agent2: "Choose one main move per panel; cues must point where the camera is going, not against it."
+      agent3: "Never combine a drift and an arrow that point opposite ways; keep cues inside the area the push is heading for."
+    done_wrong: "The arrow points left while the parallax drifts right."
+    check: "Each panel has one clear direction of attention."
+    sources: "#97; #98; #152"
+  - id: C-M3-10
+    title: "Change tempo with the story"
+    agents: [script, render, editorial]
+    principle: "Contrast keeps attention. Calm, slow motion while explaining; a quicker, bigger move on the payoff."
+    do:
+      agent2: "Set a tempo per panel: P1-P3 calm, P4 the strongest move, P5 settles."
+      agent3: "Vary push-in strength and speed by panel instead of using one setting for all."
+    done_wrong: "All five panels push in the same way at the same speed."
+    check: "The tempo changes at the reveal, and the payoff feels settled."
+    sources: "#9; #124 2:13; #42"
+  - id: C-M3-11
+    title: "AI clips stay on model and end on the approved pose"
+    agents: [script, render, editorial]
+    principle: "Frame-by-frame generation wanders. A clip must start and end close to the approved panel art, so the cut to the next panel is clean."
+    do:
+      agent2: "In Veo directions, ask for small, specific motion and a return to the opening pose."
+      agent3: "Prefer short clips; check the last frame against the approved panel; fall back to parallax if the clip drifts."
+    done_wrong: "Kristen's face changes shape mid-clip, or the clip ends in a different pose than the next panel expects."
+    check: "Characters stay on model; no warping on faces, glasses or text."
+    sources: "#125; #95; #54"
+  - id: C-M3-12
+    title: "Secondary motion is small and settles"
+    agents: [script, render, editorial]
+    principle: "Coat tails, tails, ears and capes trail the main motion a little and then come to rest. They support the main action; they never compete with it."
+    do:
+      agent2: "In Veo directions, name one secondary motion at most ('tail sways once'); don't ask for flowing capes or hair in short clips."
+      agent3: "Reject clips where secondary motion warps or keeps moving after the main action stops."
+    done_wrong: "Kristen's coat ripples the whole time she's still, drawing the eye from the evidence."
+    check: "Secondary motion is subtle and stops when the character stops."
+    sources: "#54; #57; #64; #53"
