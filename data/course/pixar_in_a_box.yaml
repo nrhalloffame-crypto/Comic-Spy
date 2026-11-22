@@ -1,0 +1,206 @@
+# Pixar in a Box (Pixar Animation Studios + Khan Academy): the catalogue for the Comic Spy animation course.
+# Phase 1 of docs/plan/animation_course.md. Gate 1: the editor approves this list before Gemini watches anything.
+# Source: YouTube playlist PLP8UjARyH0gV5JUFrCeWQTpvt959NhfNH (list curated by The Molehill Workshop; every video
+# below is an official upload by Pixar, Khan Academy or Khan Academy Labs). 223 listed, 34 unavailable/hidden.
+# module: which course module the notes feed (M1-M6); 'reference' = watched, notes kept as searchable reference only.
+# 189 videos, 9 h 51 min.
+source_playlist: PLP8UjARyH0gV5JUFrCeWQTpvt959NhfNH
+status: proposed
+modules:
+  M1: {title: "Pipeline overview", videos: 2, minutes: 6}
+  M2: {title: "Storytelling", videos: 26, minutes: 114}
+  M3: {title: "Animation", videos: 10, minutes: 21}
+  M4: {title: "Virtual Cameras", videos: 19, minutes: 70}
+  M5: {title: "Sets & Staging", videos: 19, minutes: 71}
+  M6: {title: "Color & Lighting", videos: 21, minutes: 78}
+  reference: {title: "Reference only (3D technique and math)", videos: 92, minutes: 233}
+videos:
+  - {n: 1, id: db5VkHBP3JI, title: "Welcome to Pixar in a Box", channel: "Pixar", length: "0:29", topic: "Orientation", section: "Welcome and pipeline", module: M1}
+  - {n: 2, id: 3Iu1Z0h1i1Y, title: "Pixar in a Box | Welcome to Pixar in a Box | Khan Academy", channel: "Khan Academy", length: "5:20", topic: "Orientation", section: "Welcome and pipeline", module: M1}
+  - {n: 3, id: 1rMnzNZkIX0, title: "Pixar in a Box: Introduction to Storytelling", channel: "Khan Academy Labs", length: "2:58", topic: "The Art of Storytelling", section: "We are all storytellers", module: M2}
+  - {n: 4, id: 1mTO_ax-M3Q, title: "Video 1: We are all storytellers", channel: "Khan Academy Labs", length: "4:12", topic: "The Art of Storytelling", section: "We are all storytellers", module: M2}
+  - {n: 5, id: 7HLTDlGkkX4, title: "Video 2: Your favourite stories", channel: "Khan Academy Labs", length: "3:06", topic: "The Art of Storytelling", section: "We are all storytellers", module: M2}
+  - {n: 6, id: m5AW93Ya0UE, title: "Video 3: What if?", channel: "Khan Academy Labs", length: "1:59", topic: "The Art of Storytelling", section: "We are all storytellers", module: M2}
+  - {n: 7, id: tREPH6hJsYg, title: "VIdeo 4: World & Character", channel: "Khan Academy Labs", length: "3:01", topic: "The Art of Storytelling", section: "We are all storytellers", module: M2}
+  - {n: 8, id: NL0KQu9JiDQ, title: "Video 5: Advice for storytellers", channel: "Khan Academy Labs", length: "3:06", topic: "The Art of Storytelling", section: "We are all storytellers", module: M2}
+  - {n: 9, id: ngZQUebMSEg, title: "Pixar in a Box: Character Development", channel: "Khan Academy Labs", length: "3:09", topic: "The Art of Storytelling", section: "Character", module: M2}
+  - {n: 10, id: Yl_okKqVXKo, title: "Characters: Internal vs. external features", channel: "Khan Academy Labs", length: "5:03", topic: "The Art of Storytelling", section: "Character", module: M2}
+  - {n: 11, id: RgRfbvLkvnI, title: "Character: Wants vs. needs", channel: "Khan Academy Labs", length: "4:12", topic: "The Art of Storytelling", section: "Character", module: M2}
+  - {n: 12, id: ZyNvgFmBQTs, title: "Character: Obstacles", channel: "Khan Academy Labs", length: "3:13", topic: "The Art of Storytelling", section: "Character", module: M2}
+  - {n: 13, id: figcC-ANUu4, title: "Character arc", channel: "Khan Academy Labs", length: "4:51", topic: "The Art of Storytelling", section: "Character", module: M2}
+  - {n: 14, id: WJ_iNkkgdCA, title: "Character: Stakes", channel: "Khan Academy Labs", length: "4:44", topic: "The Art of Storytelling", section: "Character", module: M2}
+  - {n: 15, id: SgGARYH2vRg, title: "Character: Advice", channel: "Khan Academy Labs", length: "4:58", topic: "The Art of Storytelling", section: "Character", module: M2}
+  - {n: 16, id: bKrCKg9ggVI, title: "Pixar in a Box:  Story Structure", channel: "Khan Academy Labs", length: "3:57", topic: "The Art of Storytelling", section: "Story structure", module: M2}
+  - {n: 17, id: ilDsFrcHsuI, title: "Story spine", channel: "Khan Academy Labs", length: "5:15", topic: "The Art of Storytelling", section: "Story structure", module: M2}
+  - {n: 18, id: SQUEgcJeLoM, title: "Story structure: Theme", channel: "Khan Academy Labs", length: "4:31", topic: "The Art of Storytelling", section: "Story structure", module: M2}
+  - {n: 19, id: eCxo5PqI2bU, title: "Story Structure: Act 1", channel: "Khan Academy Labs", length: "4:59", topic: "The Art of Storytelling", section: "Story structure", module: M2}
+  - {n: 20, id: 9BusKC3kcb8, title: "Story Structure: Act 2", channel: "Khan Academy Labs", length: "4:47", topic: "The Art of Storytelling", section: "Story structure", module: M2}
+  - {n: 21, id: TEVaUEQqLBk, title: "Story Structure: Act 3", channel: "Khan Academy Labs", length: "5:29", topic: "The Art of Storytelling", section: "Story structure", module: M2}
+  - {n: 22, id: Wv5bPHwihl8, title: "Story Structure: Advice", channel: "Khan Academy Labs", length: "3:14", topic: "The Art of Storytelling", section: "Story structure", module: M2}
+  - {n: 23, id: g1p3WmulKbs, title: "Pixar in a Box: Visual Language", channel: "Khan Academy Labs", length: "3:03", topic: "The Art of Storytelling", section: "Visual language", module: M5}
+  - {n: 24, id: kdMLc91-5G4, title: "Storytelling: Line", channel: "Khan Academy Labs", length: "5:56", topic: "The Art of Storytelling", section: "Visual language", module: M5}
+  - {n: 25, id: twlbbFITOxg, title: "Video 2: Shape", channel: "Khan Academy Labs", length: "5:32", topic: "The Art of Storytelling", section: "Visual language", module: M5}
+  - {n: 26, id: FedOS-whKuM, title: "Storytelling: Space", channel: "Khan Academy Labs", length: "4:55", topic: "The Art of Storytelling", section: "Visual language", module: M5}
+  - {n: 27, id: uv7pkNw0PKE, title: "Motion", channel: "Khan Academy Labs", length: "4:50", topic: "The Art of Storytelling", section: "Visual language", module: M5}
+  - {n: 28, id: SzVrFaNuU6w, title: "video 5", channel: "Khan Academy Labs", length: "5:02", topic: "The Art of Storytelling", section: "Visual language", module: M5}
+  - {n: 29, id: WUZ6N7n7tDw, title: "Video 6: Color", channel: "Khan Academy Labs", length: "5:08", topic: "The Art of Storytelling", section: "Visual language", module: M5}
+  - {n: 30, id: 6rEh6K56KYc, title: "Advice", channel: "Khan Academy Labs", length: "5:20", topic: "The Art of Storytelling", section: "Visual language", module: M5}
+  - {n: 31, id: Uty6buQ61ZA, title: "Pixar in a Box: Film Grammar", channel: "Khan Academy Labs", length: "3:27", topic: "The Art of Storytelling", section: "Film grammar", module: M4}
+  - {n: 32, id: XKvPEFVv3o4, title: "Major vs. minor beats (UPDATED)", channel: "Khan Academy Labs", length: "4:17", topic: "The Art of Storytelling", section: "Film grammar", module: M4}
+  - {n: 33, id: VeD9ofd4_xI, title: "Basic shot types", channel: "Khan Academy Labs", length: "4:27", topic: "The Art of Storytelling", section: "Film grammar", module: M4}
+  - {n: 34, id: B-KHAXwCnJY, title: "Extreme shots", channel: "Khan Academy Labs", length: "4:38", topic: "The Art of Storytelling", section: "Film grammar", module: M4}
+  - {n: 35, id: hCTYiAlHkXg, title: "Video 4 (UPDATED)", channel: "Khan Academy Labs", length: "4:22", topic: "The Art of Storytelling", section: "Film grammar", module: M4}
+  - {n: 36, id: VMQIlb7t2v4, title: "storyboarding (UPDATED)", channel: "Khan Academy Labs", length: "11:50", topic: "The Art of Storytelling", section: "Film grammar", module: M4}
+  - {n: 37, id: 4VAdGlprSTI, title: "Advice", channel: "Khan Academy Labs", length: "4:11", topic: "The Art of Storytelling", section: "Film grammar", module: M4}
+  - {n: 38, id: 74snIJ2eu7A, title: "Introduction to pitching and feedback", channel: "Khan Academy Labs", length: "2:55", topic: "The Art of Storytelling", section: "Pitching and feedback", module: M2}
+  - {n: 39, id: paRq17P0tYk, title: "Pitching", channel: "Khan Academy Labs", length: "6:59", topic: "The Art of Storytelling", section: "Pitching and feedback", module: M2}
+  - {n: 40, id: sR3t-eRrhbU, title: "Giving feedback", channel: "Khan Academy Labs", length: "5:52", topic: "The Art of Storytelling", section: "Pitching and feedback", module: M2}
+  - {n: 41, id: 5Wov_HG9AGs, title: "Digesting feedback", channel: "Khan Academy Labs", length: "5:57", topic: "The Art of Storytelling", section: "Pitching and feedback", module: M2}
+  - {n: 42, id: BXU8Icg4cHQ, title: "Storyreels", channel: "Khan Academy Labs", length: "7:02", topic: "The Art of Storytelling", section: "Pitching and feedback", module: M2}
+  - {n: 43, id: 6Ih6XSD0BTU, title: "Advice", channel: "Khan Academy Labs", length: "4:18", topic: "The Art of Storytelling", section: "Pitching and feedback", module: M2}
+  - {n: 44, id: pOeaflcMlVU, title: "Pixar in a Box: The Art of Lighting", channel: "Khan Academy Labs", length: "2:45", topic: "The Art of Lighting", section: "The Art of Lighting", module: M6}
+  - {n: 45, id: k2fYzZLP1HQ, title: "V1 final", channel: "Khan Academy Labs", length: "3:35", topic: "The Art of Lighting", section: "The Art of Lighting", module: M6}
+  - {n: 46, id: vnDk2E4G1sg, title: "V2 final", channel: "Khan Academy Labs", length: "3:12", topic: "The Art of Lighting", section: "The Art of Lighting", module: M6}
+  - {n: 47, id: HpnFBQvwK3A, title: "V3 final", channel: "Khan Academy Labs", length: "1:17", topic: "The Art of Lighting", section: "The Art of Lighting", module: M6}
+  - {n: 48, id: tP7zouXk5k0, title: "characterlighting", channel: "Khan Academy Labs", length: "6:38", topic: "The Art of Lighting", section: "The Art of Lighting", module: M6}
+  - {n: 49, id: J3HGahDdBog, title: "Video5 final", channel: "Khan Academy Labs", length: "7:06", topic: "The Art of Lighting", section: "The Art of Lighting", module: M6}
+  - {n: 50, id: f5ow3UUJ680, title: "Master Lighting", channel: "Khan Academy Labs", length: "6:20", topic: "The Art of Lighting", section: "The Art of Lighting", module: M6}
+  - {n: 51, id: KOzsvY10ddU, title: "V7 final", channel: "Khan Academy Labs", length: "6:22", topic: "The Art of Lighting", section: "The Art of Lighting", module: M6}
+  - {n: 52, id: mJUwZsdvz4o, title: "Getting to know Kim White", channel: "Khan Academy Labs", length: "5:49", topic: "The Art of Lighting", section: "The Art of Lighting", module: M6}
+  - {n: 53, id: YeYW8TIWLG8, title: "Computer Simulation (Pixar in a Box)", channel: "Khan Academy Labs", length: "2:07", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 54, id: F-FZzJdMyNk, title: "Modeling hair | Simulation | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "2:08", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 55, id: BXRIQHvU9Fs, title: "Spring-mass system | Simulation | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "3:06", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 56, id: -3X6zDaJ8r4, title: "Stiffness and damping | Simulation | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "2:02", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 57, id: tYrst6lFOGU, title: "Support strings | Simulation | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "1:44", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 58, id: 1EKs0YXIpUs, title: "Case study: The Good Dinosaur | Simulation | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "4:37", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 59, id: CWozHe2iMCY, title: "Getting to know Hayley Iben | Simulation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "4:09", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 60, id: MeQa3xMnAmw, title: "Starting with particles | Simulation | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "4:37", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 61, id: AmPb5HlB7Dk, title: "1D spring-mass system | Simulation | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "2:20", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 62, id: N52cRzvBPTI, title: "SIM8 FIX", channel: "Khan Academy Labs", length: "2:38", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 63, id: Jg0AuxtMUQ0, title: "2D spring-mass system | Simulation | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "2:50", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 64, id: 3wfMPxORS-4, title: "Multiple spring-mass system | Simulation | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "3:38", topic: "Simulation", section: "Simulation", module: reference}
+  - {n: 65, id: 0DXZvcfPVrk, title: "Color Science (Pixar in a Box)", channel: "Khan Academy Labs", length: "2:49", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 66, id: 0vJOkO43KI4, title: "Spectrum of light | Animation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:46", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 67, id: T0jzClmP2pc, title: "RGB color model | Color Science | Pixar in a Box | Khan Academy", channel: "Khan Academy Labs", length: "2:50", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 68, id: Ceur-ARJ4Wc, title: "HSL color model | Color science | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "2:16", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 69, id: bHVZNSD9r2s, title: "Color contrast | Color science | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "3:49", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 70, id: FbQ4MO-qq8g, title: "Color correction | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "3:05", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 71, id: auZL8CuHXUU, title: "Getting to know Dominic Glynn", channel: "Khan Academy Labs", length: "5:51", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 72, id: L2dabO1z9KQ, title: "Introduction to color space | Color science | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "1:44", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 73, id: pjo3wP_yt2A, title: "HSL color space | Color science | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "2:34", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 74, id: SDLHsGVeR2Y, title: "CIE chromaticity diagram | Color science | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "1:34", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 75, id: fh7mi9qRXdU, title: "Introduction to gamuts | Color science | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:22", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 76, id: qYpidd2IdzA, title: "Color grading | Color science | Computer Animation | Khan Academy", channel: "Khan Academy Labs", length: "1:54", topic: "Color Science", section: "Color Science", module: M6}
+  - {n: 77, id: LswXfRF-o70, title: "Introduction to virtual cameras | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:17", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 78, id: jhBC39xZVnw, title: "What is a pinhole camera? | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:09", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 79, id: c6zHJhvEeHI, title: "Focal distance | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:07", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 80, id: Q5Jat06VM6o, title: "Camera lenses | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:33", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 81, id: di9lFutR_QQ, title: "Depth of field | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:26", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 82, id: i8qDk9gzGg8, title: "Storytelling with camera | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:01", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 83, id: zGFVHPJwkLE, title: "Getting to know Eben Otsby | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:07", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 84, id: Ed44liATsIs, title: "Mathematics of pinhole cameras | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:44", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 85, id: oolZEgQict0, title: "Thin lens approximation | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:33", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 86, id: 6enELX1OKXs, title: "Simple lens law | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:08", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 87, id: -DEaFgE8CDA, title: "Out of focus objects | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:12", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 88, id: bygYRFBXmfA, title: "Algebra of focus | Virtual Cameras | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:08", topic: "Virtual Cameras", section: "Virtual Cameras", module: M4}
+  - {n: 89, id: 7yorxr8KZIE, title: "Effects overview | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:05", topic: "Effects", section: "Effects", module: reference}
+  - {n: 90, id: ovlVh-QgVao, title: "Introduction to particle systems | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:03", topic: "Effects", section: "Effects", module: reference}
+  - {n: 91, id: XtpENxf2w_Y, title: "Simulating water | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:30", topic: "Effects", section: "Effects", module: reference}
+  - {n: 92, id: byoN5k5Nzp0, title: "Smooth collisions | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:07", topic: "Effects", section: "Effects", module: reference}
+  - {n: 93, id: 4bCQ3ayF6Ec, title: "Create water surface using particles | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:58", topic: "Effects", section: "Effects", module: reference}
+  - {n: 94, id: Tqh3OqWxLEw, title: "What else can you make with particle systems? | Pixar in a Box | Khan Academy", channel: "Khan Academy Labs", length: "1:31", topic: "Effects", section: "Effects", module: reference}
+  - {n: 95, id: -qQrCmmc-JI, title: "Getting to know Matt Wong | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:26", topic: "Effects", section: "Effects", module: reference}
+  - {n: 96, id: b9tLwNa9BQ8, title: "Graphing motion over time | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:57", topic: "Effects", section: "Effects", module: reference}
+  - {n: 97, id: AWmuKmzgZ3M, title: "Vector addition | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:03", topic: "Effects", section: "Effects", module: reference}
+  - {n: 98, id: ypX2FQVr0ag, title: "Understanding net forces | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:00", topic: "Effects", section: "Effects", module: reference}
+  - {n: 99, id: OvhfmZVpmtE, title: "Force and acceleration | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "4:03", topic: "Effects", section: "Effects", module: reference}
+  - {n: 100, id: -YOahou6cEo, title: "Particle collisions | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:25", topic: "Effects", section: "Effects", module: reference}
+  - {n: 101, id: 9xtuiGstUyo, title: "Animating particles | Effects | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:27", topic: "Effects", section: "Effects", module: reference}
+  - {n: 102, id: YFzhoXmbhtI, title: "Introduction to Patterns | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:43", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 103, id: DRCshmnoUwo, title: "What are shading packets? | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:02", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 104, id: Q804hv73L6U, title: "Voronoi Partition | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:52", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 105, id: dP_0WOTOCOU, title: "Distributing sites randomly | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:42", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 106, id: 8jpPYQQik9I, title: "Modeling dino skin | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:27", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 107, id: nAwcbZ_g3Co, title: "Getting to know Ana | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "4:08", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 108, id: tpO-fxBMEHY, title: "Getting to know Beth | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:03", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 109, id: 3CaIJu_tzPE, title: "Looking at different resolutions | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:08", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 110, id: CCG-14wiLyk, title: "One dimensional noise | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:12", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 111, id: ZORYedvtey8, title: "Perlin noise (1D) | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:24", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 112, id: C0S0RiBepsY, title: "Perlin noise (2D) | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:47", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 113, id: nwu1NJlLfm4, title: "Painting your dino skin | Patterns | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:45", topic: "Patterns", section: "Patterns", module: reference}
+  - {n: 114, id: QOc8PMB7GWU, title: "Welcome to rigging | Rigging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:00", topic: "Rigging", section: "Rigging", module: reference}
+  - {n: 115, id: bWqilaf6snY, title: "1. Rotate deformers | Rigging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:40", topic: "Rigging", section: "Rigging", module: reference}
+  - {n: 116, id: Pnpuwgbv4EQ, title: "2. Translation deformers | Rigging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:42", topic: "Rigging", section: "Rigging", module: reference}
+  - {n: 117, id: j-SRP6zf8iU, title: "3. Scale deformers | Rigging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "0:56", topic: "Rigging", section: "Rigging", module: reference}
+  - {n: 118, id: 38yiXAxNO6M, title: "4. Putting everything together | Rigging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:00", topic: "Rigging", section: "Rigging", module: reference}
+  - {n: 119, id: rBXktKdB71U, title: "5. Make a face | Rigging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:28", topic: "Rigging", section: "Rigging", module: reference}
+  - {n: 120, id: njnwGWE67v0, title: "Getting to know Brian Green | Rigging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "4:18", topic: "Rigging", section: "Rigging", module: reference}
+  - {n: 121, id: vkdnzcbeEFQ, title: "1. Creating objects | Rigging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:33", topic: "Rigging", section: "Rigging", module: reference}
+  - {n: 122, id: vayB4XRPENk, title: "3. Putting shapes together | Rigging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:45", topic: "Rigging", section: "Rigging", module: reference}
+  - {n: 123, id: wIYATiuHnVY, title: "4. Functions | Rigging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:01", topic: "Rigging", section: "Rigging", module: reference}
+  - {n: 124, id: zaNUFmhD5PM, title: "Math meets artistry | Animation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:47", topic: "Animation", section: "Animation", module: M3}
+  - {n: 125, id: zMQhuo3QYIg, title: "1. Straight ahead animation | Animation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:03", topic: "Animation", section: "Animation", module: M3}
+  - {n: 126, id: KxM05gLQ654, title: "2. Linear interpolation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:16", topic: "Animation", section: "Animation", module: M3}
+  - {n: 127, id: G7sxV2G-OEo, title: "3. Bezier curves | Animation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:18", topic: "Animation", section: "Animation", module: M3}
+  - {n: 128, id: L_lCAaTKIRE, title: "4. Squash and stretch | Animation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:40", topic: "Animation", section: "Animation", module: M3}
+  - {n: 129, id: Wtxec3V4WKQ, title: "Getting to know Rob Jensen | Animation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:12", topic: "Animation", section: "Animation", module: M3}
+  - {n: 130, id: 0XAE9Q9jfBY, title: "1. Mathematics of linear interpolation | Animation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:21", topic: "Animation", section: "Animation", module: M3}
+  - {n: 131, id: frd8j6fMuHo, title: "2. Repeated linear interpolation | Animation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:21", topic: "Animation", section: "Animation", module: M3}
+  - {n: 132, id: TlxSlwQiYgM, title: "3. De Casteljau's algorithm | Animation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:32", topic: "Animation", section: "Animation", module: M3}
+  - {n: 133, id: qHU0pQXHU2w, title: "4. What degree are these curves? | Animation | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:21", topic: "Animation", section: "Animation", module: M3}
+  - {n: 134, id: fuwUltMAdYQ, title: "Introduction to subdivision surfaces | Character modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:15", topic: "Character Modeling", section: "Character Modeling", module: reference}
+  - {n: 135, id: 7sfGMAOeN9E, title: "1. String art | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:56", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 136, id: 47_f2c-URn4, title: "2. Midpoint formula | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:44", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 137, id: AH5h7F59Pcw, title: "3. Parabolic arcs | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:11", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 138, id: q4nreCdMfRk, title: "4. Modeling grass | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:39", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 139, id: 0AkUTNMTDis, title: "5. Animating grass | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:09", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 140, id: ozKd1cBfTTg, title: "Getting to know Tony DeRose | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "4:15", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 141, id: SkdYqyCIh5g, title: "1. Weighted average of two points | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:57", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 142, id: xOlHaQSBwOk, title: "2. Where is the touching point? | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:27", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 143, id: 7VJ_8jNaL-Y, title: "3. Compute the touching point | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:06", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 144, id: deRTQCXHdwE, title: "4. How can we prove this? | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:38", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 145, id: a6JFpAMgy94, title: "Bonus: Completing the proof | Environment modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:25", topic: "Environment Modeling", section: "Environment Modeling", module: reference}
+  - {n: 146, id: YC3Z5nqCs_8, title: "What is Character Modeling (Pixar in a Box)", channel: "Khan Academy Labs", length: "2:00", topic: "Character Modeling", section: "Character Modeling", module: reference}
+  - {n: 147, id: og-yMw3DLgE, title: "1. Split vs. average | Character modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:05", topic: "Character Modeling", section: "Character Modeling", module: reference}
+  - {n: 148, id: qaYi3_wFlFM, title: "2. Subdivide operation | Character modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:46", topic: "Character Modeling", section: "Character Modeling", module: reference}
+  - {n: 149, id: MLj-PpvqlPs, title: "3. Subdividing your own designs | Character modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:06", topic: "Character Modeling", section: "Character Modeling", module: reference}
+  - {n: 150, id: 2UjfxAuXuSU, title: "4. Subdivision in 3D | Character modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:59", topic: "Character Modeling", section: "Character Modeling", module: reference}
+  - {n: 151, id: 6px4rzfC6jY, title: "Getting to know Alonso Martinez | Character modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "5:05", topic: "Character Modeling", section: "Character Modeling", module: reference}
+  - {n: 152, id: LzkL0Iik2B8, title: "1. Weighted average of three points | Character modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:42", topic: "Character Modeling", section: "Character Modeling", module: reference}
+  - {n: 153, id: jPArsPD0EUQ, title: "2. Weighted subdivision | Character modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:53", topic: "Character Modeling", section: "Character Modeling", module: reference}
+  - {n: 154, id: vhNxNZLjuOg, title: "3. Fun with weights | Character modeling | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:53", topic: "Character Modeling", section: "Character Modeling", module: reference}
+  - {n: 155, id: 5RL64wceWGI, title: "Introduction to combinatorics | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:48", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 156, id: UGad0bvDw9Q, title: "1. Counting with tables | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:53", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 157, id: rZYZedhcWGo, title: "2. Robot combinations | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:00", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 158, id: saHVVgvRX1Q, title: "3. Tree challenge | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:12", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 159, id: lP3yTE_Ket8, title: "4. Counting with trees | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "0:48", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 160, id: 9rrEHyBZ5MU, title: "5. Casting challenge | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:13", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 161, id: 7iWHIx3kwPc, title: "Getting to know Fran Kalal | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "4:11", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 162, id: QVHuSq_793A, title: "1. Two headed robots | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:31", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 163, id: mAT8MLB3XpA, title: "2. Snake bots | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "0:53", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 164, id: -FquswEIswk, title: "3. Calculating factorials | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:34", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 165, id: j7ley8tRBd0, title: "4. Casting problem | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:32", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 166, id: OVzIjV0yRmw, title: "5. Does order matter? | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:53", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 167, id: Eo21CfNJfCs, title: "6. Binomial coefficient | Crowds | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:04", topic: "Crowds", section: "Crowds", module: reference}
+  - {n: 168, id: lR0kyOdT86E, title: "Introduction to geometric transformations | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:06", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 169, id: Z_m9_WOdZ_k, title: "1. Coordinate plane | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:44", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 170, id: C_HcAE8IUqQ, title: "2. Translation | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:45", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 171, id: T_NdGA0CcXI, title: "3. Scaling | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:05", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 172, id: wbksgG0dQoE, title: "4. Commutativity | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:40", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 173, id: 59XYyyia1Fk, title: "5. Rotation | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:55", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 174, id: RqUfUxaY6HU, title: "6. Composite transformations | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:05", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 175, id: Je4GicbcyLU, title: "1. How do we rotate points? | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:24", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 176, id: VcnU7cu6j5Y, title: "2. Geometry of rotation | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:24", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 177, id: yGbwnYQjRjA, title: "3. Completing the proof | Sets & Staging | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "4:30", topic: "Sets & Staging", section: "Sets & Staging", module: M5}
+  - {n: 178, id: NEzJH-JrAdw, title: "Introduction to rendering | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:09", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 179, id: 6owqvwty_UQ, title: "1. What is ray tracing? | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:28", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 180, id: Kuqm8Y3tUxY, title: "2. Light reflection | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:54", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 181, id: y5aFEfFwsLQ, title: "3. Light rays | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:24", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 182, id: bwwmq2be1So, title: "4. Rendering Mike Wazowski | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "1:54", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 183, id: _r57JvsDVCc, title: "Getting to know Susan Fong | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:04", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 184, id: -4s4vYJnIW4, title: "1. Ray tracing intuition | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:28", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 185, id: oPTRwYdOEAM, title: "2. Parametric form of a ray | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "3:03", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 186, id: Mm7ZmL9zfpQ, title: "3. Calculate intersection point | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:42", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 187, id: b0cgLILc2Eo, title: "4. Using the line equation | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:34", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 188, id: KCSGeTdjWiI, title: "5. 3D ray tracing part 1 | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "4:11", topic: "Rendering", section: "Rendering", module: reference}
+  - {n: 189, id: HjDQxAFSwEo, title: "6. 3D ray tracing part 2 | Rendering | Computer animation | Khan Academy", channel: "Khan Academy Labs", length: "2:25", topic: "Rendering", section: "Rendering", module: reference}
