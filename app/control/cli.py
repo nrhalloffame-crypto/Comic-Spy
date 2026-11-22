@@ -1719,7 +1719,8 @@ def course_status() -> None:
         rows, spent = status(conn), total_spend(conn)
         failed = conn.execute("""SELECT v.n, v.title, c.error FROM course_videos v JOIN LATERAL (
                                      SELECT outcome, error FROM course_notes n WHERE n.video_id = v.video_id
-                                     ORDER BY id DESC LIMIT 1) c ON c.outcome = 'failed' ORDER BY v.n""").fetchall()
+                                     ORDER BY id DESC LIMIT 1) c ON c.outcome IN ('failed', 'unwatched')
+                                 ORDER BY v.n""").fetchall()
     if not rows:
         click.echo("catalogue not loaded yet; run scripts/course_watch.sh")
     for module, total, done, minutes, cost in rows:

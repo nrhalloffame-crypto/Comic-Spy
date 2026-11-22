@@ -31,7 +31,7 @@ def migrated(db_url):
                        "0012_storyboard_edits.sql", "0013_animatic_approval.sql",
                        "0014_animatic_approval_older_renders.sql", "0015_panel_depths.sql",
                        "0016_panel_clips.sql", "0017_knowledge.sql", "0018_course.sql", "0019_course_practice.sql",
-                       "0020_clip_references.sql", "0021_course_m7.sql"]
+                       "0020_clip_references.sql", "0021_course_m7.sql", "0022_course_unwatched.sql"]
     assert migrate(db_url, "ci") == []  # second run is a no-op
     return db_url
 
