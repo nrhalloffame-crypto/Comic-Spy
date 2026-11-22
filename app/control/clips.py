@@ -124,7 +124,8 @@ def make_clips(conn, store: ObjectStore, animate, *, env: str, episode_code: str
                 out.append(ClipOutcome(p.panel_id, exc.cost, error=str(exc)))
                 continue
             digest = sha256_file_bytes(res.video)[:10]
-            path = tmp / f"{a['asset_key']}-clip-{digest}.mp4"
+            kind = "host-clip" if poses else "clip"      # Kristen's shots are named apart from plain animation
+            path = tmp / f"{a['asset_key']}-{kind}-{digest}.mp4"
             path.write_bytes(res.video)
             key = shared_key(env, "panel-clips", path.name)
             store.put_immutable(key, path, "video/mp4")
@@ -136,12 +137,12 @@ def make_clips(conn, store: ObjectStore, animate, *, env: str, episode_code: str
                     """INSERT INTO assets (asset_key, kind, object_key, sha256, content_type, byte_size, provenance,
                                            created_by)
                        VALUES (%s, 'graphic', %s, %s, 'video/mp4', %s, %s::jsonb, %s) RETURNING id""",
-                    (f"{a['asset_key']}-CLIP-{digest}", key, sha256_file(path), path.stat().st_size,
+                    (f"{a['asset_key']}-{kind.upper()}-{digest}", key, sha256_file(path), path.stat().st_size,
                      json.dumps(provenance), actor)).fetchone()[0]
                 conn.execute("""INSERT INTO panel_clips (panel_asset_id, model, prompt, seconds, est_cost_usd, outcome,
                                     clip_asset_id, reference_assets) VALUES (%s, %s, %s, %s, %s, 'generated', %s, %s)""",
                              (panel_db_id, res.model, prompt, seconds, res.cost_usd, clip_id, ref_keys))
-            out.append(ClipOutcome(p.panel_id, res.cost_usd, f"{a['asset_key']}-CLIP-{digest}"))
+            out.append(ClipOutcome(p.panel_id, res.cost_usd, f"{a['asset_key']}-{kind.upper()}-{digest}"))
     return out
 
 
