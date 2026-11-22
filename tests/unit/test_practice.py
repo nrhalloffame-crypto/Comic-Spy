@@ -9,22 +9,33 @@ from app.control.practice import (
     PLAN_SCHEMA,
     cards_text,
     check_plan,
+    comic_from,
     load_cards,
-    motions_from,
     parse_grade,
     plan_prompt,
 )
+from app.workers import comic as cm
 from app.workers import live_render as lr
 
-PANELS = [{"panel_id": p, "has_depth_layers": p in ("P2", "P3")} for p in ("P1", "P2", "P3", "P4", "P5")]
+PANELS = [{"panel_id": p, "has_depth_layers": False, "narration": n} for p, n in (
+    ("P1", "Peter dodges Flash's punch like it's nothing."), ("P2", "In the film, Flash swings and misses."),
+    ("P3", "In Amazing Fantasy #15, from 1962, Peter gets his powers."), ("P4", "Flash Thompson is in the same issue."),
+    ("P5", "Peter and Flash's debut are ingrained together."))]
+
+
+def beat(on, camera="push_to", target="Flash's fist", **kw):
+    return {"on_words": on, "camera": camera, "target": target, "strength": "medium", "effect": "none",
+            "sound_word": "", **kw}
 
 
 def plan(**over):
-    base = {"move": "push_in", "strength": "medium", "direction": "none", "ease": "ease_in_out",
-            "still_beat_s": 0, "settle_s": 0.6, "cue_style": "snap", "target": "centre", "clip_direction": "",
-            "clip_seconds": 0, "line_of_action": "none", "feel": "calm",
-            "cards_applied": ["C-M3-01"]}
-    return {"panels": [{**base, "panel_id": p, **over.get(p, {})} for p in ("P1", "P2", "P3", "P4", "P5")]}
+    base = {"P1": [beat("dodges")], "P2": [beat("Flash swings", effect="speed_lines"), beat("misses", "jolt", "centre")],
+            "P3": [beat("Amazing Fantasy #15", target="the comic cover")],
+            "P4": [beat("Flash Thompson", target="Flash", effect="impact_burst", sound_word="WHAM!")],
+            "P5": [beat("ingrained together", "pull_out", "centre")]}
+    base.update(over)
+    return {"panels": [{"panel_id": p, "transition_in": "slide_left", "beats": b, "feel": "f", "cards_applied": []}
+                       for p, b in base.items()]}
 
 
 def test_m3_cards_load_and_brief_by_id():
@@ -36,19 +47,18 @@ def test_m3_cards_load_and_brief_by_id():
 
 def test_plan_checks():
     assert check_plan(plan(), PANELS) == []
-    assert any("parallax needs depth" in p for p in check_plan(plan(P1={"move": "parallax"}), PANELS))
-    assert any("settle_s" in p for p in check_plan(plan(P4={"settle_s": 3}), PANELS))
-    bad = plan()
-    bad["panels"] = bad["panels"][:4]
-    assert any("P1-P5 exactly once" in p for p in check_plan(bad, PANELS))
-    m = motions_from(plan(P4={"strength": "strong", "still_beat_s": 0.4}), {"P4": (0.6, 0.3)})
-    assert m["P4"] == lr.Motion("push_in", "strong", "none", "ease_in_out", 0.4, 0.6, "snap", (0.6, 0.3))
-    assert m["P1"].target is None
-    clip = {"move": "clip", "clip_seconds": 6, "clip_direction": "Peter leans back as the fist sweeps past"}
-    assert check_plan(plan(P2=clip, P4=clip), PANELS) == []
-    assert any("at most 2 clip" in p for p in check_plan(plan(P1=clip, P2=clip, P4=clip), PANELS))
-    assert any("clip_seconds must be 4, 6 or 8" in p for p in check_plan(plan(P2={**clip, "clip_seconds": 5}), PANELS))
-    assert any("must be 0 unless" in p for p in check_plan(plan(P3={"clip_seconds": 4}), PANELS))
+    bad = check_plan(plan(P1=[beat("somewhere else")]), PANELS)
+    assert any("isn't in this panel's narration" in p for p in bad)
+    assert any("needs a target" in p for p in check_plan(plan(P3=[beat("Peter gets", target="centre")]), PANELS))
+    many = [beat("Flash", sound_word="POW!")]
+    assert any("at most 3 sound words" in p for p in check_plan(
+        plan(P1=[beat("dodges", sound_word="ZIP!")], P2=many, P3=[beat("Peter", sound_word="ZAP!")]), PANELS))
+    fx = [beat("Flash", effect="speed_lines"), beat("swings", effect="impact_burst"), beat("misses", effect="speed_lines")]
+    assert any("at most two effects" in p for p in check_plan(plan(P2=fx), PANELS))
+    comic = comic_from(plan(), {("P4", "Flash"): (0.6, 0.3)})
+    assert comic["P4"].beats[0] == cm.ShotBeat(0.0, "push_to", (0.6, 0.3), "medium", "impact_burst", "WHAM!",
+                                               "Flash Thompson")
+    assert comic["P1"].beats[0].target is None and comic["P2"].transition_in == "slide_left"
 
 
 def test_plan_schema_fits_structured_outputs():

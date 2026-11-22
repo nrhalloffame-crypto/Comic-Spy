@@ -19,14 +19,13 @@ class FakeClaude:
         self.calls += 1
         self.users.append(user)
         ids = re.findall(r"^\[(C-M3-\d\d)\] \(course card\)", system, re.MULTILINE)
-        panels = [{"panel_id": p, "move": "push_in", "strength": "strong" if p == "P4" else "gentle",
-                   "direction": "none", "ease": "ease_in_out", "still_beat_s": 0.4 if p == "P4" else 0,
-                   "settle_s": 0.6, "cue_style": "draw" if p == "P4" else "snap",
-                   "target": "Flash's fist" if p == "P2" else "centre", "clip_direction": "", "clip_seconds": 0,
-                   "line_of_action": "none",
-                   "feel": "calm", "cards_applied": ["C-M3-01"]} for p in ("P1", "P2", "P3", "P4", "P5")]
-        if self.bad_first and self.calls == 1:
-            panels[0]["move"] = "parallax"             # no depth layers: must be repaired
+        def beats(p):
+            bad = self.bad_first and self.calls == 1 and p == "P1"
+            return [{"on_words": "not in the line" if bad else "FIXTURE line", "camera": "push_to",
+                     "target": "Kristen's glasses", "strength": "strong" if p == "P4" else "medium",
+                     "effect": "impact_burst" if p == "P4" else "none", "sound_word": "WHAM!" if p == "P4" else ""}]
+        panels = [{"panel_id": p, "transition_in": "slide_left", "beats": beats(p), "feel": "lively",
+                   "cards_applied": ["C-M3-01"]} for p in ("P1", "P2", "P3", "P4", "P5")]
         rules = [{"id": i, "status": "not_relevant" if i in ("C-M3-11", "C-M3-12") else "applied",
                   "note": "no AI clips in practice" if i in ("C-M3-11", "C-M3-12") else "planned for it"} for i in ids]
         data = {"panels": panels, "work_summary": {"what_i_did": "Planned motion.", "key_decisions": ["P4 strongest"],
@@ -39,7 +38,7 @@ class FakeGemini:
     def json_from_media(self, model, data, mime, prompt):
         from app.adapters.vertex import GeminiResult
 
-        ids = re.findall(r"^\[(C-M3-\d\d)\]", prompt, re.MULTILINE)
+        ids = re.findall(r"^\[((?:C-M3|COMIC)-\d+)\]", prompt, re.MULTILINE)
         cards = [{"id": i, "status": "fail" if i == "C-M3-07" else "pass", "note": "seen", "at": "0:14"} for i in ids]
         assert "constant-speed push-in to the centre" in prompt          # judged against the current cut
         return GeminiResult({"cards": cards, "summary": "Smooth.", "top_fixes": ["Pause P4 longer"],
@@ -75,7 +74,7 @@ def test_plan_report_grade_and_redo(env, tmp_path):
     claude = FakeClaude(bad_first=True)
     with as_login("worker_t") as conn:
         plan = make_plan(conn, claude, episode_code=CODE, module="M3")
-    assert claude.calls == 2 and "parallax needs depth layers" in claude.users[1]   # repaired once
+    assert claude.calls == 2 and "isn't in this panel's narration" in claude.users[1]   # repaired once
     assert plan["attempt"] == 1 and [p["panel_id"] for p in plan["panels"]] == ["P1", "P2", "P3", "P4", "P5"]
     report = {r["id"]: r["status"] for r in plan["work_summary"]["rules"]}
     assert len(report) == 12 and report["C-M3-11"] == "not_relevant" and report["C-M3-07"] == "applied"
@@ -92,10 +91,11 @@ def test_plan_report_grade_and_redo(env, tmp_path):
                          "SELECT max(id) FROM course_practice WHERE step = 'plan'").fetchone()[0],
                          "file": str(video)})))
         g = grade_practice(conn, FakeGemini(), settings, episode_code=CODE, module="M3", report_dir=tmp_path)
-    assert (g["passed"], g["graded"], g["result"], g["improvement"]) == (11, 12, "pass", "better")
+    assert (g["passed"], g["graded"], g["result"], g["improvement"]) == (14, 15, "pass", "better")
     card = open(g["report"]).read()
     assert "| C-M3-07 A beat of stillness before the reveal | FAIL |" in card and "Agent 2's card report" in card
     assert "better than the current cut" in card and "camera goes to the fist" in card
+    assert "| COMIC-1 Every scene moves with the narration | PASS |" in card and "WHAM!" in card
 
     # The redo: Agent 2's next plan is briefed with Agent 4's failed cards.
     claude2 = FakeClaude()
