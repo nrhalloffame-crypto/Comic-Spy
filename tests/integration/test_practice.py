@@ -38,7 +38,7 @@ class FakeGemini:
     def json_from_media(self, model, data, mime, prompt):
         from app.adapters.vertex import GeminiResult
 
-        ids = re.findall(r"^\[(C-M3-\d\d)\]", prompt, re.MULTILINE)
+        ids = re.findall(r"^\[((?:C-M3|COMIC)-\d+)\]", prompt, re.MULTILINE)
         cards = [{"id": i, "status": "fail" if i == "C-M3-07" else "pass", "note": "seen", "at": "0:14"} for i in ids]
         assert "constant-speed push-in to the centre" in prompt          # judged against the current cut
         return GeminiResult({"cards": cards, "summary": "Smooth.", "top_fixes": ["Pause P4 longer"],
