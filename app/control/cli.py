@@ -1654,5 +1654,93 @@ def show_summaries(episode_code: str) -> None:
             click.echo(f"  Lesson proposed: {r['lesson_proposed']}")
 
 
+# --- animation course (docs/plan/animation_course.md) ------------------------------------
+
+@main.group()
+def course() -> None:
+    """Animation course for Agents 2, 3 and 4 (Pixar in a Box)."""
+
+
+def _course_call(fn):
+    from app.control.course import CourseError
+
+    try:
+        return fn()
+    except CourseError as exc:
+        raise click.ClickException(str(exc)) from None
+
+
+@course.command("watch")
+@click.option("--module", "modules", multiple=True,
+              type=click.Choice(["M1", "M2", "M3", "M4", "M5", "M6", "reference"]), help="Only these modules")
+@click.option("--video", "videos", multiple=True, help="Only these YouTube video IDs")
+@click.option("--limit", type=int, help="Watch at most this many videos this run")
+@click.option("--parallel", default=4, show_default=True, help="Videos watched at the same time")
+@click.option("--redo", is_flag=True, help="Watch again even if notes exist (adds a new version)")
+def course_watch(modules, videos, limit, parallel, redo) -> None:
+    """Gemini watches the approved Pixar in a Box videos and records study notes (runs in the render service,
+    which holds the Vertex key). Stops at COURSE_SPEND_LIMIT_USD; re-run to continue where it stopped."""
+    from app.adapters.http import ProviderError
+    from app.adapters.vertex import GeminiVertex, ServiceAccountToken
+    from app.control.course import load_catalogue, study, total_spend
+    from app.db import connect
+
+    s = get_settings()
+    if not s.vertex_key_file:
+        raise click.ClickException("VERTEX_KEY_FILE is not set; run this in the render service (scripts/course_watch.sh)")
+    try:
+        gemini = GeminiVertex(ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
+                              location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
+                              usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+        with connect(s.database_url, autocommit=True) as conn:
+            added = _course_call(lambda: load_catalogue(conn, s.course_catalogue))
+            if added:
+                click.echo(f"catalogue: {added} videos added")
+            views = _course_call(lambda: study(conn, gemini, model=s.reference_model,
+                                               spend_limit=s.course_spend_limit_usd, modules=list(modules) or None,
+                                               video_ids=list(videos) or None, limit=limit, redo=redo,
+                                               parallel=parallel, progress=click.echo))
+            spent = total_spend(conn)
+    except ProviderError as exc:
+        raise click.ClickException(str(exc)) from None
+    ok = sum(1 for v in views if v.notes)
+    click.echo(f"this run: {ok} notes, {len(views) - ok} failed, ~${sum(v.cost for v in views):.2f}; "
+               f"all course viewings ~${spent:.2f} of COURSE_SPEND_LIMIT_USD=${s.course_spend_limit_usd:.0f}")
+
+
+@course.command("status")
+def course_status() -> None:
+    """Videos with notes per module, minutes and spend."""
+    from app.control.course import MODULES, status, total_spend
+    from app.db import connect
+
+    s = get_settings()
+    with connect(s.database_url) as conn:
+        rows, spent = status(conn), total_spend(conn)
+        failed = conn.execute("""SELECT v.n, v.title, c.error FROM course_videos v JOIN LATERAL (
+                                     SELECT outcome, error FROM course_notes n WHERE n.video_id = v.video_id
+                                     ORDER BY id DESC LIMIT 1) c ON c.outcome = 'failed' ORDER BY v.n""").fetchall()
+    if not rows:
+        click.echo("catalogue not loaded yet; run scripts/course_watch.sh")
+    for module, total, done, minutes, cost in rows:
+        click.echo(f"{module:9} {MODULES[module]:18} {done:3}/{total:<3} videos  {int(minutes):4} min  ~${float(cost):.2f}")
+    click.echo(f"spent ~${spent:.2f} of COURSE_SPEND_LIMIT_USD=${s.course_spend_limit_usd:.0f}")
+    for n, title, err in failed:
+        click.echo(f"  needs a re-watch: #{n} {title}: {err}")
+
+
+@course.command("export")
+@click.option("--out", default="build/course", show_default=True)
+def course_export(out: str) -> None:
+    """Write the notes as one Markdown file per module (for Phase 3 cards)."""
+    from app.control.course import export
+    from app.db import connect
+
+    with connect(get_settings().database_url) as conn:
+        counts = export(conn, Path(out))
+    for mod, n in counts.items():
+        click.echo(f"{out}/{mod}.md  {n} lessons")
+
+
 if __name__ == "__main__":
     main()

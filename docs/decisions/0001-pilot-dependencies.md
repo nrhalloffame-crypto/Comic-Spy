@@ -221,3 +221,16 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   editor (database-enforced), mirrored to `vault/lessons/`. Which passages each job was briefed with is recorded
   (`knowledge_uses`), so a result can be traced to the lessons behind it.
 
+## Animation course, Phase 2: study notes (2026-11-22)
+
+- The owner approved the study plan (`docs/plan/animation_course.md`) and, at Gate 1, the catalogue
+  `data/course/pixar_in_a_box.yaml`: 189 available Pixar in a Box videos (official Pixar, Khan Academy and Khan
+  Academy Labs uploads, 9 h 51 min), listed from YouTube playlist PLP8UjARyH0gV5JUFrCeWQTpvt959NhfNH.
+- `scripts/course_watch.sh` has Gemini (`REFERENCE_MODEL`, render service) watch each video by its public YouTube
+  link, four at a time, core modules first. Notes (`course_notes/1`: summary, key ideas with m:ss, applications for
+  Agents 2, 3 and 4, other modules, on-screen examples) are checked, quoted spans over 8 words removed, and stored
+  permanently with their cost (migration 0018); failures are stored with the reason and re-watched on the next run.
+  Viewings stop at `COURSE_SPEND_LIMIT_USD` ($15, all viewings ever); the estimate is about $4.
+- Notes are indexed by `knowledge sync` as context for the agents they apply to; lessons with nothing for any agent
+  stay out of briefings. `cs course export` writes one Markdown file per module for Phase 3.
+

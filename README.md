@@ -75,6 +75,18 @@ Short handed over) and ends with a work summary. AI agents must report each brie
 relevant, with a reason, or the job is retried; Agent 4 checks the cut against the script agent's report. Lessons
 reach briefings only after you approve them; run `scripts/knowledge_sync.sh` afterwards.
 
+### Animation course (Agents 2, 3 and 4)
+
+```bash
+scripts/course_watch.sh --limit 5            # Phase 2: Gemini watches the first few Pixar in a Box videos
+scripts/course_watch.sh                      # then the rest (189 videos, about $4; stops at COURSE_SPEND_LIMIT_USD)
+cs course status                             # notes per module, spend, any video that needs a re-watch
+open build/course/M3.md                      # the notes, one file per module
+```
+
+Plan and gates: [`docs/plan/animation_course.md`](docs/plan/animation_course.md); the approved video list is
+`data/course/pixar_in_a_box.yaml`. Notes are reference material in briefings, never rules.
+
 ### Motion tests (previews only)
 
 ```bash
@@ -195,7 +207,7 @@ Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console 
 
 ### Migration version
 
-The schema is at **0017** (`cs db version`):
+The schema is at **0018** (`cs db version`):
 
 | Version | Adds |
 | --- | --- |
@@ -216,6 +228,7 @@ The schema is at **0017** (`cs db version`):
 | 0015_panel_depths | Depth maps of approved panels for 2.5D parallax, with their cost |
 | 0016_panel_clips | Veo-animated clips of approved panels (preview test), with their cost |
 | 0017_knowledge | Agent briefings (pgvector): searchable passages, lessons and editor decisions, work summaries, what each job was briefed with |
+| 0018_course | Animation course: the approved Pixar in a Box catalogue and Gemini's study notes per viewing, with cost |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

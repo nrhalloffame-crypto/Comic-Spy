@@ -153,6 +153,27 @@ def note_sources(conn) -> list[Source]:
     return out
 
 
+def course_sources(conn) -> list[Source]:
+    """Pixar in a Box study notes: reference context for the agents a lesson applies to (never rules).
+    A lesson with nothing for any agent (3D math) stays searchable with `cs knowledge ask` but out of briefings."""
+    out = []
+    groups = {"agent2_storyboard": "script", "agent3_render": "production", "agent4_review": "editorial"}
+    for n, vid, title, topic, module, notes in conn.execute(
+            "SELECT n, video_id, title, topic, module, notes FROM current_course_notes ORDER BY n").fetchall():
+        apps = notes.get("for_comic_spy") or {}
+        stages: tuple[str, ...] = ()
+        lines = [notes.get("summary", "")]
+        for key, group in groups.items():
+            if apps.get(key):
+                stages += STAGE_GROUPS[group]
+                lines.append(f"{key.split('_')[0].replace('agent', 'Agent ')}: " + " ".join(apps[key]))
+        lines.append("Key ideas: " + "; ".join(f"{k['at']} {k['idea']}" for k in notes.get("key_ideas") or []))
+        out.append(Source("course_note", f"course/{vid}", Passage(
+            f"course:{vid}", f"Pixar in a Box #{n} · {topic} · {title} ({module})", "\n".join(lines)[:3000],
+            stages or ("course_reference",)), False))
+    return out
+
+
 def summary_text(row: dict) -> str:
     parts = [f"What I did: {row['what_i_did']}"]
     for label, key in (("Key decisions", "key_decisions"), ("Problems and fixes", "problems_fixes"),
@@ -200,7 +221,7 @@ def sync(conn, settings, embedder: Embedder | None = None, *, progress=None) -> 
     passages; embeddings are written as they're made so an interrupted sync resumes where it stopped."""
     say = progress or (lambda *_: None)
     sources = (rule_sources(settings) + lesson_sources(conn) + episode_sources(conn, settings.vault_path)
-               + note_sources(conn) + summary_sources(conn))
+               + note_sources(conn) + summary_sources(conn) + course_sources(conn))
     want = {s.passage.ref: s for s in sources}
     if len(want) != len(sources):
         dupes = sorted({s.passage.ref for s in sources if sum(t.passage.ref == s.passage.ref for t in sources) > 1})

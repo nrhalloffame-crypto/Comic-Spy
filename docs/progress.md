@@ -47,6 +47,11 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
 - 🟡 **Final cut and Agent 4:** animatic approval clears narration, final render with captions file and manifest, Gemini watches the cut against storyboard, claims and rubric (`scripts/final_cut.sh`, migration 0013).
 - 🟡 **Private YouTube upload:** one-time sign-in (`scripts/youtube_connect.sh`), approval by checksum, resumable private upload that reconciles instead of re-uploading (`scripts/release_private.sh`).
 
+## Animation course (docs/plan/animation_course.md)
+- ✅ Plan approved; ✅ Gate 1 catalogue approved (189 videos)
+- 🟡 Phase 2 viewing built (`scripts/course_watch.sh`); first run pending
+- ⬜ Phase 3 cards and cheat sheets (Gate 2) · ⬜ Phase 4 practice · ⬜ Phase 5 exam (Gate 3) · ⬜ graduation
+
 ## 5 · Publishing and memory 🟡
 - 🟡 5.1–5.3 Checks are enforced before upload, the session reference is saved before sending, scheduling starts disabled and can be paused. Real uploads are Milestone 4.
 - 🟡 5.4 Vault episode summaries now include every agent's work summary. Knowledge store (in PostgreSQL instead of
