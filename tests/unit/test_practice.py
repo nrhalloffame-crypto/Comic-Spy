@@ -2,7 +2,6 @@
 import shutil
 import subprocess
 
-import numpy as np
 import pytest
 
 from app.config import REPO_ROOT, load_settings
@@ -88,8 +87,9 @@ def test_planned_push_in_is_still_then_smooth_then_still(tmp_path):
                             motion=lr.Motion(strength="strong", direction="right", still_beat=0.3, settle=0.5))
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out), "-vf", "scale=54:96,format=gray", "-f", "rawvideo",
                           "-"], capture_output=True, check=True).stdout
-    f = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 96, 54).astype(float)
-    step = [np.abs(f[i + 1] - f[i]).mean() for i in range(len(f) - 1)]
+    size = 96 * 54
+    f = [raw[i:i + size] for i in range(0, len(raw), size)]
+    step = [sum(abs(a - b) for a, b in zip(f[i + 1], f[i])) / size for i in range(len(f) - 1)]
     assert max(step[:8]) < 0.05 and max(step[-12:]) < 0.1    # still beat, then settled before the cut
     assert max(step[15:40]) > 0.3                            # and moving in between
     assert lr.segment_filter("question", 60, False) .startswith("[0:v]scale=1350")   # no plan: unchanged
@@ -104,7 +104,7 @@ def test_snap_cue_overshoots_then_settles(tmp_path):
                           "-loop", "1", "-framerate", "30", "-t", "2", "-i", str(REPO_ROOT / "assets/overlays/ring.png"),
                           "-filter_complex", graph, "-map", "[v]", "-f", "rawvideo", "-"],
                          capture_output=True, check=True).stdout
-    f = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 192, 108).astype(float)
-    ink = [fr.mean() for fr in f]
+    size = 192 * 108
+    ink = [sum(raw[i:i + size]) / size for i in range(0, len(raw), size)]
     peak = max(ink[30:40])
     assert peak > ink[45] > ink[29]                          # grows past full size, settles back
