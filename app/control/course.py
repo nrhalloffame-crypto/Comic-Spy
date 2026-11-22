@@ -244,6 +244,12 @@ class Viewing:
     model: str = ""
     error: str | None = None
     fatal: bool = False
+    unwatched: bool = False
+
+
+# Below this many input tokens Gemini got only the prompt (about 1,000 tokens), not the video: even a 30-second
+# video adds about 3,000. Its notes would come from memory (video #190, 2026-11-22), so none are kept.
+MIN_VIDEO_TOKENS = 2000
 
 
 def _watch(gemini, model: str, v: dict) -> Viewing:
@@ -253,6 +259,11 @@ def _watch(gemini, model: str, v: dict) -> Viewing:
         return Viewing(v, cost=exc.cost, model=model, error=str(exc)[:500],
                        fatal=exc.kind in ("auth", "quota") or exc.status == 404)
     view = Viewing(v, cost=res.cost_usd, input_tokens=res.input_tokens, output_tokens=res.output_tokens, model=res.model)
+    if res.input_tokens < MIN_VIDEO_TOKENS:
+        view.unwatched = True
+        view.error = (f"Gemini couldn't load the video ({res.input_tokens} input tokens), so its notes would come "
+                      "from memory; none kept")
+        return view
     try:
         view.notes = CourseNotes.model_validate(res.data)
     except ValidationError as exc:
@@ -266,7 +277,8 @@ def _record(conn, view: Viewing) -> None:
         """INSERT INTO course_notes (video_id, model, notes, input_tokens, output_tokens, est_cost_usd, outcome, error)
            VALUES (%s, %s, %s::jsonb, %s, %s, %s, %s, %s)""",
         (view.video["video_id"], view.model, view.notes.model_dump_json() if view.notes else None, view.input_tokens,
-         view.output_tokens, round(view.cost, 6), "generated" if view.notes else "failed", view.error))
+         view.output_tokens, round(view.cost, 6),
+         "generated" if view.notes else "unwatched" if view.unwatched else "failed", view.error))
 
 
 def study(conn, gemini, *, model: str, spend_limit: float, modules: list[str] | None = None,

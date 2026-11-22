@@ -89,3 +89,23 @@ def test_too_many_examples_are_trimmed_not_failed():
     notes = CourseNotes.model_validate(many)
     assert len(notes.visual_examples) == 8 and notes.visual_examples[-1].shows == "demo 7"
     assert len(notes.key_ideas) == 12
+
+
+def test_a_viewing_without_the_video_keeps_no_notes():
+    """#190: Gemini answered from memory (~1,000 input tokens, prompt only); nothing is kept."""
+    from app.adapters.vertex import GeminiResult
+    from app.control.course import MIN_VIDEO_TOKENS, _watch
+
+    class Gem:
+        def __init__(self, tokens):
+            self.tokens = tokens
+
+        def json_from_video(self, model, url, prompt, max_tokens=8192):
+            return GeminiResult(GOOD, self.tokens, 900, 0.004, model)
+
+    v = {"video_id": "MUtRnMMOTmo", "n": 190, "title": "t", "topic": "s", "section": "s", "module": "M7",
+         "channel": "Okay Samurai", "length_s": 60}
+    blind = _watch(Gem(1100), "m", v)
+    assert blind.unwatched and blind.notes is None and "couldn't load the video" in blind.error
+    seen = _watch(Gem(MIN_VIDEO_TOKENS + 5000), "m", v)
+    assert seen.notes and not seen.unwatched and seen.error is None

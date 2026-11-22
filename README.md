@@ -235,6 +235,7 @@ The schema is at **0019** (`cs db version`):
 | 0019_course_practice | Animation course practice runs: Agent 2's motion plan and card report, the preview, Agent 4's grade |
 | 0020_clip_references | Veo clips made from reference images (Kristen walking through a panel) record which references made them |
 | 0021_course_m7 | Animation course Module 7 "Host on location": any approved channel, module M7 |
+| 0022_course_unwatched | Course viewings where Gemini never saw the video are recorded as 'unwatched' and keep no notes |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

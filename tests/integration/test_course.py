@@ -5,8 +5,8 @@ psycopg = pytest.importorskip("psycopg")
 
 
 class FakeGemini:
-    def __init__(self, bad=()):
-        self.bad, self.urls = set(bad), []
+    def __init__(self, bad=(), unseen=()):
+        self.bad, self.unseen, self.urls = set(bad), set(unseen), []
 
     def json_from_video(self, model, url, prompt, max_tokens=8192):
         from app.adapters.vertex import GeminiResult
@@ -14,7 +14,7 @@ class FakeGemini:
         self.urls.append(url)
         vid = url.rsplit("=", 1)[1]
         if vid in self.bad:
-            return GeminiResult({"summary": "too short"}, 1000, 10, 0.01, model)
+            return GeminiResult({"summary": "too short"}, 30000, 10, 0.01, model)
         data = {"lesson_title": "t", "duration_seconds": 120,
                 "summary": "Ease into and out of camera moves so the viewer's eye can follow the subject.",
                 "key_ideas": [{"at": "0:30", "idea": "Ease in and ease out", "explanation": "Slow at both ends."}],
@@ -23,7 +23,8 @@ class FakeGemini:
                 "also_fits_modules": ["M4"], "visual_examples": []}
         if vid == "3Iu1Z0h1i1Y":   # a lesson with nothing for the agents
             data["for_comic_spy"] = {"agent2_storyboard": [], "agent3_render": [], "agent4_review": []}
-        return GeminiResult(data, 30000, 900, 0.02, model)
+        # Gemini got the prompt but not the video (#190): plausible notes from memory, ~1,000 input tokens.
+        return GeminiResult(data, 1100 if vid in self.unseen else 30000, 900, 0.02, model)
 
 
 @pytest.fixture
@@ -95,6 +96,17 @@ def test_viewings_are_recorded_capped_and_resumable(env, tmp_path):
         assert "course:3Iu1Z0h1i1Y" not in anywhere
         hits, _ = search(conn, "course_reference", "ease camera")
         assert "course:3Iu1Z0h1i1Y" in [h.ref for h in hits]
+
+    # A re-watch where Gemini never saw the video retires the earlier notes; a failed request does not.
+    with as_login("render_t") as conn:
+        unseen = study(conn, FakeGemini(unseen={"db5VkHBP3JI"}), model="m", spend_limit=15,
+                       video_ids=["db5VkHBP3JI"], redo=True)
+        assert unseen[0].notes is None and "couldn't load the video (1100 input tokens)" in unseen[0].error
+        assert conn.execute("SELECT outcome FROM course_notes ORDER BY id DESC LIMIT 1").fetchone() == ("unwatched",)
+        current = {r[0] for r in conn.execute("SELECT video_id FROM current_course_notes")}
+        assert "db5VkHBP3JI" not in current and "3Iu1Z0h1i1Y" in current
+        study(conn, FakeGemini(bad={"3Iu1Z0h1i1Y"}), model="m", spend_limit=15, video_ids=["3Iu1Z0h1i1Y"], redo=True)
+        assert "3Iu1Z0h1i1Y" in {r[0] for r in conn.execute("SELECT video_id FROM current_course_notes")}
 
     with as_login("worker_t") as conn, pytest.raises(CourseError, match="not approved"):
         bad = tmp_path / "unapproved.yaml"
