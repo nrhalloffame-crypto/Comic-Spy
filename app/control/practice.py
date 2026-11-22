@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import shutil
 import tempfile
 from dataclasses import dataclass
@@ -61,63 +62,66 @@ def cards_text(cards: list[dict]) -> str:
 # Plan (Agent 2)
 # ---------------------------------------------------------------------------
 
+from app.workers import comic as cm  # noqa: E402
+
+BEAT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "on_words": {"type": "string", "description": "the exact phrase from THIS panel's narration it lands on"},
+        "camera": {"type": "string", "enum": list(cm.CAMERAS)},
+        "target": {"type": "string", "description": "one thing visible in the panel art the camera goes to, e.g. "
+                                                    "\"Flash's fist\"; 'centre' for pull_out, hold or jolt"},
+        "strength": {"type": "string", "enum": ["gentle", "medium", "strong"]},
+        "effect": {"type": "string", "enum": list(cm.EFFECTS)},
+        "sound_word": {"type": "string", "description": "our own comic lettering (e.g. WHAM!), up to 12 letters; "
+                                                        "'' for none"},
+    },
+    "required": ["on_words", "camera", "target", "strength", "effect", "sound_word"],
+}
 PANEL_SCHEMA = {
     "type": "object",
     "properties": {
         "panel_id": {"type": "string", "enum": ["P1", "P2", "P3", "P4", "P5"]},
-        "move": {"type": "string", "enum": list(lr.MOTION_MOVES)},
-        "strength": {"type": "string", "enum": list(lr.MOTION_STRENGTHS)},
-        "direction": {"type": "string", "enum": list(lr.MOTION_DIRECTIONS)},
-        "ease": {"type": "string", "enum": list(lr.MOTION_EASES)},
-        "still_beat_s": {"type": "number", "description": "seconds still before the move starts (0-1)"},
-        "settle_s": {"type": "number", "description": "seconds still after the move, before the cut (0.2-2)"},
-        "cue_style": {"type": "string", "enum": list(lr.CUE_STYLES)},
-        "target": {"type": "string",
-                   "description": "what an aimed push_in ends on (or pull_out starts on): one thing visible in the "
-                                  "panel art, e.g. \"Flash's fist\"; 'centre' for an unaimed move"},
-        "clip_direction": {"type": "string", "description": "for move=clip only: the Veo motion direction; else ''"},
-        "clip_seconds": {"type": "integer", "enum": [0, 4, 6, 8]},
-        "line_of_action": {"type": "string", "description": "the panel's direction of force, or 'none'"},
-        "feel": {"type": "string", "description": "how the move should feel, in a few words"},
+        "transition_in": {"type": "string", "enum": list(cm.TRANSITIONS)},
+        "beats": {"type": "array", "items": BEAT_SCHEMA, "minItems": 1, "maxItems": 4},
+        "feel": {"type": "string", "description": "how the panel should feel, in a few words"},
         "cards_applied": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["panel_id", "move", "strength", "direction", "ease", "still_beat_s", "settle_s", "cue_style",
-                 "target", "clip_direction", "clip_seconds", "line_of_action", "feel", "cards_applied"],
+    "required": ["panel_id", "transition_in", "beats", "feel", "cards_applied"],
 }
 PLAN_SCHEMA = {
     "type": "object",
     "properties": {"panels": {"type": "array", "items": PANEL_SCHEMA, "minItems": 5, "maxItems": 5}},
     "required": ["panels"],
 }
-
-MAX_CLIPS = 2
+MAX_SOUND_WORDS = 3
 
 PLAN_SYSTEM = """You are Agent 2, the storyboard writer for Comic Spy, practising the animation course. Comic Spy makes \
 vertical Shorts: five still illustrated panels (P1 question, P2 screen evidence, P3 comic evidence, P4 comparison \
-reveal, P5 payoff) brought to life by camera motion, narrated by Kristen. Write the MOTION PLAN for each panel of \
-the Short below.
+reveal, P5 payoff), narrated by Kristen. Turn the Short below into a MOTION COMIC: every scene moves with the \
+narration, so it feels like a comic book coming alive.
 
-The current cut moves every panel the same way: a small constant-speed push-in to the centre (4%, 8% on the reveal), \
-and its arrows and circles pop on. Your plan must look CLEARLY better on a phone, not just follow the rules: the \
-camera should travel to what the narration is about, and the important moments should feel alive.
+The current cut moves every panel the same way (a small constant-speed push-in to the centre) and its arrows and \
+circles pop on. Yours must look CLEARLY better on a phone: when Kristen names something, the camera goes to it; \
+action lands with weight.
 
-The renderer can do, per panel:
-- move: push_in (zoom in; aimed when `target` names something, otherwise to the centre), pull_out (start close on \
-the target, then reveal the whole panel: good for a reveal), parallax (depth layers move apart; ONLY for panels \
-marked 'has depth layers'), hold (no move), or clip (Veo animates the panel art into real motion: at most \
-{max_clips} panels in this run, each about $0.50; best where real movement tells the story, such as an action or \
-a reaction);
-- target: one thing visible in the panel art that an aimed push_in ends on or a pull_out starts on (the renderer \
-finds it in the picture); 'centre' when the move isn't aimed;
-- strength: gentle | medium | strong (aimed moves zoom 15% / 25% / 40%; unaimed 3% / 6% / 10%); direction: left | \
-right | up | down | none (drift for unaimed moves and parallax); ease: ease_in_out | ease_out | linear (linear only \
-for mechanical motion);
-- still_beat_s: seconds still before the move (0-1); settle_s: seconds still after it, before the cut (0.2-2). The \
-move always gets at least 40% of the panel;
-- cue_style for the panel's arrows and circles: snap (quick arrival, one small overshoot) or draw (slower ease-in);
-- for move=clip: clip_direction (what moves: small and specific, at most one secondary motion, ending near the \
-opening pose; faces, glasses and lettering stay exactly as drawn) and clip_seconds 4, 6 or 8 (shorter is safer; \
-the clip is slowed to fill the panel). Other moves: clip_direction '' and clip_seconds 0.
+For each panel write 1-4 SHOT BEATS, in order, each tied to a phrase Kristen says in THAT panel (copy the words \
+exactly from its narration; the beat happens when she says them):
+- camera: push_to (zoom in on the target: gentle 15%, medium 28%, strong 45%), pan_to (slide across to the target, \
+keeping the zoom), pull_out (back to the whole panel: good after a close-up or for a reveal), hold (no move), or \
+jolt (a short impact shake for a hit, a dodge or a surprise; use sparingly);
+- target: one thing visible in the panel art the camera goes to (the renderer finds it in the picture); 'centre' for \
+pull_out, hold and jolt;
+- effect: speed_lines (focus lines rushing in: fast action or a big realisation), impact_burst (a jagged burst: a \
+hit or the reveal), or none. Most beats have none: effects only where the action earns them;
+- sound_word: our own comic lettering such as WHAM!, WHOOSH!, POW! or ZING! (at most {max_words} in the whole \
+Short, up to 12 letters, never words taken from the comic itself); '' for none. A sound word sits on the target, \
+so never aim it at a face, and never on the reveal's comparison text.
+And a transition_in for each panel: cut, slide_left, slide_up, wipe or iris (P1's is ignored). Vary them with the \
+story; don't use the same one everywhere.
+
+The renderer eases every camera move in and out, holds still between beats, keeps panel borders, shows Kristen's \
+lines in comic narration boxes, and keeps the panel's arrows and circles on their subjects.
 
 Apply the course cards below. They are your rules for this job.
 
@@ -159,30 +163,36 @@ def episode_context(conn, episode_code: str) -> tuple[dict, list[dict]]:
     return {"id": episode_id, "code": episode_code, "topic": topic, "revision": sb.revision}, panels
 
 
+def _words(text: str) -> str:
+    return " ".join(re.findall(r"[\w'’-]+", (text or "").lower()))
+
+
 def check_plan(plan: dict, panels: list[dict]) -> list[str]:
     problems = []
     got = [p.get("panel_id") for p in plan.get("panels") or []]
     if sorted(got) != ["P1", "P2", "P3", "P4", "P5"]:
         problems.append(f"plan must cover P1-P5 exactly once; got {got}")
-    depth = {p["panel_id"]: p["has_depth_layers"] for p in panels}
-    clips = [p for p in plan.get("panels") or [] if p.get("move") == "clip"]
-    if len(clips) > MAX_CLIPS:
-        problems.append(f"at most {MAX_CLIPS} clip panels in a practice run; got {len(clips)}")
+    narration = {p["panel_id"]: _words(p.get("narration", "")) for p in panels}
+    words = 0
     for p in plan.get("panels") or []:
         pid = p.get("panel_id")
-        if p.get("move") == "clip":
-            if p.get("clip_seconds") not in (4, 6, 8):
-                problems.append(f"{pid}: clip_seconds must be 4, 6 or 8")
-            if len(str(p.get("clip_direction") or "").strip()) < 15:
-                problems.append(f"{pid}: describe the clip's motion in clip_direction")
-        elif p.get("clip_seconds") not in (0, None):
-            problems.append(f"{pid}: clip_seconds must be 0 unless move is clip")
-        if p.get("move") == "parallax" and not depth.get(pid):
-            problems.append(f"{pid}: parallax needs depth layers and this panel has none; use push_in or hold")
-        if not 0 <= float(p.get("still_beat_s", 0)) <= 1:
-            problems.append(f"{pid}: still_beat_s must be 0-1")
-        if not 0.2 <= float(p.get("settle_s", 0)) <= 2:
-            problems.append(f"{pid}: settle_s must be 0.2-2")
+        beats = p.get("beats") or []
+        if not 1 <= len(beats) <= 4:
+            problems.append(f"{pid}: 1-4 shot beats")
+        if sum(b.get("effect") not in (None, "none") for b in beats) > 2:
+            problems.append(f"{pid}: at most two effects in one panel")
+        for b in beats:
+            phrase = _words(b.get("on_words", ""))
+            if not phrase or phrase not in narration.get(pid, ""):
+                problems.append(f"{pid}: on_words {b.get('on_words')!r} isn't in this panel's narration; copy it exactly")
+            if b.get("camera") in ("push_to", "pan_to") and str(b.get("target", "")).strip().lower() in UNAIMED:
+                problems.append(f"{pid}: {b.get('camera')} needs a target that is visible in the art")
+            if b.get("sound_word"):
+                words += 1
+                if not cm.clean_sound_word(b["sound_word"]):
+                    problems.append(f"{pid}: sound word {b['sound_word']!r} must be 2-12 letters")
+    if words > MAX_SOUND_WORDS:
+        problems.append(f"at most {MAX_SOUND_WORDS} sound words in the Short; got {words}")
     return problems
 
 
@@ -220,7 +230,7 @@ def make_plan(conn, claude, *, episode_code: str, module: str, max_tokens: int =
     last_grade = _latest(conn, episode["id"], module, "grade")
     feedback = last_grade[2] if last_grade and last_plan and last_grade[0] > last_plan[0] else None
     attempt = (last_plan[1] + 1) if last_plan else 1
-    system = PLAN_SYSTEM.format(cards=cards_text(cards), instructions=INSTRUCTIONS, max_clips=MAX_CLIPS)
+    system = PLAN_SYSTEM.format(cards=cards_text(cards), instructions=INSTRUCTIONS, max_words=MAX_SOUND_WORDS)
     schema = with_summary(PLAN_SCHEMA)
     problems, draft, cost, model = None, None, 0.0, ""
     for _ in (1, 2):
@@ -245,12 +255,13 @@ def make_plan(conn, claude, *, episode_code: str, module: str, max_tokens: int =
 # Render (Agent 3)
 # ---------------------------------------------------------------------------
 
-def motions_from(plan: dict, targets: dict[str, tuple[float, float]] | None = None) -> dict[str, lr.Motion]:
-    return {p["panel_id"]: lr.Motion(move=p["move"], strength=p["strength"], direction=p["direction"],
-                                     ease=p["ease"], still_beat=float(p["still_beat_s"]),
-                                     settle=float(p["settle_s"]), cue_style=p["cue_style"],
-                                     target=(targets or {}).get(p["panel_id"]))
-            for p in plan["panels"]}
+def comic_from(plan: dict, targets: dict[tuple[str, str], tuple[float, float]]) -> dict[str, cm.ComicPanel]:
+    out = {}
+    for p in plan["panels"]:
+        beats = tuple(cm.ShotBeat(0.0, b["camera"], targets.get((p["panel_id"], b["target"])), b["strength"],
+                                  b["effect"], b.get("sound_word", ""), b["on_words"]) for b in p["beats"])
+        out[p["panel_id"]] = cm.ComicPanel(beats, p["transition_in"])
+    return out
 
 
 UNAIMED = {"", "centre", "center", "none", "the centre", "the center"}
@@ -277,72 +288,52 @@ def locate_target(gemini, model: str, image: Path, target: str) -> tuple[tuple[f
     return (round(cx, 4), round(cy, 4)), res.cost_usd
 
 
-CLIP_RULES = (" End close to the opening pose. Keep every face, the glasses and any lettering exactly as drawn; "
-              "no warping. At most one small secondary motion, which settles before the end.")
+
 
 
 def render_practice(conn, store, settings, *, episode_code: str, module: str, out_dir: Path, gemini=None,
-                    animate=None, actor: str = "render") -> dict:
-    """`gemini` finds aimed-move targets; `animate` makes the plan's Veo clips (both optional: without them the
-    moves are centred and clip panels fall back to an aimed push-in)."""
-    from app.control.clips import STYLE, make_clips
+                    actor: str = "render") -> dict:
+    """`gemini` finds each beat's target in the art (without it the camera stays centred)."""
     from app.control.depth import preview_inputs
 
     episode_id = conn.execute("SELECT id FROM episodes WHERE episode_code = %s", (episode_code,)).fetchone()[0]
     plan_row = _latest(conn, episode_id, module, "plan")
     if not plan_row:
-        raise PracticeError(f"no {module} motion plan for {episode_code}; run the plan step first")
+        raise PracticeError(f"no {module} plan for {episode_code}; run the plan step first")
     plan = plan_row[2]
+    if "beats" not in (plan.get("panels") or [{}])[0]:
+        raise PracticeError("the newest plan is from the earlier motion format; run the plan step again")
     settings.render_tmp_dir.mkdir(parents=True, exist_ok=True)
-    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d-%H%M%S")
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
     out_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=settings.render_tmp_dir, prefix="practice-") as tmpdir:
         tmp = Path(tmpdir)
-        sb, panels, depths, audio, cues = preview_inputs(conn, store, episode_code, tmp)
-        cost, notes, targets, clip_files = 0.0, [], {}, {}
-        by_pid = {p["panel_id"]: p for p in plan["panels"]}
-        for pid, p in by_pid.items():   # Agent 3 finds what each aimed move travels to
-            if p["move"] in ("push_in", "pull_out", "clip") and p["target"].strip().lower() not in UNAIMED and gemini:
-                found, c = locate_target(gemini, settings.reference_model, panels[pid], p["target"])
+        sb, panels, _depths, audio, cues = preview_inputs(conn, store, episode_code, tmp)
+        cost, notes, targets = 0.0, [], {}
+        for p in plan["panels"]:   # Agent 3 finds what each beat's camera goes to
+            for b in p["beats"]:
+                key = (p["panel_id"], b["target"])
+                if key in targets or b["target"].strip().lower() in UNAIMED or b["camera"] not in ("push_to", "pan_to"):
+                    continue
+                if gemini is None:
+                    notes.append(f"{key[0]}: no Gemini access; {b['target']!r} not located, camera centred")
+                    continue
+                found, c = locate_target(gemini, settings.reference_model, panels[key[0]], b["target"])
                 cost += c
                 if found:
-                    targets[pid] = found
+                    targets[key] = found
                 else:
-                    notes.append(f"{pid}: couldn't find {p['target']!r} in the art; move centred")
-        for pid, p in by_pid.items():   # and makes the Veo clips the plan asks for
-            if p["move"] != "clip":
-                continue
-            if animate is None:
-                notes.append(f"{pid}: no Veo access; aimed push-in instead of a clip")
-                continue
-            made = make_clips(conn, store, animate, env=settings.app_env.value, episode_code=episode_code,
-                              panels=[pid], model=settings.video_model, seconds=int(p["clip_seconds"]),
-                              usd_per_second=settings.video_usd_per_second, spend_limit=settings.video_spend_limit_usd,
-                              actor=actor, prompts={pid: f"{STYLE} {p['clip_direction'].strip()}{CLIP_RULES}"})
-            c = made[0] if made else None
-            cost += c.cost if c else 0.0
-            if c and c.asset_key:
-                key = conn.execute("SELECT object_key FROM assets WHERE asset_key = %s", (c.asset_key,)).fetchone()[0]
-                clip_files[pid] = store.fetch(key, tmp / f"clip_{pid}.mp4")
-                notes.append(f"{pid}: Veo clip {'reused' if c.reused else 'made'}")
-            else:
-                notes.append(f"{pid}: clip failed ({c.error if c else 'nothing made'}); aimed push-in instead")
-        motions = motions_from(plan, targets)
-        for pid, p in by_pid.items():
-            if p["move"] == "clip" and pid not in clip_files:   # fallback keeps the panel moving toward its point
-                m = motions[pid]
-                motions[pid] = lr.Motion("push_in", "medium", "none", m.ease, m.still_beat, m.settle, m.cue_style,
-                                         m.target)
-        use_depth = {pid: d for pid, d in depths.items() if motions.get(pid) and motions[pid].move == "parallax"}
+                    notes.append(f"{key[0]}: couldn't find {b['target']!r} in the art; camera stays where it is")
+        comic = comic_from(plan, targets)
         media, _, checks, tl = lr.render_animatic(settings, sb, panels, audio, cues, tmp, name="practice",
-                                                  depths=use_depth, clips=clip_files, motions=motions)
+                                                  comic=comic)
         if not checks.passed:
             raise PracticeError(f"practice render failed its technical checks: {checks.errors}")
         dest = out_dir / f"practice-{module}-a{plan_row[1]}-{stamp}.mp4"
         shutil.copyfile(media, dest)
     content = {"plan_id": plan_row[0], "file": str(dest), "seconds": round(tl.total, 2),
-               "motions": {pid: vars(m) for pid, m in motions.items()}, "clips": sorted(clip_files),
-               "targets": targets, "notes": notes, "cost": round(cost, 4)}
+               "targets": {f"{k[0]}: {k[1]}": v for k, v in targets.items()}, "notes": notes,
+               "cost": round(cost, 4)}
     conn.execute("""INSERT INTO course_practice (episode_id, module, step, attempt, content, est_cost_usd)
                     VALUES (%s, %s, 'render', %s, %s::jsonb, %s)""",
                  (episode_id, module, plan_row[1], json.dumps(content), round(cost, 6)))
@@ -374,11 +365,21 @@ Return JSON only:
 Give one entry for EVERY card ID. Don't invent problems."""
 
 WHAT_SINGLE = "Watch the attached vertical Short (with sound): the practice cut."
-COMPARE_ASK = ("\nThe current cut (not shown) uses the same art, narration and captions; it moves every panel with a "
-               "small constant-speed push-in to the centre (4%, 8% on the reveal), and its arrows and circles pop on "
-               "and off. As a viewer on a phone would, is the practice cut clearly better, better, the same, or worse "
-               "than that? 'same' if a casual viewer wouldn't notice the difference. List what improved and what got "
-               "worse.\n")
+COMPARE_ASK = ("\nThe current cut (not shown) uses the same art and narration; it moves every panel with a small "
+               "constant-speed push-in to the centre (4%, 8% on the reveal), its arrows and circles pop on and off, "
+               "and its captions are plain subtitles. As a viewer on a phone would, is the practice cut clearly "
+               "better, better, the same, or worse than that? 'same' if a casual viewer wouldn't notice the "
+               "difference. List what improved and what got worse.\n")
+
+# The owner's goal for this run, graded like cards.
+COMIC_CHECKS = [
+    {"id": "COMIC-1", "title": "Every scene moves with the narration",
+     "check": "In every panel, when Kristen names something the camera goes to it, on her words."},
+    {"id": "COMIC-2", "title": "It feels like a comic book",
+     "check": "Borders, transitions, narration boxes and effects make it read as a comic coming alive."},
+    {"id": "COMIC-3", "title": "Effects never cover what matters",
+     "check": "Sound words, bursts and speed lines never cover a face, a narration box, a label or the reveal."},
+]
 
 
 IMPROVEMENTS = ("clearly_better", "better", "same", "worse")
@@ -418,12 +419,15 @@ def grade_practice(conn, gemini, settings, *, episode_code: str, module: str, re
     compared, watch = True, media
     plan = conn.execute("SELECT content FROM course_practice WHERE id = %s",
                         (render_row[2]["plan_id"],)).fetchone()[0]
-    plan_text = "\n".join(f"- {p['panel_id']}: {p['move']} {p['strength']} toward {p.get('target', 'centre')}, "
-                          f"{p['ease']}, still {p['still_beat_s']}s then settle {p['settle_s']}s, cues "
-                          f"{p['cue_style']}; {p['feel']}" for p in plan["panels"])
-    prompt = GRADE_PROMPT.format(what=WHAT_SINGLE, plan=plan_text, cards=cards_text(cards), compare=COMPARE_ASK)
+    plan_text = "\n".join(
+        f"- {p['panel_id']} ({p['transition_in']} in): " + "; ".join(
+            f"on \"{b['on_words']}\" {b['camera']} {b['target']}" + (f" + {b['effect']}" if b['effect'] != 'none' else "")
+            + (f" + {b['sound_word']}" if b.get('sound_word') else "") for b in p["beats"]) for p in plan["panels"])
+    extra = "\n\n".join(f"[{c['id']}] {c['title']}\nAgent 4 checks: {c['check']}" for c in COMIC_CHECKS)
+    prompt = GRADE_PROMPT.format(what=WHAT_SINGLE, plan=plan_text, cards=cards_text(cards) + "\n\n" + extra,
+                                 compare=COMPARE_ASK)
     res = gemini.json_from_media(settings.reference_model, watch.read_bytes(), "video/mp4", prompt)
-    grade = parse_grade(res.data, [c["id"] for c in cards], compared)
+    grade = parse_grade(res.data, [c["id"] for c in cards] + [c["id"] for c in COMIC_CHECKS], compared)
     grade.update(render_id=render_row[0], file=str(media))
     conn.execute("""INSERT INTO course_practice (episode_id, module, step, attempt, content, model, est_cost_usd)
                     VALUES (%s, %s, 'grade', %s, %s::jsonb, %s, %s)""",
@@ -437,7 +441,7 @@ def grade_practice(conn, gemini, settings, *, episode_code: str, module: str, re
 
 
 def scorecard(code: str, module: str, attempt: int, plan: dict, grade: dict, cards: list[dict]) -> str:
-    titles = {c["id"]: c["title"] for c in cards}
+    titles = {c["id"]: c["title"] for c in cards + COMIC_CHECKS}
     mark = {"pass": "PASS", "fail": "FAIL", "not_applicable": "n/a"}
     lines = [f"# Practice {module} on {code}, attempt {attempt}: {grade['result'].upper()} "
              f"({grade['passed']}/{grade['graded']} cards"
@@ -452,10 +456,12 @@ def scorecard(code: str, module: str, attempt: int, plan: dict, grade: dict, car
               for c in grade["cards"]]
     if grade["top_fixes"]:
         lines += ["", "**Top fixes**"] + [f"- {f}" for f in grade["top_fixes"]]
-    lines += ["", "## Agent 2's motion plan", "| Panel | Move | Still / settle | Cues | Feel |",
-              "| --- | --- | --- | --- | --- |"]
-    lines += [f"| {p['panel_id']} | {p['move']} {p['strength']} → {p.get('target', 'centre')} ({p['ease']}) | "
-              f"{p['still_beat_s']}s / {p['settle_s']}s | {p['cue_style']} | {p['feel']} |" for p in plan["panels"]]
+    lines += ["", "## Agent 2's shot list", "| Panel | In | Beats | Feel |", "| --- | --- | --- | --- |"]
+    for p in plan["panels"]:
+        beats = "<br>".join(f"\"{b['on_words']}\": {b['camera']} {b['target']}"
+                            + (f", {b['effect']}" if b["effect"] != "none" else "")
+                            + (f", {b['sound_word']}" if b.get("sound_word") else "") for b in p["beats"])
+        lines.append(f"| {p['panel_id']} | {p['transition_in']} | {beats} | {p['feel']} |")
     ws = plan.get("work_summary") or {}
     lines += ["", "## Agent 2's card report"] + [f"- [{r['id']}] {r['status']}: {r['note']}" for r in ws.get("rules", [])]
     return "\n".join(lines) + "\n"

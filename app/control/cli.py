@@ -1761,11 +1761,14 @@ def course_practice_plan(episode_code: str, module: str) -> None:
             plan = make_plan(conn, claude, episode_code=episode_code, module=module)
     except (ProviderError, PracticeError) as exc:
         raise click.ClickException(str(exc)) from None
-    click.echo(f"Agent 2 · {module} motion plan, attempt {plan['attempt']} (~${plan['cost']:.3f})"
+    click.echo(f"Agent 2 · {module} shot list, attempt {plan['attempt']} (~${plan['cost']:.3f})"
                + (" · using Agent 4's feedback" if plan["feedback_from"] else ""))
     for p in plan["panels"]:
-        click.echo(f"  {p['panel_id']}: {p['move']} {p['strength']} {p['direction']} ({p['ease']}), still "
-                   f"{p['still_beat_s']}s, settle {p['settle_s']}s, cues {p['cue_style']} · {p['feel']}")
+        click.echo(f"  {p['panel_id']} ({p['transition_in']} in) · {p['feel']}")
+        for b in p["beats"]:
+            extra = (f" + {b['effect']}" if b["effect"] != "none" else "") + \
+                    (f" + {b['sound_word']}" if b.get("sound_word") else "")
+            click.echo(f"      on \"{b['on_words']}\": {b['camera']} {b['target']}{extra}")
     ws = plan["work_summary"]
     applied = sum(r["status"] == "applied" for r in ws["rules"])
     click.echo(f"  card report: {applied} applied, {len(ws['rules']) - applied} not relevant")
@@ -1777,42 +1780,33 @@ def course_practice_plan(episode_code: str, module: str) -> None:
 @click.option("--out", default="build/renders", show_default=True)
 @click.option("--as", "actor")
 def course_practice_render(episode_code: str, module: str, out: str, actor: str | None) -> None:
-    """Agent 3 renders the practice video from the newest plan (render service): finds what each aimed move
-    travels to, makes the plan's Veo clips (about $0.08 per second, reused when the same), renders."""
-    from app.adapters.http import ProviderError, post_json
+    """Agent 3 renders the practice video from the newest shot list (render service): finds each beat's target
+    in the art, then renders the motion comic. A few cents for the target look-ups."""
+    from app.adapters.http import ProviderError
     from app.adapters.storage import store_from_settings
-    from app.adapters.vertex import GeminiVertex, ServiceAccountToken, animate_image
+    from app.adapters.vertex import GeminiVertex, ServiceAccountToken
     from app.control.images import ImageError
     from app.control.practice import PracticeError, render_practice
     from app.db import connect
     from app.workers.live_render import LiveRenderError
 
     s = get_settings()
-    gemini = animate = None
+    gemini = None
     if s.vertex_key_file:
-        token = ServiceAccountToken(s.vertex_key_file, timeout=60)
-        gemini = GeminiVertex(token, project=s.google_cloud_project or "", location=s.google_cloud_location,
-                              timeout=s.provider_timeout_seconds, usd_per_mtok_in=s.gemini_usd_per_mtok_in,
-                              usd_per_mtok_out=s.gemini_usd_per_mtok_out)
-
-        def animate(image, mime, prompt, secs):
-            return animate_image(post_json, token, project=s.google_cloud_project or "", location=s.video_location,
-                                 model=s.video_model, image=image, mime=mime, prompt=prompt, seconds=secs,
-                                 usd_per_second=s.video_usd_per_second, resolution=s.video_resolution,
-                                 timeout=s.provider_timeout_seconds)
+        gemini = GeminiVertex(ServiceAccountToken(s.vertex_key_file, timeout=60), project=s.google_cloud_project or "",
+                              location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
+                              usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
     else:
-        click.echo("no VERTEX_KEY_FILE: moves stay centred and clip panels get a push-in")
+        click.echo("no VERTEX_KEY_FILE: targets can't be located; the camera stays centred")
     try:
         with connect(s.database_url, autocommit=True) as conn:
             r = render_practice(conn, store_from_settings(s), s, episode_code=episode_code, module=module,
-                                out_dir=Path(out) / episode_code, gemini=gemini, animate=animate,
-                                actor=_identity(actor))
+                                out_dir=Path(out) / episode_code, gemini=gemini, actor=_identity(actor))
     except (PracticeError, ImageError, LiveRenderError, ProviderError) as exc:
         raise click.ClickException(str(exc)) from None
     for note in r["notes"]:
         click.echo(f"  {note}")
-    for pid, (x, y) in sorted(r["targets"].items()):
-        click.echo(f"  {pid}: aimed at ({x:.2f}, {y:.2f}) of the panel")
+    click.echo(f"  {len(r['targets'])} targets found in the art")
     click.echo(f"practice video ({r['seconds']}s, ~${r['cost']:.2f}): {r['file']}")
 
 

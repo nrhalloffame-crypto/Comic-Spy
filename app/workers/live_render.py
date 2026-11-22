@@ -41,6 +41,7 @@ MID_FROM, MID_SPAN = 70, 50       # depth (0-255, after stretching) where the mi
 NEAR_FROM, NEAR_SPAN = 175, 45    # and where the near layer fades in
 CUE_WORDS = re.compile(r"\b(arrow|circle|ring|outline|underline|highlight)", re.I)
 RECON_PURPOSES = {"screen_setup", "comic_evidence", "comparison_reveal"}
+FONTS = REPO_ROOT / "assets" / "fonts"
 OVERLAYS = REPO_ROOT / "assets" / "overlays"   # same root as the pinned font, in the image and in a checkout
 
 
@@ -392,7 +393,7 @@ def media_seconds(settings: Settings, path: Path) -> float:
 
 def render_segment(settings: Settings, panel: Path, purpose: str, seconds: float, out: Path,
                    layers: tuple[Path, Path] | None = None, clip: Path | None = None,
-                   motion: Motion | None = None) -> Path:
+                   motion: Motion | None = None, comic_path=None) -> Path:
     """One panel's moving picture, rendered on its own so only one panel's frames are in memory at a time:
     an animated clip, 2.5D parallax layers, or a slow push-in."""
     frames = max(int(round(seconds * FPS)), 1)
@@ -409,7 +410,9 @@ def render_segment(settings: Settings, panel: Path, purpose: str, seconds: float
     args = [settings.ffmpeg_bin, "-y", "-v", "error"] + loop + ["-i", str(panel)]
     for layer in layers or ():
         args += loop + ["-i", str(layer)]
-    args += ["-filter_complex", segment_filter(purpose, frames, layers is not None, motion), "-map", "[v]",
+    graph = (comic_camera_filter(comic_path) if comic_path is not None
+             else segment_filter(purpose, frames, layers is not None, motion))
+    args += ["-filter_complex", graph, "-map", "[v]",
              "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-an",
              "-frames:v", str(frames), str(out)]
     result = subprocess.run(args, capture_output=True, text=True)
@@ -421,7 +424,8 @@ def render_segment(settings: Settings, panel: Path, purpose: str, seconds: float
 
 def build_command(settings: Settings, sb: Storyboard, segments: dict[str, Path], tl: Timeline,
                   narration: list[tuple[Path, float]], cues: list[Cue], captions: list[tuple[float, float, str]],
-                  workdir: Path, media: Path, cue_styles: dict[str, str] | None = None) -> list[str]:
+                  workdir: Path, media: Path, cue_styles: dict[str, str] | None = None,
+                  comic: "ComicRender | None" = None) -> list[str]:
     """Joins the per-panel segments and adds cues, the corner tag, captions and narration in one pass.
     With cue_styles (beat -> snap | draw; practice runs) rings and arrows settle in and fade out (R2)."""
     font = str(settings.render_font_file)
@@ -430,9 +434,19 @@ def build_command(settings: Settings, sb: Storyboard, segments: dict[str, Path],
     order = [p.panel_id for p in sb.panels]
     for i, pid in enumerate(order):
         args += ["-i", str(segments[pid])]
-        filters.append(f"[{i}:v]setsar=1,format=yuv420p[p{i}]")
+        border = f",{comic_border()}" if comic else ""
+        filters.append(f"[{i}:v]setsar=1,format=yuv420p{border}[p{i}]")
     n = len(order)
-    filters.append("".join(f"[p{i}]" for i in range(len(order))) + f"concat=n={len(order)}:v=1:a=0[base]")
+    if comic:   # comic transitions: each panel arrives on time; the one before it was rendered a little longer
+        prev = "p0"
+        for k in range(1, n):
+            name, dur = comic.transitions[k]
+            filters.append(f"[{prev}][p{k}]xfade=transition={name}:duration={dur}:"
+                           f"offset={tl.panels[order[k]][0]:.3f}[x{k}]")
+            prev = f"x{k}"
+        filters.append(f"[{prev}]null[base]")
+    else:
+        filters.append("".join(f"[p{i}]" for i in range(len(order))) + f"concat=n={len(order)}:v=1:a=0[base]")
     cur, n_in, n_txt, step = "base", n, [0], [0]
 
     def chain(expr: str) -> None:
@@ -504,9 +518,28 @@ def build_command(settings: Settings, sb: Storyboard, segments: dict[str, Path],
             chain(f"drawtext=fontfile={font}:textfile={_text_file(workdir, n_txt, tag)}:fontsize=30:"
                   f"fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=10:x=40:y=96:{_between(s, e)}")
 
-    # Burned-in captions, above the bottom 20% that YouTube's buttons cover.
+    # Comic effects (speed lines, impact bursts, sound words) over the picture, under the captions.
+    if comic and comic.effects:
+        fx_args, prep, over = comic_effect_filters(comic.effects, n_in, OVERLAYS, workdir, settings.ffmpeg_bin,
+                                                   FONTS / "Bangers-Regular.ttf", tl.total)
+        args += fx_args
+        filters += prep
+        for expr in over:
+            label, rest = expr.split("]", 1)
+            step[0] += 1
+            filters.append(f"[{cur}]{label}]{rest}[s{step[0]}]")
+            cur = f"s{step[0]}"
+        n_in += len(comic.effects)
+
+    # Burned-in captions, above the bottom 20% that YouTube's buttons cover (comic narration boxes in comic mode).
     for s, e, text in captions:
         for k, line in enumerate(text.split("\n")):
+            if comic:
+                for expr in comic_caption_filters(FONTS / "ComicNeue-Bold.ttf",
+                                                  _text_file(workdir, n_txt, line.upper()), 1330 + 92 * k,
+                                                  _between(s, e)):
+                    chain(expr)
+                continue
             chain(f"drawtext=fontfile={font}:textfile={_text_file(workdir, n_txt, line)}:fontsize=56:"
                   f"fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=14:x=(w-text_w)/2:y={1330 + 84 * k}:"
                   f"{_between(s, e)}")
@@ -548,7 +581,10 @@ def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path],
                     cues: list[Cue], workdir: Path, name: str = "animatic",
                     depths: dict[str, Path] | None = None,
                     clips: dict[str, Path] | None = None,
-                    motions: dict[str, Motion] | None = None) -> tuple[Path, Path, RenderChecks, Timeline]:
+                    motions: dict[str, Motion] | None = None,
+                    comic: dict | None = None) -> tuple[Path, Path, RenderChecks, Timeline]:
+    """`comic` (practice runs): panel -> ComicPanel whose beats carry `on_words`; turns on word-timed camera
+    moves, comic effects and sound words, comic narration boxes, panel borders and transitions."""
     from app.workers.render import probe
 
     for needed in (settings.render_font_file, OVERLAYS / "ring.png", OVERLAYS / "arrow.png"):
@@ -573,16 +609,22 @@ def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path],
     layers = {pid: make_layers(settings, panels[pid], d, workdir, pid) for pid, d in (depths or {}).items()
               if pid in panels and pid not in clips}
     segments = {}
-    for p in sb.panels:
+    comic_render = prepare_comic(sb, tl, audio, comic) if comic else None
+    for k, p in enumerate(sb.panels):
         start, end = tl.panels[p.panel_id]
-        segments[p.panel_id] = render_segment(settings, panels[p.panel_id], p.purpose, end - start,
+        tail = comic_render.transitions[k + 1][1] if comic_render and k + 1 < len(sb.panels) else 0.0
+        path = comic_render.paths.get(p.panel_id) if comic_render else None
+        segments[p.panel_id] = render_segment(settings, panels[p.panel_id], p.purpose, end - start + tail,
                                               workdir / f"segment_{p.panel_id}.mp4", layers.get(p.panel_id),
-                                              clips.get(p.panel_id), (motions or {}).get(p.panel_id))
-    cue_styles = None
+                                              clips.get(p.panel_id), (motions or {}).get(p.panel_id), path)
+    if comic_render:
+        cues = [move_cue(c, comic_render, tl, sb) for c in cues]
+    cue_styles = {b.beat_id: "snap" for b in sb.beats} if comic_render else None
     if motions:
         panel_of = {b.beat_id: b.panel_id for b in sb.beats}
         cue_styles = {b: motions[pid].cue_style for b, pid in panel_of.items() if pid in motions}
-    args = build_command(settings, sb, segments, tl, narration, cues, sorted(captions), workdir, media, cue_styles)
+    args = build_command(settings, sb, segments, tl, narration, cues, sorted(captions), workdir, media, cue_styles,
+                         comic_render)
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode != 0:
         raise LiveRenderError(f"ffmpeg failed (exit {result.returncode}): "
@@ -593,6 +635,86 @@ def render_animatic(settings: Settings, sb: Storyboard, panels: dict[str, Path],
 # ---------------------------------------------------------------------------
 # Database and providers (used by the animatic stage)
 # ---------------------------------------------------------------------------
+
+@dataclass
+class ComicRender:
+    transitions: list[tuple[str, float]]     # per panel, the transition into it (index 0 unused)
+    paths: dict                              # panel -> comic.CameraPath
+    effects: list                            # comic.Effect, absolute times
+
+
+def prepare_comic(sb: Storyboard, tl: Timeline, audio: list[BeatAudio], plan: dict) -> ComicRender:
+    """Resolve each shot beat's phrase to a time, build the camera paths and the effects."""
+    from app.workers import comic as cm
+
+    by_beat = {a.beat_id: a for a in audio}
+    transitions, paths, effects = [("fade", 0.0)], {}, []
+    for k, p in enumerate(sb.panels):
+        cp = plan.get(p.panel_id) or cm.ComicPanel()
+        if k:
+            transitions.append(cm.transition(cp.transition_in))
+        start, end = tl.panels[p.panel_id]
+        lines = [(by_beat[b.beat_id].text, tl.beats[b.beat_id][0], by_beat[b.beat_id].seconds)
+                 for b in sb.beats if b.panel_id == p.panel_id and b.beat_id in by_beat]
+        n = max(len(cp.beats), 1)
+        resolved = tuple(
+            cm.ShotBeat(cm.resolve_at(getattr(b, "on_words", ""), lines, start, end - start,
+                                      (end - start) * i / n), b.camera, b.target, b.strength, b.effect, b.sound_word)
+            for i, b in enumerate(cp.beats))
+        cp = cm.ComicPanel(resolved, cp.transition_in)
+        paths[p.panel_id] = cm.camera_path(cp, end - start)
+        effects += cm.effects_for(cp, paths[p.panel_id], start, end)
+    return ComicRender(transitions, paths, effects)
+
+
+def move_cue(cue: Cue, render: ComicRender, tl: Timeline, sb: Storyboard) -> Cue:
+    """Keep a cue on its subject while the comic camera moves: place it where the camera has settled."""
+    from app.workers import comic as cm
+
+    pid = next(b.panel_id for b in sb.beats if b.beat_id == cue.beat_id)
+    path = render.paths.get(pid)
+    if path is None:
+        return cue
+    z, cx, cy = path.state_at(cue.start - tl.panels[pid][0] + 1.0)
+    w = 1 / z
+    left = min(max(cx - w / 2, 0.0), 1 - w)
+    top = min(max(cy - w / 2, 0.0), 1 - w)
+    x, y, bw, bh = cue.box
+    nx, ny = (x - left) / w, (y - top) / w
+    nw, nh = min(bw / w, 0.9), min(bh / w, 0.6)
+    nx, ny = min(max(nx, 0.02), 0.98 - nw), min(max(ny, 0.05), 0.65 - nh)
+    del cm
+    # The cue was placed for the camera at rest; when the camera moves on, the cue leaves.
+    p0 = tl.panels[pid][0]
+    later = [p0 + st.start for st in path.steps if p0 + st.start > cue.start + 1.0]
+    end = min([cue.end] + later)
+    return Cue(cue.beat_id, cue.kind, (round(nx, 4), round(ny, 4), round(nw, 4), round(nh, 4)), cue.start, end,
+               cue.label, cue.source)
+
+
+def comic_camera_filter(path) -> str:
+    from app.workers.comic import camera_filter
+
+    return camera_filter(path)
+
+
+def comic_border() -> str:
+    from app.workers.comic import border_filter
+
+    return border_filter()
+
+
+def comic_effect_filters(*a, **kw):
+    from app.workers.comic import effect_filters
+
+    return effect_filters(*a, **kw)
+
+
+def comic_caption_filters(*a, **kw):
+    from app.workers.comic import caption_filters
+
+    return caption_filters(*a, **kw)
+
 
 def approved_panels(conn, storyboard_revision_id: int, sb: Storyboard) -> dict[str, tuple[str, str, str]]:
     """panel -> (asset_key, sha256, object_key) of the approved, production-cleared image (carried over from
