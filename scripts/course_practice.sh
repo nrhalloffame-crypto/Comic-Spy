@@ -20,7 +20,7 @@
 # Veo clips, $0.80 per 8 seconds); clips are reused when Agent 2's directions don't change.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[[ $# -ge 1 ]] || { echo "usage: scripts/course_practice.sh CS-001 [M3]"; exit 1; }
+[[ $# -ge 1 ]] || { echo "usage: scripts/course_practice.sh CS-001 [M3|M7]"; exit 1; }
 [[ -f .env ]] || { echo ".env not found in $(pwd)"; exit 1; }
 set -a; . ./.env; set +a
 : "${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY in .env}"

@@ -1745,7 +1745,7 @@ def course_export(out: str) -> None:
 
 @course.command("practice-plan")
 @click.argument("episode_code")
-@click.option("--module", default="M3", show_default=True)
+@click.option("--module", default="M3", show_default=True, type=click.Choice(["M3", "M7"]))
 def course_practice_plan(episode_code: str, module: str) -> None:
     """Agent 2 writes a motion plan from the module's cards (worker service, Claude)."""
     from app.adapters.http import ProviderError
@@ -1779,7 +1779,7 @@ def course_practice_plan(episode_code: str, module: str) -> None:
 
 @course.command("practice-render")
 @click.argument("episode_code")
-@click.option("--module", default="M3", show_default=True)
+@click.option("--module", default="M3", show_default=True, type=click.Choice(["M3", "M7"]))
 @click.option("--out", default="build/renders", show_default=True)
 @click.option("--as", "actor")
 def course_practice_render(episode_code: str, module: str, out: str, actor: str | None) -> None:
@@ -1825,7 +1825,7 @@ def course_practice_render(episode_code: str, module: str, out: str, actor: str 
 
 @course.command("practice-grade")
 @click.argument("episode_code")
-@click.option("--module", default="M3", show_default=True)
+@click.option("--module", default="M3", show_default=True, type=click.Choice(["M3", "M7"]))
 def course_practice_grade(episode_code: str, module: str) -> None:
     """Agent 4 watches the practice preview and grades it card by card (render service, Gemini)."""
     from app.adapters.http import ProviderError
