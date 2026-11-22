@@ -49,7 +49,7 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
 
 ## Animation course (docs/plan/animation_course.md)
 - ✅ Plan approved; ✅ Gate 1 catalogue approved (189 videos)
-- ✅ Phase 2 notes: 188 of 189 videos (one artist profile to re-watch)
+- ✅ Phase 2 notes: all 189 videos (#120 re-watched 2026-11-22)
 - 🟡 Phase 3: M3 Animation cards drafted for Gate 2 review; M1, M2, M4–M6 to come
 - 🟡 Phase 4: practice runs built (`scripts/course_practice.sh`), R1/R2 motion behind a plan; first CS-001 run pending
 - 🟡 Kristen walks through P2-P4 (Veo reference-to-video, migration 0020) built; first CS-001 run pending.
