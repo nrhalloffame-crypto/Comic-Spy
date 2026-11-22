@@ -40,6 +40,9 @@ def test_lessons_need_approval_then_reach_briefings_by_meaning(env):
     settings, as_login = env
     operator, worker, editor = as_login("operator_t"), as_login("worker_t"), as_login("editor_t")
     emb = HashEmbedder()
+    with psycopg.connect(settings.database_url, autocommit=True) as conn:   # the index is rebuildable: start empty
+        conn.execute("DELETE FROM knowledge_chunks")
+        conn.execute("DELETE FROM knowledge_queries")
 
     with editor() as conn:
         ref = add(conn, LESSON, ["script"], evidence="P4 comparison reveal, phone review", episode="CS-050")

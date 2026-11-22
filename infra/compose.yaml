@@ -139,6 +139,7 @@ services:
       VIDEO_SPEND_LIMIT_USD: ${VIDEO_SPEND_LIMIT_USD:-20}
       EMBED_MODEL: ${EMBED_MODEL:-gemini-embedding-001}
       EMBED_LOCATION: ${EMBED_LOCATION:-us-central1}
+      COURSE_SPEND_LIMIT_USD: ${COURSE_SPEND_LIMIT_USD:-15}
       VOICESTUDIO_URL: ${VOICESTUDIO_URL:-http://host.docker.internal:3900}
       VOICESTUDIO_API_KEY: ${VOICESTUDIO_API_KEY:-}
     secrets: [vertex_sa]

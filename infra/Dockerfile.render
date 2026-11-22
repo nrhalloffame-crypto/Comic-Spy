@@ -17,6 +17,7 @@ RUN pip install -r requirements.lock && pip install --no-deps . && pip check
 COPY assets ./assets
 COPY FORMAT_PLAYBOOK.md ./
 COPY docs/plan ./docs/plan
+COPY data/course ./data/course
 COPY tests/fixtures/kristen ./tests/fixtures/kristen
 USER render
 ENTRYPOINT ["comic-spy"]

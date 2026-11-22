@@ -127,6 +127,9 @@ class Settings(BaseModel, frozen=True):
     knowledge_docs: str = "docs/plan/ai_production_workflow.md"
     briefing_rules: int = Field(default=6, ge=0, le=20)     # rules per briefing (lessons first)
     briefing_context: int = Field(default=4, ge=0, le=20)   # history passages per briefing
+    # Animation course (docs/plan/animation_course.md): Gemini's Pixar in a Box viewings stop at this total.
+    course_catalogue: Path = REPO_ROOT / "data" / "course" / "pixar_in_a_box.yaml"
+    course_spend_limit_usd: float = Field(default=15.0, gt=0)
 
     worker_version: str = "dev"
     lease_seconds: int = Field(default=300, ge=30)
