@@ -192,3 +192,43 @@ def test_veo_prompt_and_clip_check():
     assert check_clip(G({"ok": True, "problems": []}), "m", clip) == (True, [], 0.002)
     ok, problems, _ = check_clip(G({"ok": True, "problems": ["0:03 glasses bend"]}), "m", clip)
     assert not ok and problems == ["0:03 glasses bend"]
+
+
+def test_kristen_walks_through_panels_she_isnt_drawn_in():
+    from app.control.practice import (
+        HOST_QA_PROMPT,
+        comic_checks,
+        host_panels,
+        host_prompt,
+    )
+
+    drawn = {"P1", "P5"}
+    panels = [{**p, "kristen_in_art": p["panel_id"] in drawn} for p in PANELS]
+    walk = {"appears": True, "enter_from": "right", "keep_clear": "the comic cover",
+            "action": "walks in along the bottom edge, points a paw at the cover on 'Amazing Fantasy', then sits"}
+    off = {"appears": False, "enter_from": "none", "action": "", "keep_clear": ""}
+    hold = [beat("Amazing Fantasy #15", "hold", "centre")]
+
+    def staged(**over):
+        pl = plan(P2=[beat("Flash swings", "hold", "centre")], P3=hold, P4=[beat("Flash Thompson", "hold", "centre")])
+        for p in pl["panels"]:
+            p["host"] = walk if p["panel_id"] not in drawn else off
+            p.update(over.get(p["panel_id"], {}))
+        return pl
+
+    good = staged()
+    assert check_plan(good, panels) == [] and host_panels(good) == {"P2", "P3", "P4"}
+    assert any("walks through it" in x for x in check_plan(staged(P3={"host": off}), panels))
+    assert any("host.appears must be false" in x for x in check_plan(staged(P1={"host": walk}), panels))
+    assert any("camera hold" in x for x in check_plan(staged(P3={"beats": [beat("Amazing Fantasy #15")]}), panels))
+    vague = {**walk, "action": "walks"}
+    assert any("host.action" in x for x in check_plan(staged(P2={"host": vague}), panels))
+    assert check_plan(plan(), PANELS) == []          # an older context (no kristen_in_art) has no host rules
+
+    p3 = next(p for p in good["panels"] if p["panel_id"] == "P3")
+    prompt = host_prompt(p3, "Peter Parker reading Amazing Fantasy #15 at a newsstand")
+    assert "first reference image is the scene" in prompt and "walks in from the right" in prompt
+    assert "never covers the comic cover" in prompt and "Peter: leans back" in prompt and "No text" in prompt
+    qa = HOST_QA_PROMPT.format(scene="a newsstand", action=walk["action"], keep_clear="the comic cover")
+    assert "she covers the comic cover" in qa and "{" not in qa.replace('{"ok"', "")
+    assert [c["id"] for c in comic_checks(good)][-1] == "COMIC-5" and len(comic_checks(plan())) == 4

@@ -161,3 +161,23 @@ def test_veo_request_polls_and_returns_inline_clip():
     sb = _storyboard()
     assert "No text" not in motion_prompt(sb.panels[0]) and "cat narrator" in motion_prompt(sb.panels[0])
     assert sb.panels[1].illustration_direction in motion_prompt(sb.panels[1])
+
+
+def test_veo_reference_to_video_request():
+    """Kristen walks through a panel: the art and her poses go as asset references, never as a first frame."""
+    from app.adapters.vertex import veo_payload
+
+    plain = veo_payload(image=b"art", mime="image/png", prompt="move", seconds=6, resolution="720p")
+    assert "image" in plain["instances"][0] and plain["parameters"]["resizeMode"] == "crop"
+    ref = veo_payload(image=b"art", mime="image/png", prompt="walk", seconds=8, resolution="720p",
+                      references=[(b"k1", "image/png"), (b"k2", "image/jpeg")])
+    inst = ref["instances"][0]
+    assert "image" not in inst and [r["referenceType"] for r in inst["referenceImages"]] == ["asset"] * 3
+    assert inst["referenceImages"][2]["image"]["mimeType"] == "image/jpeg"
+    assert ref["parameters"]["aspectRatio"] == "9:16" and ref["parameters"]["durationSeconds"] == 8
+    assert "resizeMode" not in ref["parameters"]
+    with pytest.raises(ValueError, match="8 seconds"):
+        veo_payload(image=b"a", mime="image/png", prompt="p", seconds=6, resolution="720p", references=[])
+    with pytest.raises(ValueError, match="at most 3"):
+        veo_payload(image=b"a", mime="image/png", prompt="p", seconds=8, resolution="720p",
+                    references=[(b"x", "image/png")] * 3)

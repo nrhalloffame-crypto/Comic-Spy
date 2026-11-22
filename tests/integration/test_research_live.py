@@ -616,10 +616,12 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
     sample = tmp_path / "veo.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=720x1280:rate=24:duration=2",
                     "-pix_fmt", "yuv420p", str(sample)], check=True)
-    made = []
+    made, refs_seen = [], []
 
-    def animate(image, mime, prompt, secs):
+    def animate(image, mime, prompt, secs, references=None):
         made.append(prompt)
+        if references is not None:      # Kristen walks through: her approved poses come with the panel art
+            refs_seen.append([m for _, m in references])
         if "stacked picture" in prompt:   # the reveal gets filtered, like a real safety block
             raise ProviderError("vertex", "request", "Veo returned no clip (filtered)", cost=secs * 0.1)
         return ClipResult(sample.read_bytes(), "video/mp4", secs, secs * 0.1, "veo-test")
@@ -637,3 +639,12 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
         assert "spend guard" in cl.make_clips(conn, store, animate, env="test", episode_code=CODE, panels=["P1"],
                                               model="veo-test", seconds=8, usd_per_second=0.1, spend_limit=1.0,
                                               actor="render_t")[0].error
+        # Reference-to-video: the same panel and prompt with Kristen's poses is a different clip, reused after.
+        kw = {"env": "test", "episode_code": CODE, "panels": ["P2"], "model": "veo-test", "seconds": 8,
+              "usd_per_second": 0.1, "spend_limit": 20, "actor": "render_t", "prompts": {"P2": made[0]},
+              "references": {"P2": ["reference_portrait", "walking_toward_camera"]}}
+        hosted = cl.make_clips(conn, store, animate, **kw)
+        assert hosted[0].asset_key and not hosted[0].reused and refs_seen == [["image/png", "image/png"]]
+        assert cl.make_clips(conn, store, animate, **kw)[0].reused and len(refs_seen) == 1
+        refs = conn.execute("SELECT reference_assets FROM panel_clips ORDER BY id DESC LIMIT 1").fetchone()[0]
+        assert refs == ["KRISTEN-REFERENCE-PORTRAIT", "KRISTEN-WALKING-TOWARD-CAMERA"]

@@ -1,0 +1,58 @@
+# Module 7 · Host on location: the catalogue for the second part of the Comic Spy animation course.
+# Owner's choice 2026-11-22: "find a course or material that will help solve a host walking or presenting problem".
+# Pixar in a Box has no material on a narrator walking through a scene; this module fills that gap for Agent 2
+# (staging Kristen), Agent 3 (prompting and checking her Veo shots) and Agent 4 (grading COMIC-5).
+#
+# Gate 1: the editor approves this list before Gemini watches anything. Free, public uploads only, watched from
+# the creator's own channel (no re-uploads). YouTube can't be reached from the build workspace, so video IDs are
+# filled in after approval (each entry has a search to find the official upload); lengths marked ~ are
+# estimates to confirm then. Readings are text pages added to the knowledge store, not watched.
+# Optional and paid (not watched by Gemini): Udemy "Make Motion Comics" (David Miller, ~2 h); the owner's notes
+# would become cards the same way.
+status: pending  # Gate 1
+module: M7
+modules:
+  M7: {title: "Host on location", videos: 8, minutes: "~170 (to confirm)"}
+videos:
+  # A · A narrator character on screen: presenting, gesturing at the content, reacting
+  - {n: 1, id: null, title: "Complete Animation Workflow (Adobe Character Animator Tutorial)", channel: "Okay Samurai",
+     length: "~60:00", section: "Presenter on screen",
+     search: "Okay Samurai Complete Animation Workflow Character Animator",
+     why: "An explainer with a cartoon narrator, from script to final cut: how a host performs to the narration and points the viewer at the content."}
+  - {n: 2, id: null, title: "Cartoon Workflow Tips (Adobe Character Animator and After Effects Tutorial)", channel: "Okay Samurai",
+     length: "28:00", section: "Presenter on screen",
+     search: "Okay Samurai Cartoon Workflow Tips",
+     why: "Environment interactions, a walking workaround, exaggerating big moments, establishing shots and transitions."}
+  - {n: 3, id: null, title: "Complete Cartoon Workflow (Adobe Character Animator Tutorial)", channel: "Okay Samurai",
+     length: "~40:00", section: "Presenter on screen",
+     search: "Okay Samurai Complete Cartoon Workflow",
+     why: "Its Walking, Arm Poses and Cameras chapters: a character walking through a scene while the camera follows."}
+  # B · Walking with weight, on two legs and on four
+  - {n: 4, id: null, title: "How to Animate a Walk Cycle", channel: "TipTut",
+     length: "23:00", section: "Walking with weight",
+     search: "TipTut How to Animate a Walk Cycle",
+     why: "The Richard Williams key poses (contact, down, passing, up), then follow-through and overlap on clothes: Kristen's coat."}
+  - {n: 5, id: null, title: "How to Animate a Quadruped Walk Cycle (Don Kim)", channel: "Animation Mentor",
+     length: "~20:00", section: "Walking with weight",
+     search: "Animation Mentor Don Kim quadruped walk cycle",
+     why: "Kristen walks on all fours: how a four-legged walk times its legs, shifts the hips and shoulders, and overlaps the tail and head."}
+  - {n: 6, id: null, title: "Animator reviews walk cycles animated in Spine", channel: "to confirm",
+     length: "~20:00", section: "Walking with weight",
+     search: "animator reviews walk cycles animated in Spine",
+     why: "An animator critiques five walks with nine tips: what makes a walk look wrong, for Agent 3's clip check and Agent 4's grade."}
+  # C · Staging and filming someone who talks while walking
+  - {n: 7, id: null, title: "Why Filmmakers Love This Shot — The Ultimate Guide to the Walk and Talk", channel: "StudioBinder",
+     length: "13:45", section: "Staging a walk and talk",
+     search: "StudioBinder Ultimate Guide to the Walk and Talk",
+     why: "Blocking and camera for a character who talks while walking: where they start, stop and turn, and how the camera follows."}
+  - {n: 8, id: null, title: "Ultimate Guide to Camera Movement — Every Camera Movement Technique Explained [The Shot List Ep6]", channel: "StudioBinder",
+     length: "29:09", section: "Staging a walk and talk",
+     search: "StudioBinder Ultimate Guide to Camera Movement Shot List Ep6",
+     why: "Tracking, trucking and pushing with a moving subject: the words Agent 2 uses to direct Veo's camera."}
+readings:
+  - {title: "The ultimate prompting guide for Veo 3.1", source: "Google Cloud blog (2025-10-15)",
+     url: "https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-veo-3-1",
+     why: "How Google says to write Veo prompts: subject, action, camera, style."}
+  - {title: "A spooky day in the life: Veo reference images, Nano Banana, and the art of canine costumes", source: "Google Developer forum",
+     url: "https://discuss.google.dev/t/a-spooky-day-in-the-life-veo-reference-images-nano-banana-and-the-art-of-canine-costumes/281607",
+     why: "A worked example of reference-to-video with separate subject and scene images, which is how Kristen's shots are made."}

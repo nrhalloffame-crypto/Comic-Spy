@@ -334,18 +334,44 @@ def veo_base(project: str, location: str, model: str) -> str:
     return f"https://{host}/v1/projects/{project}/locations/{location}/publishers/google/models/{model}"
 
 
+MAX_REFERENCES = 3
+REFERENCE_SECONDS = 8
+
+
+def veo_payload(*, image: bytes, mime: str, prompt: str, seconds: int, resolution: str,
+                references: list[tuple[bytes, str]] | None = None) -> dict:
+    """Image-to-video: `image` is the clip's first frame. Reference-to-video ("ingredients", owner's choice
+    2026-11-22): `image` and `references` are all asset images (the scene and the characters to keep looking
+    the same); Veo makes a new shot from them. Veo can't combine the two, and reference clips are 8 seconds."""
+    def enc(data: bytes, m: str) -> dict:
+        return {"bytesBase64Encoded": base64.b64encode(data).decode(), "mimeType": m}
+
+    params = {"aspectRatio": "9:16", "durationSeconds": seconds, "sampleCount": 1, "generateAudio": False,
+              "resolution": resolution, "personGeneration": "allow_adult"}
+    if references is None:
+        return {"instances": [{"prompt": prompt, "image": enc(image, mime)}],
+                "parameters": {**params, "resizeMode": "crop"}}
+    assets = [(image, mime), *references]
+    if len(assets) > MAX_REFERENCES:
+        raise ValueError(f"Veo takes at most {MAX_REFERENCES} reference images; got {len(assets)}")
+    if seconds != REFERENCE_SECONDS:
+        raise ValueError(f"Veo reference-to-video clips are {REFERENCE_SECONDS} seconds")
+    return {"instances": [{"prompt": prompt, "referenceImages": [{"image": enc(d, m), "referenceType": "asset"}
+                                                                for d, m in assets]}],
+            "parameters": params}
+
+
 def animate_image(post, token, *, project: str, location: str, model: str, image: bytes, mime: str, prompt: str,
                   seconds: int, usd_per_second: float, resolution: str = "720p", timeout: float = 60,
-                  poll_every: float = 10, max_wait: float = 900, sleep=time.sleep) -> ClipResult:
+                  poll_every: float = 10, max_wait: float = 900, sleep=time.sleep,
+                  references: list[tuple[bytes, str]] | None = None) -> ClipResult:
     """Start a Veo long-running job for one image, poll it, and return the clip bytes (no Cloud Storage: the
-    video comes back inline). Billed per generated second; a clip the safety filter removes still counts."""
+    video comes back inline). Billed per generated second; a clip the safety filter removes still counts.
+    With `references`, the image and the references guide a new shot instead (see veo_payload)."""
     base = veo_base(project, location, model)
     headers = {"authorization": f"Bearer {token.get()}"}
-    payload = {"instances": [{"prompt": prompt, "image": {"bytesBase64Encoded": base64.b64encode(image).decode(),
-                                                          "mimeType": mime}}],
-               "parameters": {"aspectRatio": "9:16", "durationSeconds": seconds, "sampleCount": 1,
-                              "generateAudio": False, "resolution": resolution, "resizeMode": "crop",
-                              "personGeneration": "allow_adult"}}
+    payload = veo_payload(image=image, mime=mime, prompt=prompt, seconds=seconds, resolution=resolution,
+                          references=references)
     op = post("vertex", f"{base}:predictLongRunning", payload, headers, timeout)
     name = op.get("name")
     if not name:

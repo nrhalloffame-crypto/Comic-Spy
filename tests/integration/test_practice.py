@@ -19,14 +19,25 @@ class FakeClaude:
         self.calls += 1
         self.users.append(user)
         ids = re.findall(r"^\[(C-M3-\d\d)\] \(course card\)", system, re.MULTILINE)
+        # Panels Kristen isn't drawn in (the brief says so): she walks through them and the clip stages the shot.
+        away = set(re.findall(r"^- (P\d) [^\n]*\n(?:  [^\n]*\n)*?  Kristen not in the art", user + "\n", re.MULTILINE))
         def beats(p):
             bad = self.bad_first and self.calls == 1 and p == "P1"
+            if p in away:
+                return [{"on_words": "FIXTURE line", "camera": "hold", "target": "centre", "strength": "gentle",
+                         "effect": "none", "sound_word": ""}]
             return [{"on_words": "not in the line" if bad else "FIXTURE line", "camera": "push_to",
-                     "target": "Kristen's glasses", "strength": "strong" if p == "P4" else "medium",
-                     "effect": "impact_burst" if p == "P4" else "none", "sound_word": "WHAM!" if p == "P4" else ""}]
+                     "target": "the comic cover", "strength": "strong" if p == "P1" else "medium",
+                     "effect": "impact_burst" if p == "P1" else "none", "sound_word": "WHAM!" if p == "P1" else ""}]
+        def host(p):
+            if p in away:
+                return {"appears": True, "enter_from": "right", "keep_clear": "the evidence",
+                        "action": "walks in along the bottom edge, points a paw at the evidence, stops and looks up"}
+            return {"appears": False, "enter_from": "none", "action": "", "keep_clear": ""}
         panels = [{"panel_id": p, "transition_in": "slide_left", "beats": beats(p), "feel": "lively",
                    "characters": [{"who": "Kristen", "motion": "blinks, then glances toward the evidence"}],
-                   "clip_seconds": 8, "cards_applied": ["C-M3-01"]} for p in ("P1", "P2", "P3", "P4", "P5")]
+                   "clip_seconds": 8, "host": host(p), "cards_applied": ["C-M3-01"]}
+                  for p in ("P1", "P2", "P3", "P4", "P5")]
         rules = [{"id": i, "status": "not_relevant" if i in ("C-M3-11", "C-M3-12") else "applied",
                   "note": "no AI clips in practice" if i in ("C-M3-11", "C-M3-12") else "planned for it"} for i in ids]
         data = {"panels": panels, "work_summary": {"what_i_did": "Planned motion.", "key_decisions": ["P4 strongest"],
@@ -77,6 +88,8 @@ def test_plan_report_grade_and_redo(env, tmp_path):
         plan = make_plan(conn, claude, episode_code=CODE, module="M3")
     assert claude.calls == 2 and "isn't in this panel's narration" in claude.users[1]   # repaired once
     assert plan["attempt"] == 1 and [p["panel_id"] for p in plan["panels"]] == ["P1", "P2", "P3", "P4", "P5"]
+    assert [p["panel_id"] for p in plan["panels"] if p["host"]["appears"]] == ["P2", "P3", "P4"]
+    assert "P2 screen_setup" in claude.users[0] and "Kristen not in the art" in claude.users[0]
     report = {r["id"]: r["status"] for r in plan["work_summary"]["rules"]}
     assert len(report) == 12 and report["C-M3-11"] == "not_relevant" and report["C-M3-07"] == "applied"
 
@@ -92,11 +105,12 @@ def test_plan_report_grade_and_redo(env, tmp_path):
                          "SELECT max(id) FROM course_practice WHERE step = 'plan'").fetchone()[0],
                          "file": str(video)})))
         g = grade_practice(conn, FakeGemini(), settings, episode_code=CODE, module="M3", report_dir=tmp_path)
-    assert (g["passed"], g["graded"], g["result"], g["improvement"]) == (15, 16, "pass", "better")
+    assert (g["passed"], g["graded"], g["result"], g["improvement"]) == (16, 17, "pass", "better")
     card = open(g["report"]).read()
     assert "| C-M3-07 A beat of stillness before the reveal | FAIL |" in card and "Agent 2's card report" in card
     assert "better than the current cut" in card and "camera goes to the fist" in card
     assert "| COMIC-1 Every scene moves with the narration | PASS |" in card and "WHAM!" in card
+    assert "| COMIC-5 Kristen walks through the scene, narrating | PASS |" in card
 
     # The redo: Agent 2's next plan is briefed with Agent 4's failed cards.
     claude2 = FakeClaude()

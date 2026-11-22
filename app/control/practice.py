@@ -5,8 +5,10 @@ plan    (worker service, Claude) Agent 2 is briefed with the module's cards as r
         earlier attempt was graded, Agent 4's feedback is part of the brief (the plan's one redo).
 render  (render service) Agent 3 re-renders the episode's current storyboard as a preview file with that plan:
         moves aimed at what the plan names (Gemini finds it in the art), eased, waiting and settling (R1), cues
-        that settle in (R2), and up to two Veo clips the plan asks for. Reuses the approved panels, depth maps,
-        Kristen's narration and the animatic's cue positions.
+        that settle in (R2), and a Veo clip per panel. Where Kristen isn't drawn, her clip is made from the
+        panel's art and her reference poses (reference-to-video) so she walks through the scene; there the clip
+        stages the shot (camera holds, no arrows or circles). Reuses the approved panels, depth maps, Kristen's
+        narration and the animatic's cue positions.
 grade   (render service, Gemini) Agent 4 watches the preview, checks every card, and says whether it is better
         than the current cut; a pass needs 80% of applicable cards AND 'better' or 'clearly better'.
 Practice runs never touch the episode's real renders, reviews or approvals.
@@ -64,6 +66,10 @@ def cards_text(cards: list[dict]) -> str:
 
 from app.workers import comic as cm  # noqa: E402
 
+HOST_ENTRANCES = ("left", "right", "background", "none")
+# Kristen's approved reference poses given to Veo with the panel art (Veo takes three images in all).
+HOST_POSES = ("reference_portrait", "walking_toward_camera")
+
 BEAT_SCHEMA = {
     "type": "object",
     "properties": {
@@ -90,10 +96,18 @@ PANEL_SCHEMA = {
                 "motion": {"type": "string", "description": "their natural movement, in story order"}},
             "required": ["who", "motion"]}},
         "clip_seconds": {"type": "integer", "enum": [4, 6, 8]},
+        "host": {"type": "object", "description": "Kristen walking through this panel (only where she isn't drawn)",
+                 "properties": {
+                     "appears": {"type": "boolean"},
+                     "enter_from": {"type": "string", "enum": list(HOST_ENTRANCES)},
+                     "action": {"type": "string", "description": "what she does while narrating, in story order"},
+                     "keep_clear": {"type": "string", "description": "the evidence she must never cover"}},
+                 "required": ["appears", "enter_from", "action", "keep_clear"]},
         "feel": {"type": "string", "description": "how the panel should feel, in a few words"},
         "cards_applied": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["panel_id", "transition_in", "beats", "characters", "clip_seconds", "feel", "cards_applied"],
+    "required": ["panel_id", "transition_in", "beats", "characters", "clip_seconds", "host", "feel",
+                 "cards_applied"],
 }
 PLAN_SCHEMA = {
     "type": "object",
@@ -134,6 +148,18 @@ through, settling); no new characters or objects, no talking mouths, faces and g
 comparison panel both halves stay in place; only small movement inside each half. clip_seconds: 8 for panels over \
 7 s, else 6 (4 only for a very short panel); the clip plays at natural speed and holds its last frame.
 
+KRISTEN ON LOCATION: Kristen (a white cat detective in round glasses and a brown trench coat) walks through every \
+panel she isn't drawn in (marked "Kristen not in the art"), narrating like a presenter on location. For those \
+panels set host.appears true and write host.action: how she enters (enter_from), where she walks, what she looks \
+at or points to as she names it, and where she stops, in step with the narration, e.g. "walks in from the right \
+along the bottom edge, glances up at the TV screen as she says 'the movie', points a paw at the punch, stops \
+beside it and looks at the viewer". She walks with natural weight (paws plant, tail balances, coat sways); she \
+never covers the evidence (host.keep_clear names it) and never talks with her mouth open (the narration is \
+separate). Veo makes that panel as a new shot from the panel's art and her reference pictures, so in those panels \
+the clip itself stages the shot: every beat's camera is hold, with effect none and no sound word, and the \
+panel's arrows and circles are left out. In a stacked comparison she stays at one side, between or below the \
+halves. Where Kristen is already drawn, host.appears is false, enter_from none, action and keep_clear ''.
+
 The renderer eases every camera move in and out over the moving picture, holds still between beats, keeps panel \
 borders, shows Kristen's lines in comic narration boxes, and keeps the panel's arrows and circles on their subjects.
 
@@ -171,6 +197,7 @@ def episode_context(conn, episode_code: str) -> tuple[dict, list[dict]]:
             "seconds": round(sum(b.short.end - b.short.start for b in beats), 1),
             "narration": " ".join(b.voiceover for b in beats),
             "has_depth_layers": bool(a and depth_for(conn, a["asset_key"])),
+            "kristen_in_art": p.kristen_pose is not None,
             "cues": [c["kind"] + (f" labelled {c['label']!r}" if c.get("label") else "")
                      for c in cues if c["beat_id"] in {b.beat_id for b in beats}],
         })
@@ -187,6 +214,7 @@ def check_plan(plan: dict, panels: list[dict]) -> list[str]:
     if sorted(got) != ["P1", "P2", "P3", "P4", "P5"]:
         problems.append(f"plan must cover P1-P5 exactly once; got {got}")
     narration = {p["panel_id"]: _words(p.get("narration", "")) for p in panels}
+    in_art = {p["panel_id"]: p.get("kristen_in_art") for p in panels}
     words = 0
     for p in plan.get("panels") or []:
         pid = p.get("panel_id")
@@ -211,9 +239,36 @@ def check_plan(plan: dict, panels: list[dict]) -> list[str]:
             problems.append(f"{p.get('panel_id')}: list every character with a natural movement (a short sentence)")
         if p.get("clip_seconds") not in (4, 6, 8):
             problems.append(f"{p.get('panel_id')}: clip_seconds must be 4, 6 or 8")
+        problems += _check_host(p, in_art.get(p.get("panel_id")))
     if words > MAX_SOUND_WORDS:
         problems.append(f"at most {MAX_SOUND_WORDS} sound words in the Short; got {words}")
     return problems
+
+
+def _check_host(p: dict, kristen_in_art: bool | None) -> list[str]:
+    pid, host = p.get("panel_id"), p.get("host") or {}
+    if kristen_in_art is None:      # context from before this check: no host rules
+        return []
+    if kristen_in_art:
+        return [f"{pid}: Kristen is drawn in this panel; host.appears must be false"] if host.get("appears") else []
+    out = []
+    if not host.get("appears"):
+        out.append(f"{pid}: Kristen isn't in the art; she walks through it (host.appears true)")
+        return out
+    if len(str(host.get("action") or "").strip()) < 30:
+        out.append(f"{pid}: host.action must describe her walk and gestures in step with the narration")
+    if not str(host.get("keep_clear") or "").strip():
+        out.append(f"{pid}: host.keep_clear must name the evidence she never covers")
+    for b in p.get("beats") or []:
+        if b.get("camera") != "hold" or b.get("effect") not in (None, "none") or b.get("sound_word"):
+            out.append(f"{pid}: Kristen's clip stages this panel; every beat is camera hold, effect none, no sound "
+                       "word")
+            break
+    return out
+
+
+def host_panels(plan: dict) -> set[str]:
+    return {p["panel_id"] for p in plan.get("panels") or [] if (p.get("host") or {}).get("appears")}
 
 
 def plan_prompt(episode: dict, panels: list[dict], feedback: dict | None, problems: list[str] | None,
@@ -224,7 +279,9 @@ def plan_prompt(episode: dict, panels: list[dict], feedback: dict | None, proble
         parts.append(f"- {p['panel_id']} {p['purpose']} · about {p['seconds']}s · "
                      f"{'has depth layers' if p['has_depth_layers'] else 'no depth layers'}\n"
                      f"  Narration: {p['narration']}\n  Art: {p['art']}\n  Framing: {p['framing']}\n"
-                     f"  Cues on this panel: {', '.join(p['cues']) or 'none'}")
+                     f"  Cues on this panel: {', '.join(p['cues']) or 'none'}"
+                     + ("" if p.get("kristen_in_art") is None else
+                        f"\n  {'Kristen is drawn in the art' if p['kristen_in_art'] else 'Kristen not in the art'}"))
     if feedback:
         parts += ["", "AGENT 4 GRADED YOUR LAST ATTEMPT. Fix every failed card:",
                   "\n".join(f"- [{c['id']}] {c['status']}: {c['note']}" for c in feedback.get("cards", [])
@@ -328,9 +385,37 @@ def veo_prompt(panel_plan: dict) -> str:
     return VEO_STYLE + who
 
 
-def check_clip(gemini, model: str, clip: Path) -> tuple[bool, list[str], float]:
+HOST_STYLE = ("A vertical comic-book shot. The first reference image is the scene: recreate it faithfully, in its "
+              "exact art style, colours and composition, with the same characters and objects in the same places. "
+              "The other reference images are Kristen, a white cat detective with golden eyes, round glasses and a "
+              "brown belted trench coat: she must look exactly like them in every frame. She walks on all fours "
+              "like a real cat, with natural weight: paws plant, her tail balances, her coat sways. Her mouth stays "
+              "closed. The camera holds steady or tracks her slowly; no cuts. No text, letters or logos anywhere. ")
+
+HOST_QA_PROMPT = """This short clip should show Kristen, a white cat detective with golden eyes, round glasses and a \
+brown belted trench coat, walking through this comic scene: {scene}
+Her planned action: {action}
+Check it like a strict animation supervisor. Fail it if ANY of these happen: Kristen is missing, looks like a \
+different character, or changes look (fur colour, glasses, coat); her legs or paws slide, bend wrongly, appear or \
+vanish; her face or glasses warp; she covers {keep_clear}; the scene is not the one described; other characters \
+warp or melt; text or letters appear; the shot cuts; the picture flickers.
+Return JSON only: {{"ok": true or false, "problems": ["what and when, m:ss"]}}"""
+
+
+def host_prompt(panel_plan: dict, scene: str) -> str:
+    host = panel_plan["host"]
+    entrance = {"left": "She walks in from the left. ", "right": "She walks in from the right. ",
+                "background": "She walks in from the background toward the viewer. "}.get(host["enter_from"], "")
+    others = " ".join(f"{c['who'].strip()}: {c['motion'].strip().rstrip('.')}." for c in panel_plan["characters"]
+                      if "kristen" not in c["who"].lower())
+    return (HOST_STYLE + f"The scene: {scene.strip().rstrip('.')}. " + entrance
+            + f"Kristen: {host['action'].strip().rstrip('.')}. She never covers {host['keep_clear'].strip()}. "
+            + others).strip()
+
+
+def check_clip(gemini, model: str, clip: Path, prompt: str = QA_PROMPT) -> tuple[bool, list[str], float]:
     """Agent 3's look at a clip before it is used: (ok, problems, cost)."""
-    res = gemini.json_from_media(model, clip.read_bytes(), "video/mp4", QA_PROMPT)
+    res = gemini.json_from_media(model, clip.read_bytes(), "video/mp4", prompt)
     data = res.data if isinstance(res.data, dict) else {}
     problems = [str(x)[:200] for x in (data.get("problems") or [])][:5]
     return bool(data.get("ok")) and not problems, problems, res.cost_usd
@@ -357,7 +442,17 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
         tmp = Path(tmpdir)
         sb, panels, _depths, audio, cues = preview_inputs(conn, store, episode_code, tmp)
         cost, notes, targets = 0.0, [], {}
+        hosted = host_panels(plan)
+        # Kristen's clip is a new shot, so arrows and circles placed on the old art would miss: leave them out.
+        hosted_beats = {b.beat_id for b in sb.beats if b.panel_id in hosted}
+        dropped = sum(c.beat_id in hosted_beats for c in cues)
+        cues = [c for c in cues if c.beat_id not in hosted_beats]
+        if dropped:
+            notes.append(f"{', '.join(sorted(hosted))}: {dropped} arrows/circles left out (Kristen's shot)")
+        scenes = {p.panel_id: p.illustration_direction for p in sb.panels}
         for p in plan["panels"]:   # Agent 3 finds what each beat's camera goes to
+            if p["panel_id"] in hosted:
+                continue
             for b in p["beats"]:
                 key = (p["panel_id"], b["target"])
                 if key in targets or b["target"].strip().lower() in UNAIMED or b["camera"] not in ("push_to", "pan_to"):
@@ -377,10 +472,14 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
             if animate is None or not p.get("characters"):
                 notes.append(f"{pid}: no Veo access; still picture")
                 continue
+            host = pid in hosted
+            prompt = host_prompt(p, scenes[pid]) if host else veo_prompt(p)
             made = make_clips(conn, store, animate, env=settings.app_env.value, episode_code=episode_code,
-                              panels=[pid], model=settings.video_model, seconds=int(p.get("clip_seconds") or 8),
+                              panels=[pid], model=settings.video_model,
+                              seconds=8 if host else int(p.get("clip_seconds") or 8),
                               usd_per_second=settings.video_usd_per_second, spend_limit=settings.video_spend_limit_usd,
-                              actor=actor, prompts={pid: veo_prompt(p)})
+                              actor=actor, prompts={pid: prompt},
+                              references={pid: list(HOST_POSES)} if host else None)
             c = made[0] if made else None
             cost += c.cost if c else 0.0
             if not (c and c.asset_key):
@@ -388,11 +487,15 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
                 continue
             key = conn.execute("SELECT object_key FROM assets WHERE asset_key = %s", (c.asset_key,)).fetchone()[0]
             clip = store.fetch(key, tmp / f"clip_{pid}.mp4")
-            ok, problems, qa_cost = check_clip(gemini, settings.reference_model, clip) if gemini else (True, [], 0.0)
+            qa = (HOST_QA_PROMPT.format(scene=scenes[pid], action=p["host"]["action"],
+                                        keep_clear=p["host"]["keep_clear"]) if host else QA_PROMPT)
+            ok, problems, qa_cost = (check_clip(gemini, settings.reference_model, clip, qa) if gemini
+                                     else (True, [], 0.0))
             cost += qa_cost
             if ok:
                 clip_files[pid] = clip
-                notes.append(f"{pid}: characters animated ({'reused clip' if c.reused else 'new clip'})")
+                what = "Kristen walks through the scene" if host else "characters animated"
+                notes.append(f"{pid}: {what} ({'reused clip' if c.reused else 'new clip'})")
             else:
                 notes.append(f"{pid}: clip rejected ({'; '.join(problems) or 'failed the check'}); still picture")
         comic = comic_from(plan, targets)
@@ -404,7 +507,7 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
         shutil.copyfile(media, dest)
     content = {"plan_id": plan_row[0], "file": str(dest), "seconds": round(tl.total, 2),
                "targets": {f"{k[0]}: {k[1]}": v for k, v in targets.items()}, "notes": notes,
-               "clips": sorted(clip_files),
+               "clips": sorted(clip_files), "host_panels": sorted(hosted),
                "cost": round(cost, 4)}
     conn.execute("""INSERT INTO course_practice (episode_id, module, step, attempt, content, est_cost_usd)
                     VALUES (%s, %s, 'render', %s, %s::jsonb, %s)""",
@@ -454,6 +557,15 @@ COMIC_CHECKS = [
     {"id": "COMIC-4", "title": "Every character moves naturally",
      "check": "Characters breathe, blink, gesture or act with weight and follow-through; nothing warps or melts."},
 ]
+# Added when the plan has Kristen walking through panels (owner's goal, 2026-11-22).
+HOST_CHECK = {"id": "COMIC-5", "title": "Kristen walks through the scene, narrating",
+              "check": "In every panel she isn't drawn in, Kristen walks in and looks or points at what she names, "
+                       "on her words; she walks like a real cat with weight; she looks the same in every panel and "
+                       "as in P1 and P5; she never covers the evidence."}
+
+
+def comic_checks(plan: dict) -> list[dict]:
+    return COMIC_CHECKS + ([HOST_CHECK] if host_panels(plan) else [])
 
 
 IMPROVEMENTS = ("clearly_better", "better", "same", "worse")
@@ -496,12 +608,15 @@ def grade_practice(conn, gemini, settings, *, episode_code: str, module: str, re
     plan_text = "\n".join(
         f"- {p['panel_id']} ({p['transition_in']} in): " + "; ".join(
             f"on \"{b['on_words']}\" {b['camera']} {b['target']}" + (f" + {b['effect']}" if b['effect'] != 'none' else "")
-            + (f" + {b['sound_word']}" if b.get('sound_word') else "") for b in p["beats"]) for p in plan["panels"])
-    extra = "\n\n".join(f"[{c['id']}] {c['title']}\nAgent 4 checks: {c['check']}" for c in COMIC_CHECKS)
+            + (f" + {b['sound_word']}" if b.get('sound_word') else "") for b in p["beats"])
+        + (f"; Kristen: {p['host']['action']}" if (p.get("host") or {}).get("appears") else "")
+        for p in plan["panels"])
+    checks = comic_checks(plan)
+    extra = "\n\n".join(f"[{c['id']}] {c['title']}\nAgent 4 checks: {c['check']}" for c in checks)
     prompt = GRADE_PROMPT.format(what=WHAT_SINGLE, plan=plan_text, cards=cards_text(cards) + "\n\n" + extra,
                                  compare=COMPARE_ASK)
     res = gemini.json_from_media(settings.reference_model, watch.read_bytes(), "video/mp4", prompt)
-    grade = parse_grade(res.data, [c["id"] for c in cards] + [c["id"] for c in COMIC_CHECKS], compared)
+    grade = parse_grade(res.data, [c["id"] for c in cards] + [c["id"] for c in checks], compared)
     grade.update(render_id=render_row[0], file=str(media))
     conn.execute("""INSERT INTO course_practice (episode_id, module, step, attempt, content, model, est_cost_usd)
                     VALUES (%s, %s, 'grade', %s, %s::jsonb, %s, %s)""",
@@ -515,7 +630,7 @@ def grade_practice(conn, gemini, settings, *, episode_code: str, module: str, re
 
 
 def scorecard(code: str, module: str, attempt: int, plan: dict, grade: dict, cards: list[dict]) -> str:
-    titles = {c["id"]: c["title"] for c in cards + COMIC_CHECKS}
+    titles = {c["id"]: c["title"] for c in cards + COMIC_CHECKS + [HOST_CHECK]}
     mark = {"pass": "PASS", "fail": "FAIL", "not_applicable": "n/a"}
     lines = [f"# Practice {module} on {code}, attempt {attempt}: {grade['result'].upper()} "
              f"({grade['passed']}/{grade['graded']} cards"
