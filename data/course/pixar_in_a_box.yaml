@@ -5,7 +5,7 @@
 # module: which course module the notes feed (M1-M6); 'reference' = watched, notes kept as searchable reference only.
 # 189 videos, 9 h 51 min.
 source_playlist: PLP8UjARyH0gV5JUFrCeWQTpvt959NhfNH
-status: proposed
+status: approved  # Gate 1, editor, 2026-11-22
 modules:
   M1: {title: "Pipeline overview", videos: 2, minutes: 6}
   M2: {title: "Storytelling", videos: 26, minutes: 114}
