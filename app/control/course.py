@@ -97,6 +97,13 @@ class CourseNotes(_Base):
     also_fits_modules: list[str] = Field(default_factory=list)
     visual_examples: list[Example] = Field(default_factory=list, max_length=8)
 
+    @field_validator("key_ideas", "visual_examples", mode="before")
+    @classmethod
+    def _keep_first(cls, v, info):
+        # Gemini sometimes gives one or two too many; keep the first ones rather than lose the whole lesson (#120).
+        cap = {"key_ideas": 12, "visual_examples": 8}[info.field_name]
+        return v[:cap] if isinstance(v, list) else v
+
     @field_validator("also_fits_modules")
     @classmethod
     def _modules(cls, v: list[str]) -> list[str]:
