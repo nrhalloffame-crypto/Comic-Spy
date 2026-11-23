@@ -162,6 +162,11 @@ the clip itself stages the shot: every beat's camera is hold, with effect none a
 panel's arrows and circles are left out. In a stacked comparison she stays at one side, between or below the \
 halves. Where Kristen is already drawn, host.appears is false, enter_from none, action and keep_clear ''.
 
+NO NAMES FOR VEO: Veo refuses any prompt that names a copyrighted character, comic or film. In characters (who, \
+motion) and host (action, keep_clear) never write a character's name, a comic or film title or a publisher; \
+describe people and things by how they look in the art ("the blond teen in the letterman jacket", "the comic \
+cover with the spider logo"). Kristen is the only name allowed.
+
 The renderer eases every camera move in and out over the moving picture, holds still between beats, keeps panel \
 borders, shows Kristen's lines in comic narration boxes, and keeps the panel's arrows and circles on their subjects.
 
@@ -217,6 +222,7 @@ def check_plan(plan: dict, panels: list[dict]) -> list[str]:
         problems.append(f"plan must cover P1-P5 exactly once; got {got}")
     narration = {p["panel_id"]: _words(p.get("narration", "")) for p in panels}
     in_art = {p["panel_id"]: p.get("kristen_in_art") for p in panels}
+    names = protected_names(panels)
     words = 0
     for p in plan.get("panels") or []:
         pid = p.get("panel_id")
@@ -242,6 +248,10 @@ def check_plan(plan: dict, panels: list[dict]) -> list[str]:
         if p.get("clip_seconds") not in (4, 6, 8):
             problems.append(f"{p.get('panel_id')}: clip_seconds must be 4, 6 or 8")
         problems += _check_host(p, in_art.get(p.get("panel_id")))
+        named = _named(veo_text(p), names)
+        if named:
+            problems.append(f"{p.get('panel_id')}: Veo refuses named characters and titles; describe "
+                            f"{', '.join(named)} by look (e.g. 'the blond teen in the letterman jacket'), never by name")
     if words > MAX_SOUND_WORDS:
         problems.append(f"at most {MAX_SOUND_WORDS} sound words in the Short; got {words}")
     return problems
@@ -267,6 +277,54 @@ def _check_host(p: dict, kristen_in_art: bool | None) -> list[str]:
                        "word")
             break
     return out
+
+
+# Veo refuses prompts that name copyrighted characters or titles ("interests of third-party content providers",
+# CS-001 2026-11-22). Names come from the narration: capitalised words other than these.
+NOT_NAMES = {"Kristen", "The", "This", "That", "These", "Those", "And", "But", "Then", "When", "What", "Why", "How",
+             "Who", "Where", "From", "With", "For", "Even", "Here", "There", "Now", "Just", "Yes", "Not", "Its", "His",
+             "Her", "Their", "They", "She", "One", "Two", "Three", "Same", "So", "In", "On", "At", "Of", "To", "As"}
+
+
+def protected_names(panels: list[dict]) -> set[str]:
+    words = set()
+    for p in panels:
+        for w in re.findall(r"[A-Z][\w'-]+", p.get("narration") or ""):
+            w = re.sub(r"'s$", "", w)
+            if w not in NOT_NAMES and len(w) > 2:
+                words.add(w)
+    return words
+
+
+def _named(text: str, names: set[str]) -> list[str]:
+    return sorted(n for n in names if re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", text or ""))
+
+
+def scrub(text: str, names: set[str]) -> str:
+    """Last line of defence for older plans: a protected name sent to Veo becomes 'the character'."""
+    for n in sorted(names, key=len, reverse=True):
+        text = re.sub(rf"(?<![\w-]){re.escape(n)}(?![\w-])", "the character", text)
+    return text
+
+
+def veo_text(panel_plan: dict) -> str:
+    host = panel_plan.get("host") or {}
+    return " ".join([*(f"{c.get('who', '')} {c.get('motion', '')}" for c in panel_plan.get("characters") or []),
+                     host.get("action") or "", host.get("keep_clear") or ""])
+
+
+def fall_back(plan: dict, panels: set[str]) -> dict:
+    """A Kristen panel whose shot failed was planned as holds (the shot was to stage it). Give it gentle camera
+    moves instead, to the same targets, so it isn't a still slide."""
+    if not panels:
+        return plan
+    out = []
+    for p in plan["panels"]:
+        if p["panel_id"] in panels:
+            p = {**p, "beats": [{**b, "camera": "push_to", "strength": "gentle"} if b["camera"] == "hold" else b
+                                for b in p["beats"]]}
+        out.append(p)
+    return {**plan, "panels": out}
 
 
 def host_panels(plan: dict) -> set[str]:
@@ -394,6 +452,10 @@ HOST_STYLE = ("A vertical comic-book shot. The first reference image is the scen
               "like a real cat, with natural weight: paws plant, her tail balances, her coat sways. Her mouth stays "
               "closed. The camera holds steady or tracks her slowly; no cuts. No text, letters or logos anywhere. ")
 
+# One more try after a clip fails its check for warping (CS-001: Kristen's face and glasses warped on head turns).
+CALMER = ("Every face, eye and pair of glasses stays exactly as in the reference image in every frame. Heads move "
+          "very little and slowly; no head turns. ")
+
 HOST_QA_PROMPT = """This short clip should show Kristen, a white cat detective with golden eyes, round glasses and a \
 brown belted trench coat, walking through this comic scene: {scene}
 Her planned action: {action}
@@ -404,13 +466,15 @@ warp or melt; text or letters appear; the shot cuts; the picture flickers.
 Return JSON only: {{"ok": true or false, "problems": ["what and when, m:ss"]}}"""
 
 
-def host_prompt(panel_plan: dict, scene: str) -> str:
+def host_prompt(panel_plan: dict, scene: str = "") -> str:
+    """`scene` is unused: the panel's art is the first reference image, and its written description names the
+    comic's characters, which Veo refuses."""
     host = panel_plan["host"]
     entrance = {"left": "She walks in from the left. ", "right": "She walks in from the right. ",
                 "background": "She walks in from the background toward the viewer. "}.get(host["enter_from"], "")
     others = " ".join(f"{c['who'].strip()}: {c['motion'].strip().rstrip('.')}." for c in panel_plan["characters"]
                       if "kristen" not in c["who"].lower())
-    return (HOST_STYLE + f"The scene: {scene.strip().rstrip('.')}. " + entrance
+    return (HOST_STYLE + entrance
             + f"Kristen: {host['action'].strip().rstrip('.')}. She never covers {host['keep_clear'].strip()}. "
             + others).strip()
 
@@ -445,15 +509,77 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
         sb, panels, _depths, audio, cues = preview_inputs(conn, store, episode_code, tmp)
         cost, notes, targets = 0.0, [], {}
         hosted = host_panels(plan)
-        # Kristen's clip is a new shot, so arrows and circles placed on the old art would miss: leave them out.
-        hosted_beats = {b.beat_id for b in sb.beats if b.panel_id in hosted}
-        dropped = sum(c.beat_id in hosted_beats for c in cues)
-        cues = [c for c in cues if c.beat_id not in hosted_beats]
-        if dropped:
-            notes.append(f"{', '.join(sorted(hosted))}: {dropped} arrows/circles left out (Kristen's shot)")
         scenes = {p.panel_id: p.illustration_direction for p in sb.panels}
+        names = protected_names([{"narration": " ".join(b.voiceover for b in sb.beats if b.panel_id == p.panel_id)}
+                                 for p in sb.panels])
+
+        def attempt(pid: str, prompt: str, seconds: int, host: bool, qa: str):
+            """One Veo clip, checked. Returns (clip path or None, rejected-by-the-check, note)."""
+            nonlocal cost
+            made = make_clips(conn, store, animate, env=settings.app_env.value, episode_code=episode_code,
+                              panels=[pid], model=settings.video_model, seconds=seconds,
+                              usd_per_second=settings.video_usd_per_second, spend_limit=settings.video_spend_limit_usd,
+                              actor=actor, prompts={pid: scrub(prompt, names)},
+                              references={pid: list(HOST_POSES)} if host else None)
+            c = made[0] if made else None
+            cost += c.cost if c else 0.0
+            if not (c and c.asset_key):
+                return None, False, f"clip failed ({c.error if c else 'nothing made'})"
+            key = conn.execute("SELECT object_key FROM assets WHERE asset_key = %s", (c.asset_key,)).fetchone()[0]
+            clip = store.fetch(key, tmp / f"clip_{pid}_{len(prompt)}_{int(host)}.mp4")
+            ok, problems, qa_cost = (check_clip(gemini, settings.reference_model, clip, qa) if gemini
+                                     else (True, [], 0.0))
+            cost += qa_cost
+            if ok:
+                return clip, False, "reused clip" if c.reused else "new clip"
+            return None, True, f"clip rejected ({'; '.join(problems) or 'failed the check'})"
+
+        clip_files, walked = {}, set()
+        for p in plan["panels"]:   # Veo animates each panel; Agent 3 checks each clip before using it
+            pid = p["panel_id"]
+            if animate is None or not (p.get("characters") or pid in hosted):
+                notes.append(f"{pid}: no Veo access; still picture")
+                continue
+            if pid in hosted:      # Kristen walks through: her shot, then one calmer try if it warps
+                qa = HOST_QA_PROMPT.format(scene=scenes[pid], action=p["host"]["action"],
+                                           keep_clear=p["host"]["keep_clear"])
+                clip, rejected, note = attempt(pid, host_prompt(p), 8, True, qa)
+                if rejected:
+                    notes.append(f"{pid}: Kristen's shot {note}; trying once more, calmer")
+                    clip, _, note = attempt(pid, CALMER + host_prompt(p), 8, True, qa)
+                if clip:
+                    clip_files[pid] = clip
+                    walked.add(pid)
+                    notes.append(f"{pid}: Kristen walks through the scene ({note})")
+                    continue
+                notes.append(f"{pid}: Kristen's shot {note}; the panel falls back to the comic camera")
+                others = [c for c in p.get("characters") or [] if "kristen" not in c["who"].lower()]
+                if not others:
+                    continue
+                clip, _, note = attempt(pid, veo_prompt({**p, "characters": others}),
+                                        int(p.get("clip_seconds") or 8), False, QA_PROMPT)
+            else:
+                clip, rejected, note = attempt(pid, veo_prompt(p), int(p.get("clip_seconds") or 8), False, QA_PROMPT)
+                if rejected:
+                    notes.append(f"{pid}: {note}; trying once more, calmer")
+                    clip, _, note = attempt(pid, CALMER + veo_prompt(p), int(p.get("clip_seconds") or 8), False,
+                                            QA_PROMPT)
+            if clip:
+                clip_files[pid] = clip
+                notes.append(f"{pid}: characters animated ({note})")
+            else:
+                notes.append(f"{pid}: {note}; still picture")
+
+        # Kristen's shot is a new picture, so arrows and circles placed on the old art would miss: leave them out
+        # there. A panel whose shot failed gets them back, and gentle camera moves in place of its holds.
+        walked_beats = {b.beat_id for b in sb.beats if b.panel_id in walked}
+        dropped = sum(c.beat_id in walked_beats for c in cues)
+        cues = [c for c in cues if c.beat_id not in walked_beats]
+        if dropped:
+            notes.append(f"{', '.join(sorted(walked))}: {dropped} arrows/circles left out (Kristen's shot)")
+        plan = fall_back(plan, hosted - walked)
         for p in plan["panels"]:   # Agent 3 finds what each beat's camera goes to
-            if p["panel_id"] in hosted:
+            if p["panel_id"] in walked:
                 continue
             for b in p["beats"]:
                 key = (p["panel_id"], b["target"])
@@ -468,38 +594,6 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
                     targets[key] = found
                 else:
                     notes.append(f"{key[0]}: couldn't find {b['target']!r} in the art; camera stays where it is")
-        clip_files = {}
-        for p in plan["panels"]:   # Veo animates every character; Agent 3 checks each clip before using it
-            pid = p["panel_id"]
-            if animate is None or not p.get("characters"):
-                notes.append(f"{pid}: no Veo access; still picture")
-                continue
-            host = pid in hosted
-            prompt = host_prompt(p, scenes[pid]) if host else veo_prompt(p)
-            made = make_clips(conn, store, animate, env=settings.app_env.value, episode_code=episode_code,
-                              panels=[pid], model=settings.video_model,
-                              seconds=8 if host else int(p.get("clip_seconds") or 8),
-                              usd_per_second=settings.video_usd_per_second, spend_limit=settings.video_spend_limit_usd,
-                              actor=actor, prompts={pid: prompt},
-                              references={pid: list(HOST_POSES)} if host else None)
-            c = made[0] if made else None
-            cost += c.cost if c else 0.0
-            if not (c and c.asset_key):
-                notes.append(f"{pid}: clip failed ({c.error if c else 'nothing made'}); still picture")
-                continue
-            key = conn.execute("SELECT object_key FROM assets WHERE asset_key = %s", (c.asset_key,)).fetchone()[0]
-            clip = store.fetch(key, tmp / f"clip_{pid}.mp4")
-            qa = (HOST_QA_PROMPT.format(scene=scenes[pid], action=p["host"]["action"],
-                                        keep_clear=p["host"]["keep_clear"]) if host else QA_PROMPT)
-            ok, problems, qa_cost = (check_clip(gemini, settings.reference_model, clip, qa) if gemini
-                                     else (True, [], 0.0))
-            cost += qa_cost
-            if ok:
-                clip_files[pid] = clip
-                what = "Kristen walks through the scene" if host else "characters animated"
-                notes.append(f"{pid}: {what} ({'reused clip' if c.reused else 'new clip'})")
-            else:
-                notes.append(f"{pid}: clip rejected ({'; '.join(problems) or 'failed the check'}); still picture")
         comic = comic_from(plan, targets)
         media, _, checks, tl = lr.render_animatic(settings, sb, panels, audio, cues, tmp, name="practice",
                                                   clips=clip_files, comic=comic)
@@ -509,7 +603,7 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
         shutil.copyfile(media, dest)
     content = {"plan_id": plan_row[0], "file": str(dest), "seconds": round(tl.total, 2),
                "targets": {f"{k[0]}: {k[1]}": v for k, v in targets.items()}, "notes": notes,
-               "clips": sorted(clip_files), "host_panels": sorted(hosted),
+               "clips": sorted(clip_files), "host_panels": sorted(hosted), "kristen_walked": sorted(walked),
                "cost": round(cost, 4)}
     conn.execute("""INSERT INTO course_practice (episode_id, module, step, attempt, content, est_cost_usd)
                     VALUES (%s, %s, 'render', %s, %s::jsonb, %s)""",

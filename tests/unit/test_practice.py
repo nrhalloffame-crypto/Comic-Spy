@@ -34,7 +34,7 @@ def plan(**over):
             "P4": [beat("Flash Thompson", target="Flash", effect="impact_burst", sound_word="WHAM!")],
             "P5": [beat("ingrained together", "pull_out", "centre")]}
     base.update(over)
-    chars = [{"who": "Peter", "motion": "leans back as the fist sweeps past, then straightens"}]
+    chars = [{"who": "the teen in glasses", "motion": "leans back as the fist sweeps past, then straightens"}]
     return {"panels": [{"panel_id": p, "transition_in": "slide_left", "beats": b, "feel": "f", "cards_applied": [],
                         "characters": chars, "clip_seconds": 8} for p, b in base.items()]}
 
@@ -57,7 +57,7 @@ def test_plan_checks():
     fx = [beat("Flash", effect="speed_lines"), beat("swings", effect="impact_burst"), beat("misses", effect="speed_lines")]
     assert any("at most two effects" in p for p in check_plan(plan(P2=fx), PANELS))
     lazy = plan()
-    lazy["panels"][2]["characters"] = [{"who": "Flash", "motion": "moves"}]
+    lazy["panels"][2]["characters"] = [{"who": "the blond teen", "motion": "moves"}]
     assert any("natural movement" in p for p in check_plan(lazy, PANELS))
     comic = comic_from(plan(), {("P4", "Flash"): (0.6, 0.3)})
     assert comic["P4"].beats[0] == cm.ShotBeat(0.0, "push_to", (0.6, 0.3), "medium", "impact_burst", "WHAM!",
@@ -205,7 +205,7 @@ def test_kristen_walks_through_panels_she_isnt_drawn_in():
     drawn = {"P1", "P5"}
     panels = [{**p, "kristen_in_art": p["panel_id"] in drawn} for p in PANELS]
     walk = {"appears": True, "enter_from": "right", "keep_clear": "the comic cover",
-            "action": "walks in along the bottom edge, points a paw at the cover on 'Amazing Fantasy', then sits"}
+            "action": "walks in along the bottom edge, points a paw at the spider-logo cover as it is named, then sits"}
     off = {"appears": False, "enter_from": "none", "action": "", "keep_clear": ""}
     hold = [beat("Amazing Fantasy #15", "hold", "centre")]
 
@@ -226,9 +226,9 @@ def test_kristen_walks_through_panels_she_isnt_drawn_in():
     assert check_plan(plan(), PANELS) == []          # an older context (no kristen_in_art) has no host rules
 
     p3 = next(p for p in good["panels"] if p["panel_id"] == "P3")
-    prompt = host_prompt(p3, "Peter Parker reading Amazing Fantasy #15 at a newsstand")
+    prompt = host_prompt(p3)
     assert "first reference image is the scene" in prompt and "walks in from the right" in prompt
-    assert "never covers the comic cover" in prompt and "Peter: leans back" in prompt and "No text" in prompt
+    assert "never covers the comic cover" in prompt and "the teen in glasses: leans back" in prompt and "No text" in prompt
     qa = HOST_QA_PROMPT.format(scene="a newsstand", action=walk["action"], keep_clear="the comic cover")
     assert "she covers the comic cover" in qa and "{" not in qa.replace('{"ok"', "")
     assert [c["id"] for c in comic_checks(good)][-1] == "COMIC-5" and len(comic_checks(plan())) == 4
@@ -244,3 +244,116 @@ def test_module_7_cards_build_on_m3():
         assert c["title"] and c["principle"] and c["do"]["agent2"] and c["do"]["agent3"] and c["check"]
         assert c["done_wrong"] and c["sources"] and "#190" not in c["sources"]   # #190 was never watched
     assert "[C-M7-01] (course card) Kristen walks like a cat" in cards_text(cards)
+
+
+def test_veo_never_gets_a_name():
+    """CS-001: Veo refused every Kristen shot whose prompt named the comic's characters and titles."""
+    from app.control.practice import fall_back, protected_names, scrub
+
+    names = protected_names(PANELS)
+    assert {"Peter", "Flash", "Amazing", "Fantasy", "Thompson"} <= names and "Kristen" not in names
+    assert "In" not in names and "The" not in names
+    named = plan()
+    named["panels"][1]["characters"] = [{"who": "Flash", "motion": "swings at Peter Parker"}]
+    problems = check_plan(named, PANELS)
+    assert any("describe Flash, Peter by look" in x for x in problems)
+    assert scrub("Flash swings at Peter's chin; Flashy stays", names) == \
+        "the character swings at the character's chin; Flashy stays"
+    walk = plan(P2=[beat("Flash swings", "hold", "Flash's fist")])
+    back = fall_back(walk, {"P2"})
+    p2 = next(p for p in back["panels"] if p["panel_id"] == "P2")
+    assert p2["beats"][0]["camera"] == "push_to" and p2["beats"][0]["strength"] == "gentle"
+    assert fall_back(walk, set()) is walk
+
+
+def test_render_retries_calmer_and_falls_back_to_camera(monkeypatch, tmp_path):
+    """CS-001 M7 attempt 1 came out a still slideshow: Veo refused the named Kristen shots, two clips warped and the
+    Kristen panels had only holds. Now: names never reach Veo, a warped clip gets one calmer try, and a Kristen
+    panel whose shot fails gets gentle camera moves and its arrows back."""
+    import types
+
+    import app.control.clips as clips_mod
+    import app.control.depth as depth_mod
+    import app.control.practice as pr
+    from app.adapters.vertex import GeminiResult
+    from app.control.clips import ClipOutcome
+
+    sb = types.SimpleNamespace(
+        panels=[types.SimpleNamespace(panel_id=p, illustration_direction=f"art of {p}") for p in ("P1", "P2", "P3")],
+        beats=[types.SimpleNamespace(beat_id=f"B{i}", panel_id=p, voiceover=v)
+               for i, (p, v) in enumerate((("P1", "Peter dodges Flash's punch."), ("P2", "Flash swings and misses."),
+                                           ("P3", "Peter Parker gets his powers.")))])
+    cues = [types.SimpleNamespace(beat_id=b) for b in ("B0", "B1", "B2")]
+    (tmp_path / "a.png").write_bytes(b"png")
+    monkeypatch.setattr(depth_mod, "preview_inputs",
+                        lambda conn, store, code, tmp: (sb, {p.panel_id: tmp_path / "a.png" for p in sb.panels}, {},
+                                                        [], cues))
+    sent = []
+
+    def fake_make_clips(conn, store, animate, *, panels, prompts, references, **kw):
+        pid = panels[0]
+        sent.append((pid, prompts[pid], bool(references)))
+        if references and pid == "P3":       # P3: Kristen's shot fails both tries
+            return [ClipOutcome(pid, 0.8, error="Veo failed")]
+        return [ClipOutcome(pid, 0.8, asset_key=f"{pid}-{len(sent)}")]
+    monkeypatch.setattr(clips_mod, "make_clips", fake_make_clips)
+    seen = {}
+
+    def fake_render(settings, sb_, panels, audio, cues_, tmp, name, clips, comic):
+        seen.update(cues=[c.beat_id for c in cues_], clips=sorted(clips), comic=comic)
+        out = tmp / "out.mp4"
+        out.write_bytes(b"mp4")
+        return out, None, types.SimpleNamespace(passed=True), types.SimpleNamespace(total=30.0)
+    monkeypatch.setattr(pr.lr, "render_animatic", fake_render)
+
+    class Gem:
+        qa = 0
+
+        def json_from_media(self, model, data, mime, prompt):
+            Gem.qa += 1
+            bad = Gem.qa == 1                  # P1's first clip warps; its calmer try passes
+            return GeminiResult({"ok": not bad, "problems": ["face warps at 0:02"] if bad else []}, 1, 1, 0.01, model)
+
+        def json_from_image(self, model, data, mime, prompt):
+            return GeminiResult({"found": True, "box": [0.4, 0.4, 0.2, 0.2]}, 1, 1, 0.01, model)
+
+    walk = {"appears": True, "enter_from": "right", "keep_clear": "the evidence",
+            "action": "walks in along the bottom edge toward Flash, points a paw at the fist, stops and looks up"}
+    off = {"appears": False, "enter_from": "none", "action": "", "keep_clear": ""}
+    p1 = {"panel_id": "P1", "transition_in": "cut", "host": off, "clip_seconds": 6,
+          "characters": [{"who": "Kristen", "motion": "glances at Peter"}],
+          "beats": [beat("Peter dodges", "push_to", "the fist")]}
+    hosts = [{"panel_id": pid, "transition_in": "cut", "host": walk, "clip_seconds": 8,
+              "characters": [{"who": "the blond teen", "motion": "swings"}],
+              "beats": [beat("swings", "hold", "the fist")]} for pid in ("P2", "P3")]
+    plan = {"panels": [p1, *hosts]}
+
+    class Conn:
+        def execute(self, sql, params=()):
+            if "FROM episodes" in sql:
+                return types.SimpleNamespace(fetchone=lambda: (1,))
+            if "FROM course_practice" in sql:
+                return types.SimpleNamespace(fetchone=lambda: (7, 1, plan, None))
+            if "FROM assets" in sql:
+                return types.SimpleNamespace(fetchone=lambda: (f"obj/{params[0]}",))
+            return types.SimpleNamespace(fetchone=lambda: None)
+
+    class Store:
+        def fetch(self, key, dest):
+            dest.write_bytes(b"clip")
+            return dest
+
+    settings = types.SimpleNamespace(render_tmp_dir=tmp_path / "tmp", app_env=types.SimpleNamespace(value="test"),
+                                     video_model="veo", video_usd_per_second=0.1, video_spend_limit_usd=20,
+                                     reference_model="gem")
+    out = pr.render_practice(Conn(), Store(), settings, episode_code="CS-001", module="M7", out_dir=tmp_path / "o",
+                             gemini=Gem(), animate=object())
+
+    assert not any(n in prompt for _, prompt, _ in sent for n in ("Peter", "Flash", "Parker"))
+    p1_prompts = [prompt for pid, prompt, _ in sent if pid == "P1"]
+    assert len(p1_prompts) == 2 and p1_prompts[1].startswith(pr.CALMER)                  # one calmer retry after the warp
+    p3 = [(prompt, ref) for pid, prompt, ref in sent if pid == "P3"]
+    assert [ref for _, ref in p3] == [True, False]                       # Kristen failed -> plain animation
+    assert out["kristen_walked"] == ["P2"] and seen["clips"] == ["P1", "P2", "P3"]
+    assert seen["cues"] == ["B0", "B2"]                                  # P3's arrow comes back; P2's stays out
+    assert seen["comic"]["P3"].beats[0].camera == "push_to" and seen["comic"]["P2"].beats[0].camera == "hold"
