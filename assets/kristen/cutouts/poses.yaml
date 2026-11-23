@@ -1,0 +1,125 @@
+# Kristen cut-outs for the walking host (owner's reference collection, 2026-11-23:
+# "Kristen Animation References", 20 white-background images). Backgrounds removed by
+# scripts/kristen_cutouts.py, scaled so she is one size in every pose (frame pixels at 1080x1920).
+# facing: where she looks; kind: sit / stand / walk; anchor_x: her body's centre (0-1 of the width), used to line
+# up walk frames so she doesn't jitter sideways.
+seated_front:
+  n: 1
+  facing: front
+  kind: sit
+  anchor_x: 0.498
+  width: 268
+seated_left:
+  n: 2
+  facing: left
+  kind: sit
+  anchor_x: 0.472
+  width: 330
+seated_right:
+  n: 3
+  facing: right
+  kind: sit
+  anchor_x: 0.451
+  width: 333
+seated_three_quarter:
+  n: 4
+  facing: right
+  kind: sit
+  anchor_x: 0.467
+  width: 296
+walk_forward:
+  n: 5
+  facing: front
+  kind: stand
+  anchor_x: 0.501
+  width: 357
+resting_crossed_paws:
+  n: 6
+  facing: front
+  kind: sit
+  anchor_x: 0.491
+  width: 392
+adjusting_glasses:
+  n: 7
+  facing: right
+  kind: sit
+  anchor_x: 0.429
+  width: 350
+inspecting_clue:
+  n: 8
+  facing: right
+  kind: sit
+  anchor_x: 0.382
+  width: 422
+speaking:
+  n: 9
+  facing: right
+  kind: sit
+  anchor_x: 0.461
+  width: 330
+surprised:
+  n: 10
+  facing: right
+  kind: sit
+  anchor_x: 0.459
+  width: 329
+walk_left_extended:
+  n: 11
+  facing: left
+  kind: walk
+  anchor_x: 0.502
+  width: 580
+walk_left_passing:
+  n: 12
+  facing: left
+  kind: walk
+  anchor_x: 0.452
+  width: 489
+walk_right_extended:
+  n: 13
+  facing: right
+  kind: walk
+  anchor_x: 0.498
+  width: 580
+walk_right_passing:
+  n: 14
+  facing: right
+  kind: walk
+  anchor_x: 0.471
+  width: 487
+walk_toward_right_step:
+  n: 15
+  facing: front
+  kind: walk
+  anchor_x: 0.509
+  width: 229
+walk_toward_left_step:
+  n: 16
+  facing: front
+  kind: walk
+  anchor_x: 0.574
+  width: 263
+walk_diagonal_left:
+  n: 17
+  facing: left
+  kind: walk
+  anchor_x: 0.467
+  width: 458
+walk_diagonal_right:
+  n: 18
+  facing: right
+  kind: walk
+  anchor_x: 0.494
+  width: 413
+walk_away_left:
+  n: 19
+  facing: away
+  kind: walk
+  anchor_x: 0.491
+  width: 423
+walk_away_right:
+  n: 20
+  facing: away
+  kind: walk
+  anchor_x: 0.43
+  width: 378

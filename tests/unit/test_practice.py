@@ -195,18 +195,15 @@ def test_veo_prompt_and_clip_check():
 
 
 def test_kristen_walks_through_panels_she_isnt_drawn_in():
-    from app.control.practice import (
-        HOST_QA_PROMPT,
-        comic_checks,
-        host_panels,
-        host_prompt,
-    )
+    from app.control.practice import comic_checks, host_panels
 
     drawn = {"P1", "P5"}
     panels = [{**p, "kristen_in_art": p["panel_id"] in drawn} for p in PANELS]
-    walk = {"appears": True, "enter_from": "right", "keep_clear": "the comic cover",
+    walk = {"appears": True, "enter_from": "right", "stop_at": "left", "stop_pose": "inspecting_clue",
+            "keep_clear": "the comic cover",
             "action": "walks in along the bottom edge, points a paw at the spider-logo cover as it is named, then sits"}
-    off = {"appears": False, "enter_from": "none", "action": "", "keep_clear": ""}
+    off = {"appears": False, "enter_from": "none", "stop_at": "none", "stop_pose": "none", "action": "",
+           "keep_clear": ""}
     hold = [beat("Amazing Fantasy #15", "hold", "centre")]
 
     def staged(**over):
@@ -223,14 +220,9 @@ def test_kristen_walks_through_panels_she_isnt_drawn_in():
     assert any("camera hold" in x for x in check_plan(staged(P3={"beats": [beat("Amazing Fantasy #15")]}), panels))
     vague = {**walk, "action": "walks"}
     assert any("host.action" in x for x in check_plan(staged(P2={"host": vague}), panels))
+    unstaged = {**walk, "stop_pose": "none"}
+    assert any("stop_pose" in x for x in check_plan(staged(P2={"host": unstaged}), panels))
     assert check_plan(plan(), PANELS) == []          # an older context (no kristen_in_art) has no host rules
-
-    p3 = next(p for p in good["panels"] if p["panel_id"] == "P3")
-    prompt = host_prompt(p3)
-    assert "first reference image is the scene" in prompt and "walks in from the right" in prompt
-    assert "never covers the comic cover" in prompt and "the teen in glasses: leans back" in prompt and "No text" in prompt
-    qa = HOST_QA_PROMPT.format(scene="a newsstand", action=walk["action"], keep_clear="the comic cover")
-    assert "she covers the comic cover" in qa and "{" not in qa.replace('{"ok"', "")
     assert [c["id"] for c in comic_checks(good)][-1] == "COMIC-5" and len(comic_checks(plan())) == 4
 
 
@@ -266,10 +258,10 @@ def test_veo_never_gets_a_name():
     assert fall_back(walk, set()) is walk
 
 
-def test_render_retries_calmer_and_falls_back_to_camera(monkeypatch, tmp_path):
-    """CS-001 M7 attempt 1 came out a still slideshow: Veo refused the named Kristen shots, two clips warped and the
-    Kristen panels had only holds. Now: names never reach Veo, a warped clip gets one calmer try, and a Kristen
-    panel whose shot fails gets gentle camera moves and its arrows back."""
+def test_render_walks_kristen_retries_veo_and_falls_back(monkeypatch, tmp_path):
+    """After CS-001 M7 (Veo warped Kristen, walked her upright and refused panels): Kristen walks through her
+    panels as a cut-out, stopping clear of the evidence; with Veo on, names never reach it and a warped clip gets
+    one calmer try; a Kristen panel whose walk fails gets gentle camera moves instead of holds."""
     import types
 
     import app.control.clips as clips_mod
@@ -288,15 +280,20 @@ def test_render_retries_calmer_and_falls_back_to_camera(monkeypatch, tmp_path):
     monkeypatch.setattr(depth_mod, "preview_inputs",
                         lambda conn, store, code, tmp: (sb, {p.panel_id: tmp_path / "a.png" for p in sb.panels}, {},
                                                         [], cues))
-    sent = []
+    sent, walks = [], []
 
-    def fake_make_clips(conn, store, animate, *, panels, prompts, references, **kw):
-        pid = panels[0]
-        sent.append((pid, prompts[pid], bool(references)))
-        if references and pid == "P3":       # P3: Kristen's shot fails both tries
-            return [ClipOutcome(pid, 0.8, error="Veo failed")]
-        return [ClipOutcome(pid, 0.8, asset_key=f"{pid}-{len(sent)}")]
+    def fake_make_clips(conn, store, animate, *, panels, prompts, **kw):
+        sent.append((panels[0], prompts[panels[0]]))
+        return [ClipOutcome(panels[0], 0.8, asset_key=f"{panels[0]}-{len(sent)}")]
     monkeypatch.setattr(clips_mod, "make_clips", fake_make_clips)
+
+    def fake_walk(ffmpeg, art, walk, out):
+        walks.append(walk)
+        if len(walks) == 2:
+            raise pr.hw.HostWalkError("no ffmpeg")
+        out.write_bytes(b"walk")
+        return out
+    monkeypatch.setattr(pr.hw, "render_walk", fake_walk)
     seen = {}
 
     def fake_render(settings, sb_, panels, audio, cues_, tmp, name, clips, comic):
@@ -314,12 +311,13 @@ def test_render_retries_calmer_and_falls_back_to_camera(monkeypatch, tmp_path):
             bad = Gem.qa == 1                  # P1's first clip warps; its calmer try passes
             return GeminiResult({"ok": not bad, "problems": ["face warps at 0:02"] if bad else []}, 1, 1, 0.01, model)
 
-        def json_from_image(self, model, data, mime, prompt):
-            return GeminiResult({"found": True, "box": [0.4, 0.4, 0.2, 0.2]}, 1, 1, 0.01, model)
+        def json_from_image(self, model, data, mime, prompt):     # the evidence sits left of centre
+            return GeminiResult({"found": True, "box": [0.15, 0.4, 0.2, 0.2]}, 1, 1, 0.01, model)
 
-    walk = {"appears": True, "enter_from": "right", "keep_clear": "the evidence",
-            "action": "walks in along the bottom edge toward Flash, points a paw at the fist, stops and looks up"}
-    off = {"appears": False, "enter_from": "none", "action": "", "keep_clear": ""}
+    walk = {"appears": True, "enter_from": "right", "stop_at": "left", "stop_pose": "inspecting_clue",
+            "keep_clear": "the fist", "action": "walks in along the bottom edge, stops beside the fist and leans in"}
+    off = {"appears": False, "enter_from": "none", "stop_at": "none", "stop_pose": "none", "action": "",
+           "keep_clear": ""}
     p1 = {"panel_id": "P1", "transition_in": "cut", "host": off, "clip_seconds": 6,
           "characters": [{"who": "Kristen", "motion": "glances at Peter"}],
           "beats": [beat("Peter dodges", "push_to", "the fist")]}
@@ -345,15 +343,62 @@ def test_render_retries_calmer_and_falls_back_to_camera(monkeypatch, tmp_path):
 
     settings = types.SimpleNamespace(render_tmp_dir=tmp_path / "tmp", app_env=types.SimpleNamespace(value="test"),
                                      video_model="veo", video_usd_per_second=0.1, video_spend_limit_usd=20,
-                                     reference_model="gem")
+                                     reference_model="gem", ffmpeg_bin="ffmpeg")
     out = pr.render_practice(Conn(), Store(), settings, episode_code="CS-001", module="M7", out_dir=tmp_path / "o",
                              gemini=Gem(), animate=object())
 
-    assert not any(n in prompt for _, prompt, _ in sent for n in ("Peter", "Flash", "Parker"))
-    p1_prompts = [prompt for pid, prompt, _ in sent if pid == "P1"]
-    assert len(p1_prompts) == 2 and p1_prompts[1].startswith(pr.CALMER)                  # one calmer retry after the warp
-    p3 = [(prompt, ref) for pid, prompt, ref in sent if pid == "P3"]
-    assert [ref for _, ref in p3] == [True, False]                       # Kristen failed -> plain animation
-    assert out["kristen_walked"] == ["P2"] and seen["clips"] == ["P1", "P2", "P3"]
-    assert seen["cues"] == ["B0", "B2"]                                  # P3's arrow comes back; P2's stays out
+    assert [pid for pid, _ in sent] == ["P1", "P1"]                      # Veo only for P1: Kristen walks P2, P3
+    assert sent[1][1].startswith(pr.CALMER) and not any("Peter" in x or "Flash" in x for _, x in sent)
+    assert walks[0] == pr.hw.Walk("right", "right", "inspecting_clue")  # moved off the evidence (left of centre)
+    assert any("stops right instead of left" in n for n in out["notes"])
+    assert out["kristen_walked"] == ["P2"] and seen["clips"] == ["P1", "P2"]
+    assert seen["cues"] == ["B0", "B1", "B2"]                            # her art is the panel's own: cues stay
     assert seen["comic"]["P3"].beats[0].camera == "push_to" and seen["comic"]["P2"].beats[0].camera == "hold"
+
+    sent.clear()
+    walks.clear()
+    pr.render_practice(Conn(), Store(), settings, episode_code="CS-001", module="M7", out_dir=tmp_path / "o",
+                       gemini=Gem(), animate=None)
+    assert sent == [] and len(walks) == 2                                # Veo off by default: no clips
+
+
+def test_walk_timeline_paces_steps_to_distance():
+    import itertools
+
+    from app.workers import host_walk as hw
+
+    _, frames = hw.timeline(hw.Walk("right", "left", "inspecting_clue"))
+    walking = [f for f in frames if f[1].startswith("walk_left")]
+    xs = [f[2] for f in walking]
+    assert all(b < a for a, b in itertools.pairwise(xs))                       # always moving left, never back
+    steps = [a - b for a, b in itertools.pairwise(xs)]
+    assert steps[-1] < steps[len(steps) // 3] / 2                        # slows into the stop
+    assert {f[1] for f in walking} == {"walk_left_extended", "walk_left_passing"}
+    last = frames[-1]
+    assert last[1] == "inspecting_clue" and last[5] is True              # faces left: the way she walked
+    assert abs(last[2] - hw.STOPS["left"] * hw.WIDTH) < 1 and last[3] == hw.GROUND_Y
+    assert all(f[1] == "" for f in frames if f[0] < 0.3)                 # off-screen as the panel opens
+    _, toward = hw.timeline(hw.Walk("background", "centre", "seated_front"))
+    sizes = [f[4] for f in toward if f[1].startswith("walk_toward")]
+    assert sizes[0] < 0.6 and sizes == sorted(sizes) and toward[-1][5] is False
+    with pytest.raises(hw.HostWalkError):
+        hw.timeline(hw.Walk("left", "middle", "speaking"))
+
+
+def test_walk_clip_renders(tmp_path):
+    import shutil
+    import subprocess
+
+    from app.workers import host_walk as hw
+
+    Image = pytest.importorskip("PIL.Image")        # Pillow and ffmpeg are in the render image only
+    if not shutil.which("ffmpeg"):
+        pytest.skip("no ffmpeg")
+    art = tmp_path / "art.png"
+    Image.new("RGB", (768, 1344), (30, 40, 90)).save(art)
+    out = hw.render_walk("ffmpeg", art, hw.Walk("left", "right", "speaking"), tmp_path / "walk.mp4")
+    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
+                            "stream=width,height,nb_frames", "-of", "csv=p=0", str(out)],
+                           capture_output=True, text=True, check=True).stdout.strip()
+    w, h, n = probe.split(",")
+    assert (int(w), int(h)) == (1080, 1920) and int(n) == len(hw.timeline(hw.Walk("left", "right", "speaking"))[1])
