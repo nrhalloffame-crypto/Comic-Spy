@@ -11,9 +11,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10002 render && mkdir /scratch && chown render /scratch
 WORKDIR /app
-COPY pyproject.toml README.md requirements.lock ./
+COPY pyproject.toml README.md requirements.lock infra/requirements-render.txt ./
 COPY app ./app
-RUN pip install -r requirements.lock && pip install --no-deps . && pip check
+RUN pip install -r requirements.lock -r requirements-render.txt && pip install --no-deps . && pip check \
+    && python -c "import PIL.Image"
 COPY assets ./assets
 COPY FORMAT_PLAYBOOK.md ./
 COPY docs/plan ./docs/plan
