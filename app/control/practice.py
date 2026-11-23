@@ -169,10 +169,9 @@ every beat's camera is hold, with effect none and no sound word (a moving camera
 her). In a stacked comparison she stops at one side. Where Kristen is already drawn, host.appears is false, \
 enter_from, stop_at and stop_pose none, action and keep_clear ''.
 
-NO NAMES FOR VEO: Veo refuses any prompt that names a copyrighted character, comic or film. In characters (who, \
-motion) and host (action, keep_clear) never write a character's name, a comic or film title or a publisher; \
-describe people and things by how they look in the art ("the blond teen in the letterman jacket", "the comic \
-cover with the spider logo"). Kristen is the only name allowed.
+NO NAMES FOR VEO: Veo (which may animate the characters in panels without Kristen's walk) refuses any prompt \
+that names a copyrighted character, comic or film. In characters (who, motion) describe people by how they look \
+in the art ("the blond teen in the letterman jacket"); names left in are replaced before anything reaches Veo.
 
 The renderer eases every camera move in and out over the moving picture, holds still between beats, keeps panel \
 borders, shows Kristen's lines in comic narration boxes, and keeps the panel's arrows and circles on their subjects.
@@ -229,7 +228,6 @@ def check_plan(plan: dict, panels: list[dict]) -> list[str]:
         problems.append(f"plan must cover P1-P5 exactly once; got {got}")
     narration = {p["panel_id"]: _words(p.get("narration", "")) for p in panels}
     in_art = {p["panel_id"]: p.get("kristen_in_art") for p in panels}
-    names = protected_names(panels)
     words = 0
     for p in plan.get("panels") or []:
         pid = p.get("panel_id")
@@ -255,10 +253,6 @@ def check_plan(plan: dict, panels: list[dict]) -> list[str]:
         if p.get("clip_seconds") not in (4, 6, 8):
             problems.append(f"{p.get('panel_id')}: clip_seconds must be 4, 6 or 8")
         problems += _check_host(p, in_art.get(p.get("panel_id")))
-        named = _named(veo_text(p), names)
-        if named:
-            problems.append(f"{p.get('panel_id')}: Veo refuses named characters and titles; describe "
-                            f"{', '.join(named)} by look (e.g. 'the blond teen in the letterman jacket'), never by name")
     if words > MAX_SOUND_WORDS:
         problems.append(f"at most {MAX_SOUND_WORDS} sound words in the Short; got {words}")
     return problems
@@ -307,21 +301,11 @@ def protected_names(panels: list[dict]) -> set[str]:
     return words
 
 
-def _named(text: str, names: set[str]) -> list[str]:
-    return sorted(n for n in names if re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", text or ""))
-
-
 def scrub(text: str, names: set[str]) -> str:
     """Last line of defence for older plans: a protected name sent to Veo becomes 'the character'."""
     for n in sorted(names, key=len, reverse=True):
         text = re.sub(rf"(?<![\w-]){re.escape(n)}(?![\w-])", "the character", text)
     return text
-
-
-def veo_text(panel_plan: dict) -> str:
-    host = panel_plan.get("host") or {}
-    return " ".join([*(f"{c.get('who', '')} {c.get('motion', '')}" for c in panel_plan.get("characters") or []),
-                     host.get("action") or "", host.get("keep_clear") or ""])
 
 
 def fall_back(plan: dict, panels: set[str]) -> dict:
