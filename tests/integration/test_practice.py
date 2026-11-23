@@ -49,7 +49,8 @@ class FakeClaude:
 
 
 class FakeGemini:
-    def json_from_media(self, model, data, mime, prompt):
+    def json_from_media(self, model, data, mime, prompt, max_tokens=8192):
+        self.max_tokens = max_tokens
         from app.adapters.vertex import GeminiResult
 
         ids = re.findall(r"^\[((?:C-M3|COMIC)-\d+)\]", prompt, re.MULTILINE)

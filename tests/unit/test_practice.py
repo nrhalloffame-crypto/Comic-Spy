@@ -184,7 +184,7 @@ def test_veo_prompt_and_clip_check():
         def __init__(self, data):
             self.data = data
 
-        def json_from_media(self, model, data, mime, prompt):
+        def json_from_media(self, model, data, mime, prompt, max_tokens=8192):
             assert mime == "video/mp4" and "warps" in prompt
             return GeminiResult(self.data, 5000, 30, 0.002, model)
 

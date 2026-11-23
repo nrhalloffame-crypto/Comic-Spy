@@ -619,6 +619,10 @@ COMIC_CHECKS = [
     {"id": "COMIC-4", "title": "Every character moves naturally",
      "check": "Characters breathe, blink, gesture or act with weight and follow-through; nothing warps or melts."},
 ]
+# Agent 4 grades every card plus the comic checks (27 for M7) and Gemini's thinking counts against the same
+# limit: 8,192 was cut off on CS-001 M7 (2026-11-23).
+GRADE_MAX_TOKENS = 32768
+
 # Added when the plan has Kristen walking through panels (owner's goal, 2026-11-22).
 HOST_CHECK = {"id": "COMIC-5", "title": "Kristen walks through the scene, narrating",
               "check": "In every panel she isn't drawn in, Kristen walks in and looks or points at what she names, "
@@ -677,7 +681,8 @@ def grade_practice(conn, gemini, settings, *, episode_code: str, module: str, re
     extra = "\n\n".join(f"[{c['id']}] {c['title']}\nAgent 4 checks: {c['check']}" for c in checks)
     prompt = GRADE_PROMPT.format(what=WHAT_SINGLE, plan=plan_text, cards=cards_text(cards) + "\n\n" + extra,
                                  compare=COMPARE_ASK)
-    res = gemini.json_from_media(settings.reference_model, watch.read_bytes(), "video/mp4", prompt)
+    res = gemini.json_from_media(settings.reference_model, watch.read_bytes(), "video/mp4", prompt,
+                                 max_tokens=GRADE_MAX_TOKENS)
     grade = parse_grade(res.data, [c["id"] for c in cards] + [c["id"] for c in checks], compared)
     grade.update(render_id=render_row[0], file=str(media))
     conn.execute("""INSERT INTO course_practice (episode_id, module, step, attempt, content, model, est_cost_usd)
