@@ -329,8 +329,6 @@ def test_render_retries_calmer_and_falls_back_to_camera(monkeypatch, tmp_path):
     plan = {"panels": [p1, *hosts]}
 
     class Conn:
-        rows = []
-
         def execute(self, sql, params=()):
             if "FROM episodes" in sql:
                 return types.SimpleNamespace(fetchone=lambda: (1,))
@@ -338,7 +336,6 @@ def test_render_retries_calmer_and_falls_back_to_camera(monkeypatch, tmp_path):
                 return types.SimpleNamespace(fetchone=lambda: (7, 1, plan, None))
             if "FROM assets" in sql:
                 return types.SimpleNamespace(fetchone=lambda: (f"obj/{params[0]}",))
-            Conn.rows.append(params)
             return types.SimpleNamespace(fetchone=lambda: None)
 
     class Store:
