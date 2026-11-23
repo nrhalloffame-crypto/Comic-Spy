@@ -31,6 +31,7 @@ services:
     # PostgreSQL 16 with the pgvector extension (meaning search for agent briefings, migration 0017).
     # Same major version as the earlier postgres:16.6 image, so the existing db-data volume carries over.
     image: pgvector/pgvector:0.8.0-pg16
+    restart: unless-stopped   # comes back after Docker Desktop restarts
     environment:
       POSTGRES_USER: comicspy
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-comicspy-local-only}
@@ -47,6 +48,7 @@ services:
     # same server. Its free tier only offers `latest`: pin the digest after the first pull.
     # Runs as root here only so it can own the named volume on a single-user local machine.
     image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped   # stayed down after a Docker restart and broke a render (2026-11-23)
     user: "0"
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
@@ -97,7 +99,9 @@ services:
 
   worker:  # research, script, merchandising, editorial, reporting, memory
     image: comic-spy-app:local
-    depends_on: {migrate: {condition: service_completed_successfully}}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      storage: {condition: service_started}
     restart: unless-stopped
     environment:
       <<: *app-env
@@ -115,7 +119,9 @@ services:
   render:  # FFmpeg in its own process with its own CPU, memory and scratch-disk limits
     build: {context: .., dockerfile: infra/Dockerfile.render}
     image: comic-spy-render:local
-    depends_on: {migrate: {condition: service_completed_successfully}}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      storage: {condition: service_started}
     restart: unless-stopped
     environment:
       <<: *app-env
