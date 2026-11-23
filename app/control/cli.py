@@ -1781,12 +1781,13 @@ def course_practice_plan(episode_code: str, module: str) -> None:
 @click.argument("episode_code")
 @click.option("--module", default="M3", show_default=True, type=click.Choice(["M3", "M7"]))
 @click.option("--out", default="build/renders", show_default=True)
+@click.option("--veo", is_flag=True, help="Also animate the other panels' characters with Veo (off: CS-001 warped)")
 @click.option("--as", "actor")
-def course_practice_render(episode_code: str, module: str, out: str, actor: str | None) -> None:
-    """Agent 3 renders the practice video from the newest shot list (render service): Veo animates each panel's
-    characters (VIDEO_USD_PER_SECOND per second of clip, reused when unchanged); where Kristen isn't drawn, Veo
-    makes an 8-second shot of her walking through the panel from its art and her reference poses. Each clip is
-    checked, each beat's target is found in the art, then the motion comic is rendered over the moving pictures."""
+def course_practice_render(episode_code: str, module: str, out: str, veo: bool, actor: str | None) -> None:
+    """Agent 3 renders the practice video from the newest shot list (render service): where Kristen isn't drawn
+    she walks through the panel as a cut-out from her approved pose set; with --veo, Veo also animates the other
+    panels' characters (VIDEO_USD_PER_SECOND per second, each clip checked). Each beat's target is found in the
+    art, then the motion comic is rendered."""
     from app.adapters.http import ProviderError, post_json
     from app.adapters.storage import store_from_settings
     from app.adapters.vertex import GeminiVertex, ServiceAccountToken, animate_image
@@ -1808,6 +1809,8 @@ def course_practice_render(episode_code: str, module: str, out: str, actor: str 
                                  model=s.video_model, image=image, mime=mime, prompt=prompt, seconds=secs,
                                  usd_per_second=s.video_usd_per_second, resolution=s.video_resolution,
                                  timeout=s.provider_timeout_seconds, references=references)
+        if not veo:
+            animate = None
     else:
         click.echo("no VERTEX_KEY_FILE: no clips or targets; still pictures with a centred camera")
     try:

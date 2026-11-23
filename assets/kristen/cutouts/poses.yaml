@@ -1,0 +1,105 @@
+# Kristen cut-outs for the walking host (owner's reference collection, 2026-11-23:
+# "Kristen Animation References", 20 white-background images). Backgrounds removed by
+# scripts/kristen_cutouts.py, scaled so she is one size in every pose (frame pixels at 1080x1920).
+# facing: where she looks; kind: sit / stand / walk; anchor_x: her body's centre (0-1 of the width), used to line
+# up walk frames so she doesn't jitter sideways.
+seated_front:
+  n: 1
+  facing: front
+  kind: sit
+  anchor_x: 0.498
+seated_left:
+  n: 2
+  facing: left
+  kind: sit
+  anchor_x: 0.472
+seated_right:
+  n: 3
+  facing: right
+  kind: sit
+  anchor_x: 0.451
+seated_three_quarter:
+  n: 4
+  facing: right
+  kind: sit
+  anchor_x: 0.467
+walk_forward:
+  n: 5
+  facing: front
+  kind: stand
+  anchor_x: 0.501
+resting_crossed_paws:
+  n: 6
+  facing: front
+  kind: sit
+  anchor_x: 0.491
+adjusting_glasses:
+  n: 7
+  facing: right
+  kind: sit
+  anchor_x: 0.429
+inspecting_clue:
+  n: 8
+  facing: right
+  kind: sit
+  anchor_x: 0.382
+speaking:
+  n: 9
+  facing: right
+  kind: sit
+  anchor_x: 0.461
+surprised:
+  n: 10
+  facing: right
+  kind: sit
+  anchor_x: 0.459
+walk_left_extended:
+  n: 11
+  facing: left
+  kind: walk
+  anchor_x: 0.502
+walk_left_passing:
+  n: 12
+  facing: left
+  kind: walk
+  anchor_x: 0.452
+walk_right_extended:
+  n: 13
+  facing: right
+  kind: walk
+  anchor_x: 0.498
+walk_right_passing:
+  n: 14
+  facing: right
+  kind: walk
+  anchor_x: 0.471
+walk_toward_right_step:
+  n: 15
+  facing: front
+  kind: walk
+  anchor_x: 0.509
+walk_toward_left_step:
+  n: 16
+  facing: front
+  kind: walk
+  anchor_x: 0.574
+walk_diagonal_left:
+  n: 17
+  facing: left
+  kind: walk
+  anchor_x: 0.467
+walk_diagonal_right:
+  n: 18
+  facing: right
+  kind: walk
+  anchor_x: 0.494
+walk_away_left:
+  n: 19
+  facing: away
+  kind: walk
+  anchor_x: 0.491
+walk_away_right:
+  n: 20
+  facing: away
+  kind: walk
+  anchor_x: 0.43

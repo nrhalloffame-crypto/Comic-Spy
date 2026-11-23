@@ -286,3 +286,18 @@ old revision are cancelled, and Agent 2 rewrites with the notes first and the pr
   cat-like walk, warping and covering the evidence, and falls back to the still panel if it fails. Agent 4 grades
   COMIC-5 "Kristen walks through the scene, narrating". Practice runs only.
 - Trade-off to judge on the first run: the scene is Veo's re-creation of the panel, not the approved art itself.
+
+## Kristen walks as a cut-out (2026-11-23)
+
+- CS-001 M7 practice with Veo: Kristen's face and glasses warped in every image-to-video clip, her
+  reference-to-video shot walked her upright, a panel was refused for copyright even without names, and the
+  $20 video limit was spent with almost no usable clips.
+- The owner supplied "Kristen Animation References": 20 white-background images (seated poses, expressions,
+  walk frames from four sides). `scripts/kristen_cutouts.py` removes the backgrounds and scales them to one size
+  (`assets/kristen/cutouts/`, with `poses.yaml`).
+- `app/workers/host_walk.py` walks her through a panel as a cut-out on the panel's own art: two walk frames that
+  change with distance (no skating), a dip on each contact, a slow-down into the stop, a contact shadow, then a
+  held stop pose facing the way she walked. Agent 2 picks enter_from, stop_at and stop_pose; Agent 3 moves the
+  stop to the other side if Gemini finds the evidence there. Arrows and circles stay (same art).
+- Veo is off by default in practice runs (`scripts/course_practice.sh CS-001 M7 veo` turns it on for the other
+  panels' characters). The reference-to-video code stays for later.

@@ -67,10 +67,11 @@ def cards_text(cards: list[dict]) -> str:
 # ---------------------------------------------------------------------------
 
 from app.workers import comic as cm  # noqa: E402
+from app.workers import host_walk as hw  # noqa: E402
 
 HOST_ENTRANCES = ("left", "right", "background", "none")
-# Kristen's approved reference poses given to Veo with the panel art (Veo takes three images in all).
-HOST_POSES = ("reference_portrait", "walking_toward_camera")
+HOST_STOPS = ("left", "centre", "right", "none")
+HOST_STOP_POSES = (*hw.STOP_POSES, "none")
 
 BEAT_SCHEMA = {
     "type": "object",
@@ -102,9 +103,13 @@ PANEL_SCHEMA = {
                  "properties": {
                      "appears": {"type": "boolean"},
                      "enter_from": {"type": "string", "enum": list(HOST_ENTRANCES)},
+                     "stop_at": {"type": "string", "enum": list(HOST_STOPS),
+                                 "description": "where along the bottom she stops"},
+                     "stop_pose": {"type": "string", "enum": list(HOST_STOP_POSES),
+                                   "description": "the held pose she changes to when she stops"},
                      "action": {"type": "string", "description": "what she does while narrating, in story order"},
                      "keep_clear": {"type": "string", "description": "the evidence she must never cover"}},
-                 "required": ["appears", "enter_from", "action", "keep_clear"]},
+                 "required": ["appears", "enter_from", "stop_at", "stop_pose", "action", "keep_clear"]},
         "feel": {"type": "string", "description": "how the panel should feel, in a few words"},
         "cards_applied": {"type": "array", "items": {"type": "string"}},
     },
@@ -151,16 +156,18 @@ comparison panel both halves stay in place; only small movement inside each half
 7 s, else 6 (4 only for a very short panel); the clip plays at natural speed and holds its last frame.
 
 KRISTEN ON LOCATION: Kristen (a white cat detective in round glasses and a brown trench coat) walks through every \
-panel she isn't drawn in (marked "Kristen not in the art"), narrating like a presenter on location. For those \
-panels set host.appears true and write host.action: how she enters (enter_from), where she walks, what she looks \
-at or points to as she names it, and where she stops, in step with the narration, e.g. "walks in from the right \
-along the bottom edge, glances up at the TV screen as she says 'the movie', points a paw at the punch, stops \
-beside it and looks at the viewer". She walks with natural weight (paws plant, tail balances, coat sways); she \
-never covers the evidence (host.keep_clear names it) and never talks with her mouth open (the narration is \
-separate). Veo makes that panel as a new shot from the panel's art and her reference pictures, so in those panels \
-the clip itself stages the shot: every beat's camera is hold, with effect none and no sound word, and the \
-panel's arrows and circles are left out. In a stacked comparison she stays at one side, between or below the \
-halves. Where Kristen is already drawn, host.appears is false, enter_from none, action and keep_clear ''.
+panel she isn't drawn in (marked "Kristen not in the art"), narrating like a presenter on location. She is a \
+cut-out from her approved pose set, drawn onto the panel's own art: she walks in on all fours along the bottom of \
+the picture (just above the narration boxes) from enter_from (left, right, or background = toward the viewer), \
+takes about 2 seconds to arrive as the panel opens, stops at stop_at (left, centre or right of the frame) and \
+changes to stop_pose, which she holds: speaking (presenting to the viewer), inspecting_clue (leaning in, paw \
+toward the evidence), adjusting_glasses (a thinking touch), surprised (for a reveal), seated_three_quarter or \
+seated_front (calm), resting_crossed_paws (settled, for a payoff). She faces the way she walked, so enter from \
+the side away from the evidence and stop beside it, never on it: host.keep_clear names the evidence, and if she \
+would cover it she stops on the other side. host.action describes the whole move in story order. In those panels \
+every beat's camera is hold, with effect none and no sound word (a moving camera would slide the ground under \
+her). In a stacked comparison she stops at one side. Where Kristen is already drawn, host.appears is false, \
+enter_from, stop_at and stop_pose none, action and keep_clear ''.
 
 NO NAMES FOR VEO: Veo refuses any prompt that names a copyrighted character, comic or film. In characters (who, \
 motion) and host (action, keep_clear) never write a character's name, a comic or film title or a publisher; \
@@ -271,6 +278,10 @@ def _check_host(p: dict, kristen_in_art: bool | None) -> list[str]:
         out.append(f"{pid}: host.action must describe her walk and gestures in step with the narration")
     if not str(host.get("keep_clear") or "").strip():
         out.append(f"{pid}: host.keep_clear must name the evidence she never covers")
+    if host.get("enter_from") not in hw.ENTRANCES or host.get("stop_at") not in hw.STOPS \
+            or host.get("stop_pose") not in hw.STOP_POSES:
+        out.append(f"{pid}: Kristen needs enter_from (left/right/background), stop_at (left/centre/right) and a "
+                   "stop_pose")
     for b in p.get("beats") or []:
         if b.get("camera") != "hold" or b.get("effect") not in (None, "none") or b.get("sound_word"):
             out.append(f"{pid}: Kristen's clip stages this panel; every beat is camera hold, effect none, no sound "
@@ -445,39 +456,9 @@ def veo_prompt(panel_plan: dict) -> str:
     return VEO_STYLE + who
 
 
-HOST_STYLE = ("A vertical comic-book shot. The first reference image is the scene: recreate it faithfully, in its "
-              "exact art style, colours and composition, with the same characters and objects in the same places. "
-              "The other reference images are Kristen, a white cat detective with golden eyes, round glasses and a "
-              "brown belted trench coat: she must look exactly like them in every frame. She walks on all fours "
-              "like a real cat, with natural weight: paws plant, her tail balances, her coat sways. Her mouth stays "
-              "closed. The camera holds steady or tracks her slowly; no cuts. No text, letters or logos anywhere. ")
-
 # One more try after a clip fails its check for warping (CS-001: Kristen's face and glasses warped on head turns).
 CALMER = ("Every face, eye and pair of glasses stays exactly as in the reference image in every frame. Heads move "
           "very little and slowly; no head turns. ")
-
-HOST_QA_PROMPT = """This short clip should show Kristen, a white cat detective with golden eyes, round glasses and a \
-brown belted trench coat, walking through this comic scene: {scene}
-Her planned action: {action}
-Check it like a strict animation supervisor. Fail it if ANY of these happen: Kristen is missing, looks like a \
-different character, or changes look (fur colour, glasses, coat); her legs or paws slide, bend wrongly, appear or \
-vanish; her face or glasses warp; she covers {keep_clear}; the scene is not the one described; other characters \
-warp or melt; text or letters appear; the shot cuts; the picture flickers.
-Return JSON only: {{"ok": true or false, "problems": ["what and when, m:ss"]}}"""
-
-
-def host_prompt(panel_plan: dict, scene: str = "") -> str:
-    """`scene` is unused: the panel's art is the first reference image, and its written description names the
-    comic's characters, which Veo refuses."""
-    host = panel_plan["host"]
-    entrance = {"left": "She walks in from the left. ", "right": "She walks in from the right. ",
-                "background": "She walks in from the background toward the viewer. "}.get(host["enter_from"], "")
-    others = " ".join(f"{c['who'].strip()}: {c['motion'].strip().rstrip('.')}." for c in panel_plan["characters"]
-                      if "kristen" not in c["who"].lower())
-    return (HOST_STYLE + entrance
-            + f"Kristen: {host['action'].strip().rstrip('.')}. She never covers {host['keep_clear'].strip()}. "
-            + others).strip()
-
 
 def check_clip(gemini, model: str, clip: Path, prompt: str = QA_PROMPT) -> tuple[bool, list[str], float]:
     """Agent 3's look at a clip before it is used: (ok, problems, cost)."""
@@ -509,24 +490,22 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
         sb, panels, _depths, audio, cues = preview_inputs(conn, store, episode_code, tmp)
         cost, notes, targets = 0.0, [], {}
         hosted = host_panels(plan)
-        scenes = {p.panel_id: p.illustration_direction for p in sb.panels}
         names = protected_names([{"narration": " ".join(b.voiceover for b in sb.beats if b.panel_id == p.panel_id)}
                                  for p in sb.panels])
 
-        def attempt(pid: str, prompt: str, seconds: int, host: bool, qa: str):
+        def attempt(pid: str, prompt: str, seconds: int, qa: str):
             """One Veo clip, checked. Returns (clip path or None, rejected-by-the-check, note)."""
             nonlocal cost
             made = make_clips(conn, store, animate, env=settings.app_env.value, episode_code=episode_code,
                               panels=[pid], model=settings.video_model, seconds=seconds,
                               usd_per_second=settings.video_usd_per_second, spend_limit=settings.video_spend_limit_usd,
-                              actor=actor, prompts={pid: scrub(prompt, names)},
-                              references={pid: list(HOST_POSES)} if host else None)
+                              actor=actor, prompts={pid: scrub(prompt, names)})
             c = made[0] if made else None
             cost += c.cost if c else 0.0
             if not (c and c.asset_key):
                 return None, False, f"clip failed ({c.error if c else 'nothing made'})"
             key = conn.execute("SELECT object_key FROM assets WHERE asset_key = %s", (c.asset_key,)).fetchone()[0]
-            clip = store.fetch(key, tmp / f"clip_{pid}_{len(prompt)}_{int(host)}.mp4")
+            clip = store.fetch(key, tmp / f"clip_{pid}_{len(prompt)}.mp4")
             ok, problems, qa_cost = (check_clip(gemini, settings.reference_model, clip, qa) if gemini
                                      else (True, [], 0.0))
             cost += qa_cost
@@ -534,49 +513,52 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
                 return clip, False, "reused clip" if c.reused else "new clip"
             return None, True, f"clip rejected ({'; '.join(problems) or 'failed the check'})"
 
+        def _clear_stop(host: dict, art: Path) -> str:
+            """Her stop, moved to the far side if she would cover the evidence."""
+            nonlocal cost
+            if gemini is None or not host.get("keep_clear"):
+                return host["stop_at"]
+            found, c = locate_target(gemini, settings.reference_model, art, host["keep_clear"])
+            cost += c
+            if not found or abs(found[0] - hw.STOPS[host["stop_at"]]) >= 0.22:
+                return host["stop_at"]
+            return "left" if found[0] > 0.5 else "right"
+
         clip_files, walked = {}, set()
-        for p in plan["panels"]:   # Veo animates each panel; Agent 3 checks each clip before using it
+        for p in plan["panels"]:   # Kristen walks through her panels; Veo (if on) animates the others
             pid = p["panel_id"]
-            if animate is None or not (p.get("characters") or pid in hosted):
-                notes.append(f"{pid}: no Veo access; still picture")
+            if pid in hosted:      # Kristen walks through as a cut-out on the panel's own art (owner, 2026-11-23)
+                host = p["host"]
+                stop = _clear_stop(host, panels[pid])
+                if stop != host["stop_at"]:
+                    notes.append(f"{pid}: Kristen stops {stop} instead of {host['stop_at']} "
+                                 f"(she would cover {host['keep_clear']})")
+                try:
+                    clip = hw.render_walk(settings.ffmpeg_bin, panels[pid],
+                                          hw.Walk(host["enter_from"], stop, host["stop_pose"]), tmp / f"walk_{pid}.mp4")
+                except hw.HostWalkError as exc:
+                    notes.append(f"{pid}: Kristen's walk failed ({exc}); the panel falls back to the comic camera")
+                    continue
+                clip_files[pid] = clip
+                walked.add(pid)
+                notes.append(f"{pid}: Kristen walks in from the {host['enter_from']}, stops {stop}, "
+                             f"{host['stop_pose'].replace('_', ' ')}")
                 continue
-            if pid in hosted:      # Kristen walks through: her shot, then one calmer try if it warps
-                qa = HOST_QA_PROMPT.format(scene=scenes[pid], action=p["host"]["action"],
-                                           keep_clear=p["host"]["keep_clear"])
-                clip, rejected, note = attempt(pid, host_prompt(p), 8, True, qa)
-                if rejected:
-                    notes.append(f"{pid}: Kristen's shot {note}; trying once more, calmer")
-                    clip, _, note = attempt(pid, CALMER + host_prompt(p), 8, True, qa)
-                if clip:
-                    clip_files[pid] = clip
-                    walked.add(pid)
-                    notes.append(f"{pid}: Kristen walks through the scene ({note})")
-                    continue
-                notes.append(f"{pid}: Kristen's shot {note}; the panel falls back to the comic camera")
-                others = [c for c in p.get("characters") or [] if "kristen" not in c["who"].lower()]
-                if not others:
-                    continue
-                clip, _, note = attempt(pid, veo_prompt({**p, "characters": others}),
-                                        int(p.get("clip_seconds") or 8), False, QA_PROMPT)
-            else:
-                clip, rejected, note = attempt(pid, veo_prompt(p), int(p.get("clip_seconds") or 8), False, QA_PROMPT)
-                if rejected:
-                    notes.append(f"{pid}: {note}; trying once more, calmer")
-                    clip, _, note = attempt(pid, CALMER + veo_prompt(p), int(p.get("clip_seconds") or 8), False,
-                                            QA_PROMPT)
+            if animate is None or not p.get("characters"):
+                notes.append(f"{pid}: still picture (Veo {'off' if animate is None else 'not needed'})")
+                continue
+            clip, rejected, note = attempt(pid, veo_prompt(p), int(p.get("clip_seconds") or 8), QA_PROMPT)
+            if rejected:
+                notes.append(f"{pid}: {note}; trying once more, calmer")
+                clip, _, note = attempt(pid, CALMER + veo_prompt(p), int(p.get("clip_seconds") or 8), QA_PROMPT)
             if clip:
                 clip_files[pid] = clip
                 notes.append(f"{pid}: characters animated ({note})")
             else:
                 notes.append(f"{pid}: {note}; still picture")
 
-        # Kristen's shot is a new picture, so arrows and circles placed on the old art would miss: leave them out
-        # there. A panel whose shot failed gets them back, and gentle camera moves in place of its holds.
-        walked_beats = {b.beat_id for b in sb.beats if b.panel_id in walked}
-        dropped = sum(c.beat_id in walked_beats for c in cues)
-        cues = [c for c in cues if c.beat_id not in walked_beats]
-        if dropped:
-            notes.append(f"{', '.join(sorted(walked))}: {dropped} arrows/circles left out (Kristen's shot)")
+        # Kristen is drawn onto the panel's own art, so its arrows and circles still line up. A Kristen panel whose
+        # walk failed gets gentle camera moves in place of its holds.
         plan = fall_back(plan, hosted - walked)
         for p in plan["panels"]:   # Agent 3 finds what each beat's camera goes to
             if p["panel_id"] in walked:

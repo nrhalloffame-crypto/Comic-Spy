@@ -31,9 +31,11 @@ class FakeClaude:
                      "effect": "impact_burst" if p == "P1" else "none", "sound_word": "WHAM!" if p == "P1" else ""}]
         def host(p):
             if p in away:
-                return {"appears": True, "enter_from": "right", "keep_clear": "the evidence",
+                return {"appears": True, "enter_from": "right", "stop_at": "left", "stop_pose": "inspecting_clue",
+                        "keep_clear": "the evidence",
                         "action": "walks in along the bottom edge, points a paw at the evidence, stops and looks up"}
-            return {"appears": False, "enter_from": "none", "action": "", "keep_clear": ""}
+            return {"appears": False, "enter_from": "none", "stop_at": "none", "stop_pose": "none", "action": "",
+                    "keep_clear": ""}
         panels = [{"panel_id": p, "transition_in": "slide_left", "beats": beats(p), "feel": "lively",
                    "characters": [{"who": "Kristen", "motion": "blinks, then glances toward the evidence"}],
                    "clip_seconds": 8, "host": host(p), "cards_applied": ["C-M3-01"]}

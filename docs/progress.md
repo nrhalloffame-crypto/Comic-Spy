@@ -54,7 +54,8 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
 - 🟡 Phase 4: practice runs built (`scripts/course_practice.sh`), R1/R2 motion behind a plan; first CS-001 run pending
 - 🟡 Kristen walks through P2-P4 (Veo reference-to-video, migration 0020) built; first CS-001 run pending.
   Module 7 watched (7 lessons; #190 retired, Gemini never saw it); 10 cards C-M7-01..10 drafted for Gate 2;
-  practice with `scripts/course_practice.sh CS-001 M7` (M3 + M7 cards).
+  practice with `scripts/course_practice.sh CS-001 M7` (M3 + M7 cards). Kristen walks as a cut-out from the owner's
+  20-pose reference set (Veo warped her); Veo off by default.
 - ⬜ Phase 5 exam (Gate 3) · ⬜ graduation
 
 ## 5 · Publishing and memory 🟡
