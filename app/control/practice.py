@@ -520,7 +520,7 @@ def render_practice(conn, store, settings, *, episode_code: str, module: str, ou
                 try:
                     clip = hw.render_walk(settings.ffmpeg_bin, panels[pid],
                                           hw.Walk(host["enter_from"], stop, host["stop_pose"]), tmp / f"walk_{pid}.mp4")
-                except hw.HostWalkError as exc:
+                except (hw.HostWalkError, ImportError, OSError) as exc:   # never lose the whole render
                     notes.append(f"{pid}: Kristen's walk failed ({exc}); the panel falls back to the comic camera")
                     continue
                 clip_files[pid] = clip
