@@ -389,10 +389,9 @@ def test_walk_clip_renders(tmp_path):
     import shutil
     import subprocess
 
-    from PIL import Image
-
     from app.workers import host_walk as hw
 
+    Image = pytest.importorskip("PIL.Image")        # Pillow and ffmpeg are in the render image only
     if not shutil.which("ffmpeg"):
         pytest.skip("no ffmpeg")
     art = tmp_path / "art.png"

@@ -90,7 +90,7 @@ def main(collection: str) -> None:
         a = np.asarray(im)[:, :, 3].astype(float)[int(height * 0.4):]   # body and legs, not the raised tail
         cx = float((a.sum(axis=0) * np.arange(im.width)).sum() / a.sum())
         im.save(OUT / f"{name}.png", optimize=True)
-        meta[name] = {"n": n, "facing": facing, "kind": kind, "anchor_x": round(cx / im.width, 3)}
+        meta[name] = {"n": n, "facing": facing, "kind": kind, "anchor_x": round(cx / im.width, 3), "width": im.width}
     (OUT / "poses.yaml").write_text(HEADER + yaml.safe_dump(meta, sort_keys=False))
     print(f"{len(meta)} cut-outs in {OUT}")
 

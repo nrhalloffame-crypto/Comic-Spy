@@ -12,11 +12,14 @@ from __future__ import annotations
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 from app.config import REPO_ROOT
+
+if TYPE_CHECKING:       # Pillow is only in the render image; planning needs the names and the timeline only
+    from PIL import Image
 
 CUTOUTS = REPO_ROOT / "assets" / "kristen" / "cutouts"
 FPS, WIDTH, HEIGHT = 30, 1080, 1920
@@ -51,6 +54,8 @@ def poses() -> dict:
 
 
 def _sprite(name: str, flip: bool = False) -> Image.Image:
+    from PIL import Image, ImageOps
+
     im = Image.open(CUTOUTS / f"{name}.png").convert("RGBA")
     return ImageOps.mirror(im) if flip else im
 
@@ -76,7 +81,7 @@ def timeline(walk: Walk) -> tuple[float, list[tuple[float, str, float, float, fl
         start_x, start_y, start_s = stop_x, GROUND_Y - 260, 0.55
         distance = 520.0                                     # felt distance: she grows as she comes forward
     else:
-        half = Image.open(CUTOUTS / f"{a}.png").width / 2
+        half = meta[a]["width"] / 2
         start_x = -half if walk.enter_from == "left" else WIDTH + half
         start_y, start_s = GROUND_Y, 1.0
         distance = abs(stop_x - start_x)
@@ -105,6 +110,8 @@ def timeline(walk: Walk) -> tuple[float, list[tuple[float, str, float, float, fl
 
 
 def _shadow(width: int) -> Image.Image:
+    from PIL import Image, ImageDraw, ImageFilter
+
     w, h = max(int(width * 0.8), 40), 46
     im = Image.new("RGBA", (w + 40, h + 40), (0, 0, 0, 0))
     ImageDraw.Draw(im).ellipse((20, 20, 20 + w, 20 + h), fill=(0, 0, 0, 95))
@@ -113,6 +120,8 @@ def _shadow(width: int) -> Image.Image:
 
 def compose(background: Image.Image, sprite: str, x: float, y: float, scale: float, flip: bool,
             cache: dict) -> Image.Image:
+    from PIL import Image
+
     frame = background.copy()
     if not sprite:
         return frame
@@ -132,6 +141,8 @@ def compose(background: Image.Image, sprite: str, x: float, y: float, scale: flo
 
 def fit(panel: Path) -> Image.Image:
     """The panel art filling the 9:16 frame, as the renderer crops it."""
+    from PIL import Image, ImageOps
+
     return ImageOps.fit(Image.open(panel).convert("RGBA"), (WIDTH, HEIGHT), Image.LANCZOS)
 
 
