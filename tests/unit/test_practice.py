@@ -245,10 +245,9 @@ def test_veo_never_gets_a_name():
     names = protected_names(PANELS)
     assert {"Peter", "Flash", "Amazing", "Fantasy", "Thompson"} <= names and "Kristen" not in names
     assert "In" not in names and "The" not in names
-    named = plan()
+    named = plan()                       # a name never fails the plan (Kristen's walk text never goes to Veo);
     named["panels"][1]["characters"] = [{"who": "Flash", "motion": "swings at Peter Parker"}]
-    problems = check_plan(named, PANELS)
-    assert any("describe Flash, Peter by look" in x for x in problems)
+    assert check_plan(named, PANELS) == []   # it is scrubbed before Veo instead
     assert scrub("Flash swings at Peter's chin; Flashy stays", names) == \
         "the character swings at the character's chin; Flashy stays"
     walk = plan(P2=[beat("Flash swings", "hold", "Flash's fist")])
