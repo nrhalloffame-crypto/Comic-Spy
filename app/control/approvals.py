@@ -17,7 +17,22 @@ class ApprovalError(RuntimeError):
     pass
 
 
-def approve(conn, episode_code: str, render_id: int, render_sha256: str, channel_id: str) -> dict:
+def release_title(chosen: str | None, options: list[str]) -> str:
+    """The editor's title if given (owner, 2026-11-24: titles are the editor's pick), else Agent 2's option 1."""
+    if chosen is None:
+        return options[0][:100]
+    title = " ".join(chosen.split())
+    if not title:
+        raise ApprovalError("the title is empty")
+    if len(title) > 100:
+        raise ApprovalError(f"the title is {len(title)} characters; YouTube allows 100")
+    if "<" in title or ">" in title:
+        raise ApprovalError("YouTube titles can't contain < or >")
+    return title
+
+
+def approve(conn, episode_code: str, render_id: int, render_sha256: str, channel_id: str,
+            title: str | None = None) -> dict:
     with conn.transaction():
         editor = conn.execute("SELECT session_user").fetchone()[0]
         row = conn.execute(
@@ -58,7 +73,7 @@ def approve(conn, episode_code: str, render_id: int, render_sha256: str, channel
             (episode_id, render_id, sha)).fetchone()[0]
 
         sb = storyboard if isinstance(storyboard, dict) else json.loads(storyboard)
-        metadata = {"title": sb["editorial"]["title_options"][0][:100],
+        metadata = {"title": release_title(title, sb["editorial"]["title_options"]),
                     "description": release_description(conn, sb),
                     "playlist": f"{publisher} · {character}", "tags": [publisher, character, "comics", "Shorts"]}
         if existing:  # re-approval after invalidation: same release record, new approval and copy

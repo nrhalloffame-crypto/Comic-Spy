@@ -11,16 +11,22 @@ def approved(monkeypatch):
     monkeypatch.setattr(packaging, "_data", lambda: data)
 
 
-def test_cards_file_is_complete_and_proposed():
+@pytest.fixture
+def proposed(monkeypatch):
+    data = {**yaml.safe_load(packaging.CARDS.read_text()), "status": "proposed"}
+    monkeypatch.setattr(packaging, "_data", lambda: data)
+
+
+def test_cards_file_is_complete_and_approved():
     data = yaml.safe_load(packaging.CARDS.read_text())
-    assert data["status"] == "proposed" and data["max_title_chars"] == 55
+    assert data["status"] == "approved" and data["max_title_chars"] == 55     # editor, 2026-11-24
     ids = [c["id"] for c in data["cards"]]
     assert ids == [f"PK-{i:02d}" for i in range(1, 8)]
     for c in data["cards"]:
         assert all(c[k] for k in ("title", "principle", "agent2", "agent4", "done_wrong", "sources"))
 
 
-def test_nothing_changes_while_proposed():
+def test_nothing_changes_while_proposed(proposed):
     assert not packaging.approved()
     assert packaging.script_text() == "" and packaging.review_check() == {}
     assert packaging.title_problems(["x" * 90, "#Shorts"], "Flash Thompson") == []
@@ -47,3 +53,14 @@ def test_agent4_rubric_gains_the_packaging_check(approved):
     assert "packaging_delivered" in rubric and "rules_followed" not in rubric
     _, defects, _ = parse_review({"checks": {k: True for k in rubric} | {"packaging_delivered": False}}, rubric)
     assert defects[0]["owner"] == "script" and "packaging_delivered" in defects[0]["defect"]
+
+
+def test_release_title_is_the_editors_pick():
+    from app.control.approvals import ApprovalError, release_title
+
+    options = ["Was Flash Thompson in Spider-Man's first comic?", "Flash has bullied Peter since 1962"]
+    assert release_title(None, options) == options[0]
+    assert release_title("  Flash has bullied   Peter since 1962 ", options) == options[1]
+    for bad, msg in (("   ", "empty"), ("x" * 101, "100"), ("a <b>", "< or >")):
+        with pytest.raises(ApprovalError, match=msg):
+            release_title(bad, options)
