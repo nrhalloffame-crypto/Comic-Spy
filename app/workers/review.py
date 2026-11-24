@@ -52,7 +52,8 @@ Give work_summary.rules one entry for EVERY rule ID in your briefing."""
 
 
 def storyboard_text(sb: Storyboard, timeline: dict | None = None) -> str:
-    lines = [f"Format {sb.format_id.value if sb.format_id else '-'}; film: {sb.screen_release}; comic: {sb.comic_issue}"]
+    lines = [f"Format {sb.format_id.value if sb.format_id else '-'}; film: {sb.screen_release}; comic: {sb.comic_issue}",
+             "Title options: " + " | ".join(sb.editorial.title_options)]
     for b in sb.beats:
         when = timeline.get(b.beat_id) if timeline else None
         t = f"{when[0]:.1f}-{when[1]:.1f}s" if when else f"{b.short.start:g}-{b.short.end:g}s (planned)"
@@ -65,7 +66,9 @@ def claims_text(claims: list[dict]) -> str:
 
 
 def rubric_for(rules: str | None) -> dict[str, str]:
-    return {**RUBRIC, **RULES_CHECK} if rules else dict(RUBRIC)
+    from app.workers import packaging
+
+    return {**RUBRIC, **(RULES_CHECK if rules else {}), **packaging.review_check()}
 
 
 def build_prompt(sb: Storyboard, claims: list[dict], timeline: dict | None = None, rules: str | None = None) -> str:
@@ -104,7 +107,7 @@ def parse_review(data: dict, rubric: dict[str, str] | None = None) -> tuple[dict
     for k, ok in checks.items():
         if not ok and not any(k.replace("_", " ") in x["defect"].lower() for x in defects):
             defects.append({"beat_id": None, "start": 0.0, "defect": f"rubric check failed: {k} ({rubric[k]})",
-                            "owner": "script" if k == "rules_followed" else "production",
+                            "owner": "script" if k in ("rules_followed", "packaging_delivered") else "production",
                             "required_change": "review and fix before release"})
     summary = data.get("work_summary") if isinstance(data.get("work_summary"), dict) else {}
     lesson = (summary.get("lesson_proposed") or data.get("lesson_note") or "").strip() or None

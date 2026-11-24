@@ -21,16 +21,16 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from app.composition import COMPOSITION_RULES, SHOT_GUIDE
 from app.adapters.http import ProviderError
 from app.adapters.models import ClaudeClient
+from app.composition import COMPOSITION_RULES, SHOT_GUIDE
 from app.contracts.common import FORMAT_TARGETS, FormatId, KristenPose
 from app.contracts.handoffs import PANEL_PURPOSES, ResearchBrief, Storyboard
 from app.contracts.references import MAX_QUOTE_WORDS
 from app.knowledge.brief import build_briefing
 from app.knowledge.report import check_summary, with_summary
 from app.knowledge.report import normalize as normalize_summary
-from app.workers import fixtures
+from app.workers import fixtures, packaging
 from app.workers.base import Blocked, Context, Done, TransientError, register_revision
 
 MAX_WORDS_PER_SECOND = 2.8   # speakable narration pace for a 25-second Short
@@ -332,9 +332,10 @@ def build_storyboard(draft: dict, *, ep: dict, brief: ResearchBrief, brief_revis
         else:
             refs.append({"reference_id": rid, "technique": r.get("technique") or "", "beat_id": f"B{num:02d}"})
 
-    titles = [t for t in draft.get("title_options") or [] if t][:2]
+    titles = [t.strip() for t in draft.get("title_options") or [] if t and t.strip()][:2]
     if len(titles) < 2:
         problems.append("give two title options")
+    problems += packaging.title_problems(titles, ep.get("character"))
     if problems:
         return None, problems
 
@@ -400,7 +401,8 @@ class ScriptHandler:
         if not ctx.live:
             sb = fixtures.storyboard(code, number, f"{publisher} · {character}", ctx.claim.input_revision_id, version)
             return ScriptResult(sb)
-        ep = {"code": code, "number": number, "playlist": f"{publisher} · {character}", "topic": topic, "film": film}
+        ep = {"code": code, "number": number, "playlist": f"{publisher} · {character}", "topic": topic, "film": film,
+              "character": character}
         brief_rev = revising[0].brief_revision_id if revising else ctx.claim.input_revision_id
         return self._draft_live(ctx, ep, ResearchBrief.model_validate(row[1]), version, brief_rev, revising)
 
@@ -448,7 +450,7 @@ class ScriptHandler:
                                  extra=" ".join(c["statement"] for c in claims)[:1500])
         ctx.log("briefed", search=brief_k.mode, rules=brief_k.rule_ids, context=[h.ref for h in brief_k.context],
                 error=brief_k.error)
-        system = f"{SYSTEM}\n\n{brief_k.text()}"
+        system = "\n\n".join(x for x in (SYSTEM, packaging.script_text(), brief_k.text()) if x)
         schema = with_summary(DRAFT_SCHEMA)
         revision = 1 + (ctx.conn.execute(
             """SELECT count(*) FROM document_revisions r JOIN documents d ON d.id = r.document_id
