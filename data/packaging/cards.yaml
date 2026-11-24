@@ -1,0 +1,62 @@
+# Packaging cards: how Agent 2 names a Short and sets up its opening and thumbnail frames, and what Agent 4 checks.
+# From research on 2026-11-24 (sources per card). status: proposed until the editor approves; while proposed they
+# are not used. Once approved, Agent 2 gets every card in its instructions on every episode (not left to search),
+# the script check enforces the title length and character name, and Agent 4 checks the title is delivered.
+# Facts behind the cards:
+# - Titles can be 100 characters, but the mobile Shorts feed cuts them around 40 and mobile search around 55-60.
+# - In the swipe feed viewers see the video, not a thumbnail; the frame a creator picks shows in search, hashtag and
+#   audio pages and on the channel page (YouTube Help). Shorts frames are picked in the YouTube app or Studio.
+# - YouTube reports "Viewed (vs. swiped away)" for every Short: the opening seconds decide whether it is watched.
+# - YouTube removes "egregious clickbait": a title or thumbnail promising something the video doesn't deliver.
+status: proposed
+max_title_chars: 55
+cards:
+  - id: PK-01
+    title: "Name the character first"
+    principle: "Viewers decide in a moment and the feed shows only the first ~40 characters, so the character a fan would search for comes first."
+    agent2: "Put the character's name (as fans know them, e.g. 'Spider-Man', 'Flash Thompson') in the first few words of both titles."
+    agent4: "At least one title names the episode's character within its first 40 characters."
+    done_wrong: "'The surprising history behind a famous high school rivalry' (the character never appears)."
+    sources: "vidIQ, Shorts titles (feed truncates ~40 chars); Wild & Free Tools, keyword in the first 3-5 words"
+  - id: PK-02
+    title: "Short enough to read whole: 55 characters at most"
+    principle: "The point has to land before the cut-off: the whole title fits in mobile search, and the question or claim fits in the first 40."
+    agent2: "Each title is 55 characters or fewer; the curiosity part sits in the first 40. No hashtags or emoji in the title (#Shorts and tags go in the description)."
+    agent4: "Both titles are 55 characters or fewer (checked in code too)."
+    done_wrong: "'In Spider-Man (2002) Flash Thompson throws a punch but did you know he was in Amazing Fantasy #15' (98 characters)."
+    sources: "vidIQ (practical target 20-40); OutlierKit and FluxNote (mobile shows ~48-60)"
+  - id: PK-03
+    title: "Open a curiosity gap the Short closes"
+    principle: "A specific question or surprising contrast makes viewers want the answer, but the video must answer it: a promise the video doesn't keep is clickbait, which YouTube removes."
+    agent2: "Write one title as Kristen's question and one as the surprising claim, each answered by the payoff (P4/P5). Use only what the verified claims support: no 'first ever', 'secret' or 'nobody knows' unless a claim says so."
+    agent4: "Each title's question or claim is answered in the video, and nothing in it overstates the claims."
+    done_wrong: "'Marvel HID this from fans' when the Short shows a documented first appearance."
+    sources: "YouTube, egregious clickbait enforcement (Dec 2024); vidIQ hooks (curiosity, one idea)"
+  - id: PK-04
+    title: "One specific detail beats a vague promise"
+    principle: "A concrete anchor (a year, an issue, a named moment) makes the title believable and searchable."
+    agent2: "Give at least one title a concrete anchor from the claims: the comic's year, the issue, or the named moment (e.g. 'since 1962', 'issue #15')."
+    agent4: "The anchor in the title matches the verified claims exactly."
+    done_wrong: "'Spider-Man's rivalry goes way back' (back to when?)."
+    sources: "CMU web best practices (one keyword plus a hook); vidIQ (specific beats generic)"
+  - id: PK-05
+    title: "The first second shows the subject and asks the question"
+    principle: "Whether a viewer stays or swipes is decided in the first one to two seconds, which YouTube measures as Viewed vs swiped away."
+    agent2: "Compose P1 so the character in question is large and recognisable at phone size beside Kristen, and make Kristen's first spoken line the question in 10 words or fewer, with no greeting or channel intro."
+    agent4: "In the first two seconds you can tell who the Short is about and what it asks."
+    done_wrong: "Opening on a wide, dim clue board while Kristen says 'Hey detectives, welcome back to Comic Spy'."
+    sources: "YouTube Help, Viewed (vs. swiped away); vidIQ hooks (payoff in frame 1, 5-10 words)"
+  - id: PK-06
+    title: "Make the reveal panel work as the thumbnail"
+    principle: "The thumbnail of a Short is a frame picked from it, shown in search, hashtag pages and on the channel page; the reveal (P4) is the frame that sells the video when it reads as a still."
+    agent2: "Compose P4 so, as a still at phone size, both halves and the one connecting detail read without narration: two clear subjects, high contrast, the circled detail large."
+    agent4: "Paused on P4, the comparison is clear without sound; note the time of the best frame in your summary for the editor to pick in the YouTube app."
+    done_wrong: "A P4 where the matching detail is a small figure in a crowded corner."
+    sources: "YouTube Help, Add video thumbnails (Shorts use a frame); vidIQ, Shorts thumbnails"
+  - id: PK-07
+    title: "Two titles, two different angles"
+    principle: "The editor chooses the title; two versions of the same sentence give no real choice."
+    agent2: "Title option 1 is Kristen's question; option 2 states the surprising answer or contrast. Both follow PK-01 to PK-04."
+    agent4: "The two titles take different angles (question vs statement)."
+    done_wrong: "'Is Flash in Amazing Fantasy #15?' and 'Was Flash in Amazing Fantasy #15?'"
+    sources: "Comic Spy approval flow (the editor picks the title)"

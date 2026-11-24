@@ -1,0 +1,49 @@
+"""Packaging cards (titles, opening and reveal frames): inactive until approved, then pinned and checked."""
+import pytest
+import yaml
+
+from app.workers import packaging
+
+
+@pytest.fixture
+def approved(monkeypatch):
+    data = {**yaml.safe_load(packaging.CARDS.read_text()), "status": "approved"}
+    monkeypatch.setattr(packaging, "_data", lambda: data)
+
+
+def test_cards_file_is_complete_and_proposed():
+    data = yaml.safe_load(packaging.CARDS.read_text())
+    assert data["status"] == "proposed" and data["max_title_chars"] == 55
+    ids = [c["id"] for c in data["cards"]]
+    assert ids == [f"PK-{i:02d}" for i in range(1, 8)]
+    for c in data["cards"]:
+        assert all(c[k] for k in ("title", "principle", "agent2", "agent4", "done_wrong", "sources"))
+
+
+def test_nothing_changes_while_proposed():
+    assert not packaging.approved()
+    assert packaging.script_text() == "" and packaging.review_check() == {}
+    assert packaging.title_problems(["x" * 90, "#Shorts"], "Flash Thompson") == []
+
+
+def test_approved_cards_are_pinned_and_checked(approved):
+    text = packaging.script_text()
+    assert text.startswith("PACKAGING") and "[PK-01] Name the character first" in text and "[PK-07]" in text
+    assert list(packaging.review_check()) == ["packaging_delivered"]
+    good = ["Was Flash Thompson in Spider-Man's first comic?", "Flash has bullied Peter since 1962"]
+    assert packaging.title_problems(good, "Flash Thompson") == []
+    long = ["Flash Thompson " + "and the long story of a rivalry that goes way back", "Peter's bully, #Shorts"]
+    problems = packaging.title_problems(long, "Flash Thompson")
+    assert any("title 1 is 65 characters" in p for p in problems) and any("hashtag" in p for p in problems)
+    nameless = ["A rivalry older than you think", "This bully goes back to 1962"]
+    assert any("names Flash Thompson" in p for p in packaging.title_problems(nameless, "Flash Thompson"))
+    assert packaging.title_problems(["Spider-Man's oldest rival", "x"], "Spider-Man (Peter Parker)") == []
+
+
+def test_agent4_rubric_gains_the_packaging_check(approved):
+    from app.workers.review import parse_review, rubric_for
+
+    rubric = rubric_for(None)
+    assert "packaging_delivered" in rubric and "rules_followed" not in rubric
+    _, defects, _ = parse_review({"checks": {k: True for k in rubric} | {"packaging_delivered": False}}, rubric)
+    assert defects[0]["owner"] == "script" and "packaging_delivered" in defects[0]["defect"]
