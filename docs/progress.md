@@ -85,3 +85,6 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
     lesson approved from a real Short
   - ⬜ merchandising (Associates) live
 - ⬜ **Milestone 5 · Production readiness:** backup restore, rollback rehearsal, second episode (CS-002), sign-off.
+- ✅ Packaging cards PK-01..07 approved (2026-11-24): titles and opening/reveal frames; the editor picks the
+  YouTube title at release (`scripts/release_private.sh CODE RENDER SHA "title"`). CS-001 title chosen:
+  "Flash has bullied Peter since 1962".

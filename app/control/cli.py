@@ -659,7 +659,8 @@ def pending() -> None:
 @click.argument("episode_code")
 @click.option("--render", "render_id", type=int, required=True)
 @click.option("--sha256", "sha", required=True, help="The checksum shown by `comic-spy pending`.")
-def approve_cmd(episode_code: str, render_id: int, sha: str) -> None:
+@click.option("--title", default=None, help="The YouTube title you picked (default: Agent 2's first option).")
+def approve_cmd(episode_code: str, render_id: int, sha: str, title: str | None) -> None:
     """Approve the exact final cut as the connected editor login and queue the private upload."""
     from app.control.approvals import approve
     from app.db import connect
@@ -674,7 +675,7 @@ def approve_cmd(episode_code: str, render_id: int, sha: str) -> None:
         raise click.UsageError("set YOUTUBE_CHANNEL_ID in .env before approving a live episode "
                                "(scripts/youtube_connect.sh adds it)")
     with connect(settings.database_url) as conn:
-        _echo_json(approve(conn, episode_code, render_id, sha, channel))
+        _echo_json(approve(conn, episode_code, render_id, sha, channel, title=title))
 
 
 # --- trace -------------------------------------------------------------------------

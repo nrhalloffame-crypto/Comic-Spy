@@ -1,6 +1,5 @@
 # Packaging cards: how Agent 2 names a Short and sets up its opening and thumbnail frames, and what Agent 4 checks.
-# From research on 2026-11-24 (sources per card). status: proposed until the editor approves; while proposed they
-# are not used. Once approved, Agent 2 gets every card in its instructions on every episode (not left to search),
+# From research on 2026-11-24 (sources per card). Approved by the editor 2026-11-24 ("Approve all seven"). Once approved, Agent 2 gets every card in its instructions on every episode (not left to search),
 # the script check enforces the title length and character name, and Agent 4 checks the title is delivered.
 # Facts behind the cards:
 # - Titles can be 100 characters, but the mobile Shorts feed cuts them around 40 and mobile search around 55-60.
@@ -8,7 +7,7 @@
 #   audio pages and on the channel page (YouTube Help). Shorts frames are picked in the YouTube app or Studio.
 # - YouTube reports "Viewed (vs. swiped away)" for every Short: the opening seconds decide whether it is watched.
 # - YouTube removes "egregious clickbait": a title or thumbnail promising something the video doesn't deliver.
-status: proposed
+status: approved
 max_title_chars: 55
 cards:
   - id: PK-01

@@ -90,7 +90,7 @@ class FakeScriptClaude:
                     "transition": None}
 
         draft = {"format_id": "F02", "format_reason": "r", "target_duration": 25, "hook": "h", "payoff": "p",
-                 "title_options": ["A", "B"],
+                 "title_options": ["What did Bruce Wayne learn from Ducard?", "Bruce Wayne trained his mind first"],
                  "panels": [panel("Why?", "walking_toward_camera"), panel(claims=c, labels=["Screen · film"]),
                             panel(claims=c, labels=["Comic · issue"]), panel(claims=c),
                             panel("Because.", "resting_crossed_paws")],
@@ -562,7 +562,7 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
         final_id, final_sha = conn.execute("SELECT id, sha256 FROM renders WHERE kind = 'final' "
                                            "AND storyboard_revision_id = %s", (rev_id,)).fetchone()
     with editor() as conn:
-        out = approve(conn, CODE, final_id, final_sha, "UC-COMICSPY")
+        out = approve(conn, CODE, final_id, final_sha, "UC-COMICSPY", title="  Flash has bullied Peter  since 1962 ")
     run_until_idle(publisher, settings, store, {"publish": pub})
     with publisher() as conn:
         status, ref = conn.execute("SELECT status, upload_session_ref FROM releases WHERE id = %s",
@@ -573,6 +573,7 @@ def test_live_research_needs_first_hand_confirmation(env, tmp_path):
     run_until_idle(publisher, settings, store, {"publish": pub})
     assert google.sessions == 1 and google.puts == 2                 # resumed, not re-uploaded
     assert google.meta["status"]["privacyStatus"] == "private"
+    assert google.meta["snippet"]["title"] == "Flash has bullied Peter since 1962"   # the editor's pick
     assert "original illustrated reconstructions" in google.meta["snippet"]["description"]
     with publisher() as conn:
         assert conn.execute("SELECT status, youtube_video_id FROM releases WHERE id = %s",
