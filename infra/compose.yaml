@@ -184,6 +184,32 @@ services:
       S3_PUBLIC_ENDPOINT_URL: http://localhost:9000   # preview links you can open on this computer
     volumes: ["../vault:/vault", "../build:/app/build"]
 
+  station:  # Production Station web app at http://localhost:8800 (scripts/station.sh); profile "station"
+    profiles: [station]
+    image: comic-spy-app:local
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      storage: {condition: service_started}
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      # Your own login (operator + editor), so approvals and notes record you, never a service login.
+      DATABASE_URL: postgresql://${OPERATOR_LOGIN:-}:${OPERATOR_PASSWORD:-}@db:5432/comicspy
+      S3_PUBLIC_ENDPOINT_URL: http://localhost:9000   # signed video/image links your browser opens
+      YOUTUBE_CHANNEL_ID: ${YOUTUBE_CHANNEL_ID:-}
+      # Claude chat (tab 7) only; no other provider key reaches the station.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      # Limits the spend meter compares against (same values the workers use).
+      RESEARCH_MAX_COST_USD: ${RESEARCH_MAX_COST_USD:-1.0}
+      IMAGE_SIZE: ${IMAGE_SIZE:-1K}
+      IMAGE_SPEND_LIMIT_USD: ${IMAGE_SPEND_LIMIT_USD:-250}
+      VOICE_SPEND_LIMIT_USD: ${VOICE_SPEND_LIMIT_USD:-20}
+      VIDEO_SPEND_LIMIT_USD: ${VIDEO_SPEND_LIMIT_USD:-20}
+      COURSE_SPEND_LIMIT_USD: ${COURSE_SPEND_LIMIT_USD:-15}
+    ports: ["127.0.0.1:8800:8800"]
+    command: ["station", "run", "--host", "0.0.0.0", "--port", "8800"]
+
   test:  # §2.4 local verification (scripts/verify_local.sh); uses a disposable comicspy_test database
     profiles: [tools]
     build: {context: .., dockerfile: infra/Dockerfile.test}

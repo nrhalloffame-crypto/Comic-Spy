@@ -25,6 +25,28 @@ scripts/trace_fixture.sh --fresh   # §1.3: CS-001 end to end; asks you to appro
 
 `trace_fixture.sh` does the §2.3 initialization: migrations, service logins, your login, `seed`, and queueing CS-001.
 
+### Production Station (web app)
+
+```bash
+scripts/station.sh            # builds, starts the stack and the station, opens http://localhost:8800
+scripts/station.sh --stop
+```
+
+Nine tabs: one per agent (1 Research · 2 Script · 3 Video · 4 Editorial · 5 Publishing · 6 Merch), **Claude chat**,
+**Approvals** and **History**. Each agent tab shows its steps (including the ones waiting on you), a live work log
+(refreshes every 5 seconds), its latest output, its jobs with **Retry**, and **Talk to Agent N**: notes saved for
+that agent's next run on the Short (they lead its briefing; Agent 3's go into the next panel drawings; Agent 2's
+become a rewrite request with **Rewrite with my notes**). **+ New project** starts the next slate topic.
+
+- **Credits:** the **Spend** button shows what each service has used against its limit, and every paid action
+  shows an estimated cost and asks first. Saving notes, approving and browsing are free.
+- **Approvals:** final cuts with the video, Agent 4's checks and the title choice (**Approve & upload private**),
+  animatics, panel images (approve or reject with a note) and research claims to check first-hand.
+- **Claude chat** reads the station's data and advises; it can't change anything. Each answer uses Anthropic
+  credits (`ANTHROPIC_API_KEY`).
+- The station signs in to the database as you (`OPERATOR_LOGIN`), listens on this Mac only, and holds no other
+  provider key. **Draw panels** is carried out by the render service, which holds the Vertex key (migration 0024).
+
 ### Live research (Milestone 3, Agent 1)
 
 ```bash
@@ -210,7 +232,7 @@ Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console 
 
 ### Migration version
 
-The schema is at **0019** (`cs db version`):
+The schema is at **0024** (`cs db version`):
 
 | Version | Adds |
 | --- | --- |
@@ -237,6 +259,7 @@ The schema is at **0019** (`cs db version`):
 | 0021_course_m7 | Animation course Module 7 "Host on location": any approved channel, module M7 |
 | 0022_course_unwatched | Course viewings where Gemini never saw the video are recorded as 'unwatched' and keep no notes |
 | 0023_course_practice_m7 | Practice runs for Module 7 (its cards build on M3's) |
+| 0024_station | Production Station: the editor's notes to each agent (used once, by its next run), drawing requests for the render service, Claude chat history with cost |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 

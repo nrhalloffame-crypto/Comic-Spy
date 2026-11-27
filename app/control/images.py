@@ -71,7 +71,7 @@ def estimate_cost(prices: ImagePrices, size: str, reference_images: int = 2) -> 
 
 
 def panel_prompt(sb: Storyboard, panel: Panel, beat_visuals: list[str], rejected_notes: list[str],
-                 direction: str | None = None) -> str:
+                 direction: str | None = None, editor_notes: list[str] | None = None) -> str:
     """direction replaces the storyboard's art direction (and its edit notes) when the editor rewrites it,
     for example to describe a scene without the names that set off Google's content filter. Kristen's
     panels never name the film or comic: they show her, and the names only invite the filter."""
@@ -100,6 +100,9 @@ def panel_prompt(sb: Storyboard, panel: Panel, beat_visuals: list[str], rejected
     if rejected_notes:
         lines.append("Earlier drafts of this panel were rejected by the editor. Fix this: "
                      + " ".join(f"({n})" for n in rejected_notes))
+    if editor_notes:
+        lines.append("The editor's notes for these drawings (follow them unless they would break the rules below): "
+                     + " ".join(f"({n})" for n in editor_notes))
     return "\n".join(lines) + "\n\n" + COMPOSITION_RULES + "\n\n" + RULES
 
 
@@ -167,8 +170,10 @@ def total_spend(conn) -> float:
 
 def generate(conn, store: ObjectStore, gemini, *, env: str, episode_code: str, panels: list[str] | None,
              model: str, size: str, prices: ImagePrices, spend_limit: float, max_attempts: int,
-             actor: str, direction: str | None = None) -> list[PanelOutcome]:
-    """conn must be in autocommit mode: each panel's records commit on their own, so a request that was
+             actor: str, direction: str | None = None,
+             editor_notes: list[str] | None = None) -> list[PanelOutcome]:
+    """editor_notes: the editor's station notes for Agent 3 on this Short (added to every panel's prompt).
+    conn must be in autocommit mode: each panel's records commit on their own, so a request that was
     paid for is recorded even if a later one fails."""
     episode_id, live, rev_id, revision, content = _current(conn, episode_code)
     if not live:
@@ -222,7 +227,7 @@ def generate(conn, store: ObjectStore, gemini, *, env: str, episode_code: str, p
                     refs[pose] = _kristen_reference(conn, store, pose, tmp)
             visuals = [b.graphic_instructions for b in sb.beats if b.panel_id == pid and b.graphic_instructions]
             notes = [h[3] for h in history if h[2] == "rejected" and h[3]]
-            prompt = panel_prompt(sb, panel, visuals[:3], notes[-2:], direction)
+            prompt = panel_prompt(sb, panel, visuals[:3], notes[-2:], direction, editor_notes)
             attempt = (history[-1][0] if history else 0) + 1
             try:
                 res = gemini.generate_image(model, prompt, [refs[p] for p in poses], prices=prices,

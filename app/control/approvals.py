@@ -136,3 +136,43 @@ def awaiting_approval(conn) -> list[tuple]:
              AND EXISTS (SELECT 1 FROM reviews v WHERE v.render_id = r.id AND v.stage = 'final' AND v.decision = 'pass')
              AND NOT EXISTS (SELECT 1 FROM approvals ap WHERE ap.render_id = r.id AND ap.invalidated_at IS NULL)
            ORDER BY r.created_at""").fetchall()
+
+
+def release_channel(conn, settings, episode_code: str) -> str:
+    """The channel an approved cut uploads to: YOUTUBE_CHANNEL_ID; fixtures may use the fixture channel."""
+    live = conn.execute("SELECT live FROM episodes WHERE episode_code = %s", (episode_code,)).fetchone()
+    live = bool(live and live[0]) or settings.providers.value == "live"
+    # A live episode is only ever released to the real channel; fixtures may use the fixture channel.
+    channel = settings.youtube_channel_id or (None if live else "FIXTURE-CHANNEL")
+    if not channel:
+        raise ApprovalError("set YOUTUBE_CHANNEL_ID in .env before approving a live episode "
+                            "(scripts/youtube_connect.sh adds it)")
+    return channel
+
+
+def approve_newest_animatic(conn, episode_code: str, actor: str, render_id: int | None = None) -> dict:
+    """Editor: approve the newest animatic of the current storyboard (render_id, when given, must be it).
+    Clears its narration for production and re-queues the final cut if it was waiting."""
+    from app.control.queue import retry
+
+    row = conn.execute("""SELECT r.id, r.sha256 FROM renders r JOIN episodes e ON e.id = r.episode_id
+                          WHERE e.episode_code = %s AND r.kind = 'animatic'
+                            AND r.storyboard_revision_id = e.current_storyboard_revision_id
+                          ORDER BY r.id DESC LIMIT 1""", (episode_code,)).fetchone()
+    if row is None:
+        raise ApprovalError(f"{episode_code} has no animatic for its current storyboard yet")
+    newest, sha = row
+    if render_id is not None and render_id != newest:
+        raise ApprovalError(f"animatic {render_id} is no longer the newest for {episode_code} (now {newest}); "
+                            "watch the newest one first")
+    cleared = conn.execute("SELECT approve_animatic(%s, %s)", (newest, sha)).fetchone()[0]
+    job = conn.execute("""SELECT j.id, j.status FROM jobs j JOIN episodes e ON e.id = j.episode_id
+                          WHERE e.episode_code = %s AND j.stage = 'render'
+                            AND j.input_revision_id = e.current_storyboard_revision_id
+                          ORDER BY j.created_at DESC LIMIT 1""", (episode_code,)).fetchone()
+    requeued = None
+    if job and job[1] in ("blocked", "exhausted"):
+        retry(conn, job[0], actor)
+        requeued = job[0]
+    return {"render_id": newest, "sha256": sha, "narration_cleared": cleared,
+            "final_job": job[0] if job else None, "final_job_status": "requeued" if requeued else (job[1] if job else None)}

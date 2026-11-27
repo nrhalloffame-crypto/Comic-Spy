@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comic Spy Production Station</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">CS</div>
+    <div>
+      <div class="title">Comic Spy Production Station</div>
+      <div class="sub" id="who">connecting…</div>
+    </div>
+  </div>
+  <div class="controls">
+    <label for="episode" class="muted small">Short</label>
+    <select id="episode"></select>
+    <button id="spend-btn" class="ghost" type="button" aria-expanded="false" aria-controls="spend">Spend</button>
+    <button id="new-project" class="primary" type="button">+ New project</button>
+  </div>
+</header>
+<section id="spend" class="spend" hidden aria-label="Spend by service"></section>
+<nav class="tabs" id="tabs" aria-label="Station tabs"></nav>
+<main id="main" tabindex="-1"></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <h2 id="confirm-title">Confirm</h2>
+    <p id="confirm-text"></p>
+    <p id="confirm-cost" class="cost"></p>
+    <div class="row end">
+      <button value="cancel" class="ghost" type="submit">Cancel</button>
+      <button value="ok" class="primary" id="confirm-ok" type="submit">Go ahead</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="projects" class="wide">
+  <form method="dialog">
+    <h2>New project</h2>
+    <p class="muted">Pick the next Short from the slate. Starting it makes it live and queues Agent 1, which uses your Anthropic and Firecrawl credits.</p>
+    <label for="topic-q" class="small muted">Search character, film or topic</label>
+    <input id="topic-q" type="search" autocomplete="off" placeholder="e.g. Spider-Man, Batman, CS-002">
+    <div id="topics" class="topics"></div>
+    <div class="row end"><button value="close" class="ghost" type="submit">Close</button></div>
+  </form>
+</dialog>
+
+<dialog id="prompt">
+  <form method="dialog">
+    <h2 id="prompt-title">Note</h2>
+    <label for="prompt-text" id="prompt-label" class="small muted">What should change?</label>
+    <textarea id="prompt-text" rows="4" maxlength="4000"></textarea>
+    <div class="row end">
+      <button value="cancel" class="ghost" type="submit">Cancel</button>
+      <button value="ok" class="primary" type="submit">Send</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
