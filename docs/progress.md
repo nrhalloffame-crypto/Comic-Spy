@@ -47,6 +47,10 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
 - 🟡 **Final cut and Agent 4:** animatic approval clears narration, final render with captions file and manifest, Gemini watches the cut against storyboard, claims and rubric (`scripts/final_cut.sh`, migration 0013).
 - 🟡 **Private YouTube upload:** one-time sign-in (`scripts/youtube_connect.sh`), approval by checksum, resumable private upload that reconciles instead of re-uploading (`scripts/release_private.sh`).
 
+- 🟡 **Production Station (web app):** `scripts/station.sh` serves nine tabs at http://localhost:8800: one per agent
+  (steps, live log, output, jobs and retry, notes for the next run), Claude chat (read and advise), Approvals and
+  History; spend meter and cost confirmation on paid actions (migration 0024). First use on the owner's Mac pending.
+
 ## Animation course (docs/plan/animation_course.md)
 - ✅ Plan approved; ✅ Gate 1 catalogue approved (189 videos)
 - ✅ Phase 2 notes: all 189 videos (#120 re-watched 2026-11-22)

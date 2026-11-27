@@ -26,6 +26,7 @@ class Briefing:
     rules: list[Hit] = field(default_factory=list)
     context: list[Hit] = field(default_factory=list)
     handoffs: list[dict] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)   # the editor's station notes for this agent and Short
     mode: str = "none"
     error: str | None = None
 
@@ -35,6 +36,9 @@ class Briefing:
 
     def text(self, max_body: int = 900) -> str:
         parts = ["COMIC SPY RULES FOR THIS JOB — you must follow these.", PRECEDENCE]
+        if self.notes:
+            parts.append("THE EDITOR'S NOTES FOR YOU ON THIS SHORT (highest authority; follow every one, and say in "
+                         "your summary how you applied each):\n" + "\n".join(f"- {n}" for n in self.notes))
         if self.rules:
             for h in self.rules:
                 label = "approved lesson" if h.kind == "lesson" else "house rule"
@@ -93,4 +97,35 @@ def build_briefing(conn, settings, stage: str, episode_id: int, *, attempt_id=No
     except Exception as exc:   # retrieval must never stop production: fall back to the playbook
         log.warning("briefing for %s failed: %r", stage, exc)
         b = Briefing(stage, error=repr(exc)[:300])
+    b.notes = editor_notes(conn, stage, episode_id, attempt_id)
     return b
+
+
+def editor_notes(conn, stage: str, episode_id: int, attempt_id=None) -> list[str]:
+    """The editor's station notes (migration 0024) for this stage's agent on this Short, oldest first: the unused
+    ones, plus those an earlier attempt of the same job used (a retry keeps the notes it was given). With an
+    attempt, unused notes are marked used by it."""
+    from app.station.catalog import AGENT_OF_STAGE
+
+    agent = AGENT_OF_STAGE.get(stage)
+    if agent is None:
+        return []
+    try:
+        with conn.transaction():
+            if callable(attempt_id):
+                attempt_id = attempt_id()
+            rows = conn.execute(
+                """SELECT n.id, n.note, n.used_at IS NULL FROM station_notes n
+                   WHERE n.episode_id = %s AND n.agent = %s
+                     AND (n.used_at IS NULL OR n.used_by IN (
+                          SELECT 'job attempt ' || a.id FROM job_attempts a
+                          WHERE a.job_id = (SELECT job_id FROM job_attempts WHERE id = %s)))
+                   ORDER BY n.id""", (episode_id, agent, attempt_id)).fetchall()
+            fresh = [r[0] for r in rows if r[2]]
+            if fresh and attempt_id is not None:
+                conn.execute("UPDATE station_notes SET used_by = %s, used_at = now() WHERE id = ANY(%s)",
+                             (f"job attempt {attempt_id}", fresh))
+    except Exception as exc:   # a missing table (older database) must not stop production
+        log.warning("station notes for %s failed: %r", stage, exc)
+        return []
+    return [r[1] for r in rows]

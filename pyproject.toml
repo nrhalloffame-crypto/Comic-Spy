@@ -29,6 +29,9 @@ comic-spy = "app.control.cli:main"
 [tool.setuptools.packages.find]
 include = ["app*"]
 
+[tool.setuptools.package-data]
+"app.station" = ["static/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: renders media with FFmpeg"]

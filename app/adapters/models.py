@@ -96,3 +96,26 @@ class ClaudeClient:
         if not isinstance(data, dict):
             raise ProviderError("anthropic", "request", "reply was not a JSON object", cost=cost)
         return StructuredResult(data, Usage(tin, tout, cost), resp.get("model", self.model), stop)
+
+    def chat(self, *, system: str, messages: list[dict[str, str]], max_tokens: int = 2000) -> "ChatResult":
+        """Plain-text conversation (the station's Claude chat): no tools, so it can only read and advise."""
+        payload = {"model": self.model, "max_tokens": max_tokens, "system": system,
+                   "messages": [{"role": m["role"], "content": m["content"]} for m in messages]}
+        resp = self._post("anthropic", self.url, payload,
+                          {"x-api-key": self._key, "anthropic-version": API_VERSION}, self.timeout)
+        usage = resp.get("usage") or {}
+        tin, tout = int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0))
+        cost = round((tin * self.price_in + tout * self.price_out) / 1_000_000, 6)
+        text = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text").strip()
+        if resp.get("stop_reason") == "refusal" or not text:
+            raise ProviderError("anthropic", "request", "Claude didn't return an answer", cost=cost)
+        if resp.get("stop_reason") == "max_tokens":
+            text += "\n\n(The answer was cut off at its length limit; ask me to continue.)"
+        return ChatResult(text, Usage(tin, tout, cost), resp.get("model", self.model))
+
+
+@dataclass(frozen=True)
+class ChatResult:
+    text: str
+    usage: Usage
+    model: str
