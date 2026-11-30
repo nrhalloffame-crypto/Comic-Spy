@@ -7,6 +7,7 @@ service's checks and storage, the new final render, and Agent 4's final review. 
 import json
 import shutil
 import subprocess
+import uuid
 
 import pytest
 
@@ -55,7 +56,8 @@ def _base_final(owner_url, store, settings) -> int:
 
     settings.render_tmp_dir.mkdir(parents=True, exist_ok=True)
     captions = write_fixture_captions(settings.render_tmp_dir / "base.vtt")
-    key = "test/episodes/CS-001/render/r1/a99/base.vtt"
+    tag = uuid.uuid4().hex[:8]   # each test makes its own base cut
+    key = f"test/episodes/CS-001/render/r1/a99/base-{tag}.vtt"
     obj = store.put_immutable(key, captions, "text/vtt")
     with psycopg.connect(owner_url, autocommit=True) as conn:
         r = conn.execute("""SELECT r.episode_id, r.storyboard_revision_id, r.manifest_revision_id, r.media_asset_id,
@@ -66,9 +68,9 @@ def _base_final(owner_url, store, settings) -> int:
         assert r, "test_trace should have left CS-001 with a final cut"
         cap = conn.execute("""INSERT INTO assets (asset_key, episode_id, kind, object_key, sha256, content_type,
                                                   byte_size, provenance, created_by)
-                              VALUES ('CS-001-PRACTICE-TEST-BASE-VTT', %s, 'captions', %s, %s, 'text/vtt', %s,
+                              VALUES (%s, %s, 'captions', %s, %s, 'text/vtt', %s,
                                       '{"origin": "test"}', 'test') RETURNING id""",
-                           (r[0], key, obj.sha256, obj.byte_size)).fetchone()[0]
+                           (f"CS-001-PRACTICE-TEST-BASE-{tag}-VTT", r[0], key, obj.sha256, obj.byte_size)).fetchone()[0]
         return conn.execute("""INSERT INTO renders (episode_id, kind, storyboard_revision_id, manifest_revision_id,
                                    renderer_image, ffmpeg_build, settings, media_asset_id, captions_asset_id, sha256,
                                    checks)
