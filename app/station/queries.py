@@ -250,6 +250,28 @@ def _animatic(conn, ep: dict) -> dict | None:
            ORDER BY r.id DESC LIMIT 1""", (ep["id"], ep["current_storyboard_revision_id"])))
 
 
+def _final(conn, ep: dict) -> dict | None:
+    """The Short's newest final cut, and the practice video it came from when it is one."""
+    row = _one(conn.execute(
+        """SELECT r.id, r.sha256, r.settings->>'file' AS practice_file, r.created_at,
+                  (SELECT v.decision FROM reviews v WHERE v.render_id = r.id AND v.stage = 'final'
+                   ORDER BY v.id DESC LIMIT 1) AS review
+           FROM renders r WHERE r.episode_id = %s AND r.kind = 'final' ORDER BY r.id DESC LIMIT 1""", (ep["id"],)))
+    if row:
+        row["video"] = f"/media/render/{row['id']}"
+    return row
+
+
+def practice_cuts(conn, ep: dict) -> list[dict]:
+    """Practice videos for this Short (from the animation course), with their grades and a link to watch them."""
+    from app.control.promote import practice_cuts as cuts
+
+    out = cuts(conn, ep["id"])
+    for c in out:
+        c["url"] = f"/practice/{ep['code']}/{c['file']}"
+    return out
+
+
 def _release(conn, episode_id: int) -> dict | None:
     return _one(conn.execute(
         """SELECT rl.status, rl.youtube_video_id, rl.metadata_snapshot->>'title' AS title, rl.updated_at
@@ -332,7 +354,8 @@ def agent_view(conn, settings, code: str, num: int) -> dict:
         steps.append(_job_step(jobs, "render"))
         output = {"kind": "images", "images": [{**i, "url": f"/media/image/{i['id']}" if i["outcome"] == "generated"
                                                  else None} for i in imgs],
-                  "animatic": f"/media/render/{anim['id']}" if anim else None}
+                  "animatic": f"/media/render/{anim['id']}" if anim else None,
+                  "practice": practice_cuts(conn, ep), "final": _final(conn, ep)}
         open_task = next((t for t in tasks(conn, ep["id"]) if t["status"] in ("queued", "running")), None)
         missing = [p for p in PANELS if not any(i["panel_id"] == p and i["status"] in ("proposed", "approved")
                                                     for i in imgs)]
@@ -406,8 +429,8 @@ def agents_summary(conn, code: str) -> list[dict]:
 def approvals(conn) -> dict:
     """Everything waiting on the editor, across every Short."""
     finals = []
-    for code, render_id, sha, _key in conn.execute(
-            """SELECT e.episode_code, r.id, r.sha256, a.object_key
+    for code, render_id, sha, practice_file in conn.execute(
+            """SELECT e.episode_code, r.id, r.sha256, r.settings->>'file'
                FROM renders r JOIN episodes e ON e.id = r.episode_id JOIN assets a ON a.id = r.media_asset_id
                WHERE r.kind = 'final'
                  AND EXISTS (SELECT 1 FROM reviews v WHERE v.render_id = r.id AND v.stage = 'final' AND v.decision = 'pass')
@@ -423,7 +446,7 @@ def approvals(conn) -> dict:
             """SELECT decision, release_checks, created_at FROM reviews WHERE render_id = %s AND stage = 'final'
                ORDER BY id DESC LIMIT 1""", (render_id,)))
         finals.append({"code": code, "character": ep["character"], "topic": ep["topic"], "render_id": render_id,
-                       "sha256": sha, "video": f"/media/render/{render_id}",
+                       "sha256": sha, "video": f"/media/render/{render_id}", "practice_file": practice_file,
                        "titles": (content.get("editorial") or {}).get("title_options", []),
                        "review": review})
     animatics = []

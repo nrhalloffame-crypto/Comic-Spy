@@ -207,6 +207,8 @@ services:
       VOICE_SPEND_LIMIT_USD: ${VOICE_SPEND_LIMIT_USD:-20}
       VIDEO_SPEND_LIMIT_USD: ${VIDEO_SPEND_LIMIT_USD:-20}
       COURSE_SPEND_LIMIT_USD: ${COURSE_SPEND_LIMIT_USD:-15}
+    volumes:
+      - ../build/renders:/app/build/renders:ro   # practice videos, so you can watch one before using it
     ports: ["127.0.0.1:8800:8800"]
     command: ["station", "run", "--host", "0.0.0.0", "--port", "8800"]
 

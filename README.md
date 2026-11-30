@@ -40,6 +40,11 @@ become a rewrite request with **Rewrite with my notes**). **+ New project** star
 
 - **Credits:** the **Spend** button shows what each service has used against its limit, and every paid action
   shows an estimated cost and asks first. Saving notes, approving and browsing are free.
+- **Use a practice cut as the final cut:** Agent 3's tab lists the animation course's practice videos with their
+  grades (**Watch this video**, **Use as final cut**); in Terminal, `scripts/use_practice_cut.sh CS-001
+  practice-M3-a4-20261122-144207.mp4`. The exact file becomes the final cut (the old one stays in history) and goes
+  through Agent 4's full final review before it can reach Approvals. It reuses the final cut's captions and rights
+  list, so the Short needs a final cut for its current storyboard; cuts with AI video clips are refused.
 - **Approvals:** final cuts with the video, Agent 4's checks and the title choice (**Approve & upload private**),
   animatics, panel images (approve or reject with a note) and research claims to check first-hand.
 - **Claude chat** reads the station's data and advises; it can't change anything. Each answer uses Anthropic
@@ -232,7 +237,7 @@ Ports are bound to `127.0.0.1` only: PostgreSQL `5432`, storage `9000` (console 
 
 ### Migration version
 
-The schema is at **0024** (`cs db version`):
+The schema is at **0025** (`cs db version`):
 
 | Version | Adds |
 | --- | --- |
@@ -260,6 +265,7 @@ The schema is at **0024** (`cs db version`):
 | 0022_course_unwatched | Course viewings where Gemini never saw the video are recorded as 'unwatched' and keep no notes |
 | 0023_course_practice_m7 | Practice runs for Module 7 (its cards build on M3's) |
 | 0024_station | Production Station: the editor's notes to each agent (used once, by its next run), drawing requests for the render service, Claude chat history with cost |
+| 0025_station_practice_cut | The station can ask the render service to use a practice video as the final cut |
 
 CI (`.github/workflows/ci.yml`) also runs everything on each pull request: tests, the Compose trace and `verify_local.sh`.
 
