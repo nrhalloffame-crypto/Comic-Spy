@@ -1,4 +1,5 @@
-"""Station requests the render service carries out (it alone holds the Vertex key): drawing panel images.
+"""Station requests the render service carries out: drawing panel images (it alone holds the Vertex key) and
+using a practice cut as the final cut (it can read ./build and writes renders).
 
 The render worker calls run_next() whenever it has no job to run. A request is claimed with SKIP LOCKED, so two
 render workers never take the same one; one that was left 'running' by a crash is failed after an hour so the
@@ -69,10 +70,16 @@ def run_next(connect, settings, store, gemini_factory=None) -> bool:
             args = json.loads(args) if isinstance(args, str) else (args or {})
             log.info("station task %s: %s for %s", task_id, kind, code)
             try:
-                if kind != "panel_images":
+                if kind == "panel_images":
+                    gemini = (gemini_factory or _gemini)(settings)
+                    result, cost = run_panel_images(conn, settings, store, gemini, task_id, code, episode_id, args,
+                                                    actor)
+                elif kind == "promote_practice":
+                    from app.control.promote import promote
+
+                    result, cost = promote(conn, store, settings, code, str(args.get("file") or ""), actor), 0.0
+                else:
                     raise RuntimeError(f"unknown request kind {kind}")
-                gemini = (gemini_factory or _gemini)(settings)
-                result, cost = run_panel_images(conn, settings, store, gemini, task_id, code, episode_id, args, actor)
                 _settle(conn, task_id, "done", result, None, cost)
             except Exception as exc:   # record it for the editor; the worker keeps running
                 log.warning("station task %s failed: %r", task_id, exc)

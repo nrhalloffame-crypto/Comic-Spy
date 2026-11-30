@@ -3,6 +3,7 @@ so the database records who acted, and every check the CLI makes applies here to
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from app.station import queries
 from app.station.catalog import BY_NUM
@@ -124,6 +125,31 @@ def draw_panels(conn, settings, code: str, panels: list[str] | None = None) -> d
         raise
     return {"task_id": task, "message": f"Drawing {len(wanted)} panel(s) for {code} (about ${est:.2f}). The render "
                                         "service picks it up within a few seconds; images appear in Approvals."}
+
+
+def use_practice_cut(conn, code: str, file: str) -> dict:
+    """Ask the render service to make a practice video this Short's final cut (app/control/promote.py)."""
+    from app.control.promote import NAME, practice_cuts
+
+    name = Path(str(file or "")).name
+    if not NAME.match(name):
+        raise ActionError("choose one of the practice videos listed")
+    ep = queries.episode(conn, code)
+    cut = next((c for c in practice_cuts(conn, ep["id"]) if c["file"] == name), None)
+    if cut is None:
+        raise ActionError(f"{name} wasn't made by a practice run for {code}")
+    if cut["clips"]:
+        raise ActionError(f"{name} contains AI video clips, which aren't cleared for release")
+    try:
+        with conn.transaction():
+            task = conn.execute("""INSERT INTO station_tasks (kind, episode_id, args) VALUES ('promote_practice', %s,
+                                   %s::jsonb) RETURNING id""", (ep["id"], json.dumps({"file": name}))).fetchone()[0]
+    except Exception as exc:
+        if getattr(exc, "sqlstate", None) == "23505":
+            raise ActionError(f"a practice-cut request for {code} is already waiting or running") from None
+        raise
+    return {"task_id": task, "message": f"Using {name} as {code}'s final cut. The render service checks and stores it "
+                                        "in a few seconds, then Agent 4 reviews it (watch Agent 4's tab)."}
 
 
 def retry_job(conn, job_id: int) -> dict:

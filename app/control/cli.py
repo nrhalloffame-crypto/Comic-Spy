@@ -397,6 +397,27 @@ def render_approve(episode_code: str, actor: str | None) -> None:
         click.echo("the final cut is queued after Editorial's animatic check")
 
 
+@render.command("use-practice")
+@click.argument("episode_code")
+@click.argument("file")
+@click.option("--as", "actor")
+def render_use_practice(episode_code: str, file: str, actor: str | None) -> None:
+    """Make a practice video (build/renders/<code>/practice-*.mp4) the Short's final cut, unchanged, and queue
+    Agent 4's final review. Runs in the render service. scripts/use_practice_cut.sh wraps it."""
+    from app.adapters.storage import store_from_settings
+    from app.control.promote import PromoteError, promote
+    from app.db import connect
+
+    settings = get_settings()
+    with connect(settings.database_url, autocommit=True) as conn:
+        try:
+            r = promote(conn, store_from_settings(settings), settings, episode_code, Path(file).name,
+                        _identity(actor))
+        except PromoteError as exc:
+            raise click.ClickException(str(exc)) from None
+    click.echo(r["message"])
+
+
 @render.command("wait")
 @click.argument("episode_code")
 @click.option("--stage", default="animatic", show_default=True)

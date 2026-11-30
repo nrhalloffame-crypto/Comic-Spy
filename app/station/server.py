@@ -95,7 +95,7 @@ class Station:
         path, query = url.path, {k: v[-1] for k, v in parse_qs(url.query).items()}
         try:
             if method == "GET":
-                return self.get(path, query)
+                return self.get(path, query, headers.get("range"))
             if method == "POST":
                 if headers.get(ACTION_HEADER.lower()) != "1":
                     return _err(403, "changes must come from the station page")
@@ -127,7 +127,7 @@ class Station:
 
     # --- reads -------------------------------------------------------------------------------------------------
 
-    def get(self, path: str, q: dict[str, str]) -> Response:
+    def get(self, path: str, q: dict[str, str], byte_range: str | None = None) -> Response:
         if path in ("/", "/index.html"):
             return self.static("index.html")
         if path == "/favicon.ico":
@@ -154,6 +154,8 @@ class Station:
             return _json(200, self._db(lambda c: queries.chat_messages(c, int(m.group(1)))))
         if m := re.fullmatch(r"/media/(render|image)/(\d+)", path):
             return self.media(m.group(1), int(m.group(2)))
+        if m := re.fullmatch(r"/practice/(CS-[0-9]{3,})/([^/]+)", path):
+            return self.practice_video(m.group(1), m.group(2), byte_range)
         return _err(404, "not found")
 
     def overview(self, conn, code: str | None) -> dict:
@@ -201,6 +203,32 @@ class Station:
         return Response(200, data, {"Content-Type": ctype or "application/octet-stream",
                                     "Cache-Control": "private, max-age=300"})
 
+    def practice_video(self, code: str, name: str, byte_range: str | None) -> Response:
+        """A practice video from build/renders (mounted read-only), so you can watch the exact file you pick.
+        Answers byte ranges, which Safari needs to play video."""
+        from app.control.promote import PromoteError, practice_file
+
+        try:
+            path = practice_file(code, name)
+        except PromoteError:
+            return _err(404, "no such practice video")
+        size = path.stat().st_size
+        headers = {"Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=300"}
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", (byte_range or "").strip())
+        if not m or (not m.group(1) and not m.group(2)):
+            return Response(200, path.read_bytes(), headers)
+        if m.group(1):
+            start = int(m.group(1))
+            end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+        else:   # the last N bytes
+            start, end = max(0, size - int(m.group(2))), size - 1
+        if start >= size or start > end:
+            return Response(416, b"", {**headers, "Content-Range": f"bytes */{size}"})
+        with path.open("rb") as f:
+            f.seek(start)
+            data = f.read(end - start + 1)
+        return Response(206, data, {**headers, "Content-Range": f"bytes {start}-{end}/{size}"})
+
     # --- changes -----------------------------------------------------------------------------------------------
 
     def post(self, path: str, d: dict) -> Response:
@@ -219,6 +247,7 @@ class Station:
                 "revise_storyboard": lambda c: actions.revise_storyboard(c, code),
                 "draw_panels": lambda c: actions.draw_panels(c, s, code, d.get("panels") or None),
                 "retry_job": lambda c: actions.retry_job(c, _int(d.get("job_id"), "job_id")),
+                "use_practice_cut": lambda c: actions.use_practice_cut(c, code, str(d.get("file") or "")),
             }.get(action)
             if run is None:
                 raise ActionError(f"unknown action {action!r}")

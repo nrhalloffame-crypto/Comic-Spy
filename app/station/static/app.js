@@ -282,9 +282,18 @@ function renderOutput(v) {
         h("figcaption", { class: "cap" }, h("span", {}, p), h("span", { class: "muted" }, i ? i.status : "")));
     })));
     if (o.animatic) box.append(h("div", { class: "row" }, h("a", { href: o.animatic, target: "_blank", rel: "noopener" }, "Watch the newest animatic")));
+    if (o.final) {
+      box.append(h("div", { class: "small mt" }, h("b", {}, "Final cut: "), `render ${o.final.id} · ${o.final.sha256.slice(0, 12)}…`,
+        o.final.practice_file ? ` · from ${o.final.practice_file}` : "",
+        ` · Agent 4: ${o.final.review ? o.final.review.toUpperCase() : "not reviewed yet"} · `,
+        h("a", { href: o.final.video, target: "_blank", rel: "noopener" }, "watch")));
+    }
+    if (o.practice && o.practice.length) box.append(practiceCuts(o.practice, o.final));
     for (const t of v.tasks.slice(0, 2)) {
       const res = t.result && t.result.panels ? t.result.panels.map((p) => `${p.panel}: ${p.drawn ? "drawn" : (p.skipped || p.error || "-")}`).join("; ") : "";
-      box.append(h("div", { class: "muted small" }, `Drawing request ${t.id}: ${t.status}${t.error ? ` · ${t.error}` : ""}${res ? ` · ${res}` : ""}`));
+      const what = t.kind === "promote_practice" ? `Practice-cut request ${t.id} (${(t.args && t.args.file) || ""})` : `Drawing request ${t.id}`;
+      const msg = t.result && t.result.message ? ` · ${t.result.message}` : "";
+      box.append(h("div", { class: `small ${t.status === "failed" ? "" : "muted"}` }, `${what}: ${t.status}${t.error ? ` · ${t.error}` : ""}${res ? ` · ${res}` : ""}${msg}`));
     }
   } else if (o.kind === "reviews") {
     if (!o.reviews.length) box.append(h("div", { class: "muted" }, "No reviews yet."));
@@ -300,6 +309,27 @@ function renderOutput(v) {
     box.append(h("div", { class: "muted" }, o.text || "Nothing yet."));
   }
   return box;
+}
+
+function practiceCuts(cuts, final) {
+  return h("div", { class: "stack mt" }, h("h2", {}, "Practice cuts"),
+    h("div", { class: "muted small" }, "Videos from the animation course. Using one makes that exact file the final cut; Agent 4 then gives it the full final review before it can reach Approvals."),
+    cuts.map((c) => {
+      const inUse = final && final.practice_file === c.file;
+      const g = c.grade;
+      const grade = g ? `course grade ${String(g.result || "").toUpperCase()} ${g.passed}/${g.graded}` + (g.improvement ? ` · ${g.improvement.replace(/_/g, " ")} than the cut before` : "") : "not graded";
+      const why = inUse ? "This is the final cut now" : (c.clips.length ? "Has AI video clips, which aren't cleared for release" : null);
+      return h("div", { class: "topic" },
+        h("div", { class: "grow" }, h("div", {}, h("b", {}, c.file)),
+          h("div", { class: "small muted" }, `${c.module} attempt ${c.attempt} · ${c.seconds ? `${c.seconds}s` : ""} · ${when(c.created_at)} · ${grade}`),
+          g && g.summary ? h("div", { class: "small" }, g.summary) : null,
+          h("a", { href: c.url, target: "_blank", rel: "noopener", class: "small" }, "Watch this video")),
+        h("button", { class: inUse ? "ghost" : "primary", type: "button", disabled: Boolean(why), title: why || "", onclick: async () => {
+          const ok = await confirmCost({ title: "Use as the final cut", ok: "Use this cut", account: "Google Cloud",
+            text: `Make ${c.file} ${S.episode}'s final cut, exactly as it is. The current final cut stays in history. Agent 4 then reviews it (rights, accuracy, captions); only if it passes does it appear in Approvals.` });
+          if (ok) act(() => api("/api/actions", { action: "use_practice_cut", episode: S.episode, file: c.file }));
+        } }, inUse ? "In use" : "Use as final cut"));
+    }));
 }
 
 function renderSummaries(list) {
@@ -362,6 +392,7 @@ function finalCard(f) {
     h("video", { src: f.video, controls: true, preload: "metadata", playsinline: true, "aria-label": `${f.code} final cut` }),
     h("div", { class: "side" },
       h("div", { class: "row" }, h("span", { class: "badge needs_you" }, "Final cut"), h("span", { class: "muted small mono" }, `${f.code} · render ${f.render_id} · ${f.sha256.slice(0, 12)}…`)),
+      f.practice_file ? h("div", { class: "notice" }, `This is your practice cut ${f.practice_file}, unchanged.`) : null,
       h("h3", {}, `${f.character}: ${f.topic}`), reviewChecks(f.review), fs,
       h("div", { class: "row" },
         h("button", { class: "primary", type: "button", onclick: async () => {

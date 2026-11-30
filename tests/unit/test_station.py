@@ -178,3 +178,33 @@ def test_static_files_ship_in_the_package():
 
     cfg = tomllib.loads((Path(__file__).resolve().parents[2] / "pyproject.toml").read_text())
     assert "static/*" in cfg["tool"]["setuptools"]["package-data"]["app.station"]
+
+
+def test_practice_videos_only_from_their_own_folder(tmp_path, monkeypatch):
+    from app.control import promote
+
+    monkeypatch.setattr(promote, "REPO_ROOT", tmp_path)
+    folder = tmp_path / "build" / "renders" / "CS-001"
+    folder.mkdir(parents=True)
+    good = folder / "practice-M3-a4-20261122-144207.mp4"
+    good.write_bytes(b"0123456789")
+    (tmp_path / "secret.mp4").write_bytes(b"x")
+    assert promote.practice_file("CS-001", "practice-M3-a4-20261122-144207.mp4") == good
+    assert promote.practice_file("CS-001", "../../practice-M3-a4-20261122-144207.mp4") == good   # name only
+    for bad in ("secret.mp4", "../../../secret.mp4", "practice-M3-a4-20261122-144208.mp4", ".env"):
+        with pytest.raises(promote.PromoteError):
+            promote.practice_file("CS-001", bad)
+
+    st = _station()
+    url = "/practice/CS-001/practice-M3-a4-20261122-144207.mp4"
+    r = st.handle("GET", url, LOCAL, b"")
+    assert r.status == 200 and r.body == b"0123456789" and r.headers["Accept-Ranges"] == "bytes"
+    r = st.handle("GET", url, {**LOCAL, "Range": "bytes=2-5"}, b"")
+    assert r.status == 206 and r.body == b"2345" and r.headers["Content-Range"] == "bytes 2-5/10"
+    r = st.handle("GET", url, {**LOCAL, "Range": "bytes=7-"}, b"")
+    assert r.status == 206 and r.body == b"789"
+    r = st.handle("GET", url, {**LOCAL, "Range": "bytes=-3"}, b"")
+    assert r.status == 206 and r.body == b"789"
+    assert st.handle("GET", url, {**LOCAL, "Range": "bytes=50-"}, b"").status == 416
+    assert st.handle("GET", "/practice/CS-001/secret.mp4", LOCAL, b"").status == 404
+    assert st.handle("GET", "/practice/CS-001/..%2Fsecret.mp4", LOCAL, b"").status == 404
