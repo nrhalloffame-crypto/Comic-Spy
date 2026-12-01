@@ -222,6 +222,26 @@ def decide_image(conn, code: str, panel: str, decision: str, note: str | None) -
     return {"message": f"{code} {panel} attempt {attempt} {decision}.{tail}"}
 
 
+def decide_cast3d(conn, slug: str, sha256: str, decision: str, note: str | None) -> dict:
+    """Approve or reject a 3D cast model by its exact fingerprint (Phase 2b, app/control/cast3d.py)."""
+    from app.control.cast3d import CastError, decide
+
+    try:
+        with conn.transaction():
+            r = decide(conn, slug, sha256, decision, note)
+            conn.execute("INSERT INTO audit_log (actor, action, entity, entity_id, detail) VALUES "
+                         "(session_user, %s, 'cast3d', %s, %s::jsonb)",
+                         (f"cast3d.{decision}", slug, json.dumps({"sha256": sha256, "note": note})))
+    except CastError as exc:
+        raise ActionError(str(exc)) from None
+    if decision == "approved":
+        r["message"] = f"{r['name']}'s 3D model is approved (fingerprint {r['sha256'][:12]}…)."
+    else:
+        r["message"] = (f"{r['name']}'s 3D model sent back. Claude updates the recipe; the rebuilt model comes back "
+                        f"here for approval.")
+    return r
+
+
 # --- chat ----------------------------------------------------------------------------------------------------
 
 CHAT_SYSTEM = """You are Claude, helping the editor of Comic Spy, a YouTube Shorts channel where Kristen, an \

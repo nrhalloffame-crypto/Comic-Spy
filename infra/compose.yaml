@@ -236,6 +236,8 @@ services:
       COURSE_SPEND_LIMIT_USD: ${COURSE_SPEND_LIMIT_USD:-15}
     volumes:
       - ../build/renders:/app/build/renders:ro   # practice videos, so you can watch one before using it
+      - ../assets3d/cast:/app/assets3d/cast:ro    # 3D cast models, fingerprinted for approval (Phase 2b)
+      - ../build/render3d:/app/build/render3d:ro  # their turnaround pictures
     ports: ["127.0.0.1:8800:8800"]
     command: ["station", "run", "--host", "0.0.0.0", "--port", "8800"]
 

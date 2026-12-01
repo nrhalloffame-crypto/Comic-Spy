@@ -12,7 +12,7 @@ Headless Shell, on the CPU, inside the `render3d` container. The look is comic-s
 | 0 | Quaternius CC0 packs in `assets3d/quaternius/` (outside git) | done |
 | 1 | Render engine: `render3d` service, toolkit, test shot, self-test; look C "noir" chosen as default | done (#59) |
 | 2a | Blender container + `blender/build_cast.py`: Peter and Flash from `model3d:` recipes, turnarounds | this PR |
-| 2b | Owner approval card in the station; approved models pinned by SHA-256 | next |
+| 2b | Owner approval card in the station (Approvals → 3D cast); approvals pinned by SHA-256 (migration 0026) | this PR |
 | 3 | Sound finishing: music under the voice, SFX cues, −14 LUFS | |
 | 4 | Kristen built by a Blender script, owner-approved | |
 | 5 | Agents: Agent 2 beat fields, Agent 3 "3D scenes" path, Agent 4 3D cards, station toggle | |
@@ -77,4 +77,11 @@ scripts/cast3d.sh make                # all models → assets3d/cast/*.glb + man
 scripts/cast3d.sh turnaround peter_parker   # front · side · back · side · noir action → build/render3d/
 scripts/cast3d.sh all                 # make + every turnaround
 ```
-To change a character, edit its recipe and run `make` + `turnaround` again. Approval (Phase 2b) pins the model's SHA-256 so a changed file can't slip into a Short unapproved.
+To change a character, edit its recipe and run `make` + `turnaround` again (or leave `scripts/cast3d_watch.sh` running: it rebuilds on every pushed commit).
+
+**Approval (Phase 2b).** The station's Approvals tab has a **3D cast** section:
+- it shows each model's turnaround picture;
+- **Approve model** records the decision against the file's exact SHA-256 (`cast3d_decisions`, insert-only);
+- **Request changes** records a note instead.
+
+`app/control/cast3d.py` reports each model as `missing`, `waiting`, `approved` or `rejected`. Rebuilding a model changes its fingerprint, so it waits for approval again, and `approved_file()` refuses unapproved bytes. The 3D path in Agent 3 (Phase 5) only loads approved files.

@@ -361,6 +361,12 @@ async function showApprovals() {
     a.animatics.length ? a.animatics.map(animaticCard) : h("div", { class: "empty" }, "No animatic is waiting.")));
   sections.push(h("section", { class: "block" }, h("h2", {}, `Panel images (${a.images.length})`),
     a.images.length ? h("div", { class: "thumbs big" }, a.images.map(imageCard)) : h("div", { class: "empty" }, "No panel image is waiting.")));
+  const cast = a.cast3d || [];
+  const castWaiting = cast.filter((m) => m.state === "waiting");
+  sections.push(h("section", { class: "block" }, h("h2", {}, `3D cast (${castWaiting.length})`),
+    castWaiting.length ? castWaiting.map(cast3dCard) : h("div", { class: "empty" }, "No 3D model is waiting."),
+    cast.filter((m) => m.state !== "waiting").length ? h("div", { class: "small muted" }, cast.filter((m) => m.state !== "waiting")
+      .map((m) => `${m.name}: ${m.state === "missing" ? "not built yet" : m.state}`).join(" · ")) : null));
   sections.push(h("section", { class: "block" }, h("h2", {}, `Research claims to check first-hand (${a.claims.length})`),
     a.claims.length ? h("div", { class: "card stack" }, a.claims.map((c) => h("div", { class: "step" }, h("span", { class: "dot needs_you" }),
       h("div", { class: "grow" }, h("div", { class: "what" }, `${c.code} · ${c.claim_id}: ${c.statement}`),
@@ -421,6 +427,26 @@ function animaticCard(a) {
           if (ok) act(() => api("/api/approvals/animatic", { episode: a.code, render_id: a.render_id }));
         } }, "Approve animatic"),
         h("button", { class: "ghost", type: "button", onclick: () => sendBack(a.code) }, "Send back to Agent 2"))));
+}
+
+function cast3dCard(m) {
+  const last = m.last;
+  return h("article", { class: "card stack" },
+    m.preview_url ? h("a", { href: m.preview_url, target: "_blank", rel: "noopener" },
+      h("img", { src: m.preview_url, alt: `${m.name}: 3D model from the front, side, back, other side, and in a noir action shot`, style: "width:100%;height:auto;border-radius:8px" }))
+      : h("div", { class: "notice" }, "No turnaround picture yet: run scripts/cast3d.sh turnaround " + m.slug),
+    h("div", { class: "row" }, h("span", { class: "badge needs_you" }, "3D model"),
+      h("span", { class: "muted small mono" }, `${m.file} · ${m.sha256.slice(0, 12)}…`)),
+    h("h3", {}, m.name),
+    m.changed_since_approval ? h("div", { class: "notice" }, "Rebuilt since you approved it: this is a new version.") : null,
+    last && last.decision === "rejected" ? h("div", { class: "small muted" }, `Your last note: ${last.note}`) : null,
+    h("div", { class: "muted small" }, "Front · side · back · side, in neutral light, then a noir action shot. Approving locks this exact file for use in Shorts; a rebuilt model comes back here."),
+    h("div", { class: "row" },
+      h("button", { class: "primary", type: "button", onclick: () => act(() => api("/api/approvals/cast3d", { slug: m.slug, sha256: m.sha256, decision: "approved" })) }, "Approve model"),
+      h("button", { class: "ghost", type: "button", onclick: async () => {
+        const note = await promptText(`Changes to ${m.name}`, "What should change? (hair, clothes, build, colours…)");
+        if (note) act(() => api("/api/approvals/cast3d", { slug: m.slug, sha256: m.sha256, decision: "rejected", note }));
+      } }, "Request changes")));
 }
 
 function imageCard(i) {
