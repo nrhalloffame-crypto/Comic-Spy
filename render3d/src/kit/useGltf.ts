@@ -4,7 +4,17 @@ import {useEffect, useState} from 'react';
 import {cancelRender, continueRender, delayRender} from 'remotion';
 import {GLTFLoader, type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const loader = new GLTFLoader();
+import {LoadingManager} from 'three';
+
+// Quaternius' Godot/UE glTF files name some normal maps "X_Normal_png.png" and keep them in ../Textures/.
+// Toon shading ignores normal maps, but fixing the path avoids 404 noise in every render log.
+const manager = new LoadingManager();
+manager.setURLModifier((url) =>
+  /_Normal(_png)?\.png$/.test(url)
+    ? url.replace(/_png\.png$/, '.png').replace('/Godot%20-%20UE/', '/Textures/')
+    : url,
+);
+const loader = new GLTFLoader(manager);
 const pending = new Map<string, Promise<GLTF>>();
 
 export function loadGltf(url: string): Promise<GLTF> {
