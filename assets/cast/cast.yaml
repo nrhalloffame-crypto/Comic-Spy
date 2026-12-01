@@ -16,7 +16,7 @@ cast:
       height: 1.70                    # metres, standing
       slim: 0.80                      # pull arms and torso toward the bones (1 = unchanged)
       head_scale: 1.08                # teen proportions: slightly bigger head
-      skin: "#f1c3a0"
+      skin: "#f6d0b4"
       eyes: "#5b4334"
       hair: {style: Hair_SimpleParted, color: "#3f2a1d", messy: 0.012}
       glasses: {color: "#111111"}
@@ -41,7 +41,7 @@ cast:
       height: 1.80
       slim: 0.92                      # athletic: less slimming than Peter
       head_scale: 1.04
-      skin: "#f0bd98"
+      skin: "#f3c7a6"
       eyes: "#3f7fc4"
       hair: {style: Hair_SimpleParted, color: "#c8692e", messy: 0.0, lift: 0.012}
       glasses: null
@@ -52,5 +52,6 @@ cast:
         cuff_stripes: ["#1f4f8f", "#f4f1e8", "#1f4f8f"]
         tee: "#f4f1e8"
         pants: "#2f3c52"
-        shoes: "#e9e6df"
+        shoes: "#f2f4f7"
+        soles: "#c94a3a"
       approved3d: null

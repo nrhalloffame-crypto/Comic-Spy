@@ -38,7 +38,7 @@ export const LOOKS: Record<LookName, Look> = {
     name: 'noir', label: 'C · noir: ink, rain, fog, lamp glow, cool rim light', toonSteps: 2, outline: true,
     outlineThickness: 0.008, rain: true, fog: true, glow: true, background: '#0b0f1a',
     ambient: {intensity: 0.22, color: '#6f80b0'}, key: {intensity: 1.05, color: '#ffc98a'},
-    fill: {intensity: 0.5, color: '#4f6fb8'}, characterTint: 0.68, rim: {color: '#8fb4ff', strength: 0.85},
+    fill: {intensity: 0.5, color: '#4f6fb8'}, characterTint: 0.72, rim: {color: '#8fb4ff', strength: 0.6},
   },
 };
 

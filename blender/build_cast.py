@@ -180,19 +180,27 @@ def slim_and_head(body: bpy.types.Object, extras: list[bpy.types.Object], heads:
             v.co = mi @ (pivot + (p - pivot) * head_scale)
 
 
-def garment(body: bpy.types.Object, name: str, keep, offset: float,
-            mats: list[bpy.types.Material], face_mat=None) -> bpy.types.Object:
-    """Copy the body, keep the regions `keep(group, world_pos, world_normal)` accepts, push them out.
+def garment(body: bpy.types.Object, name: str, keep, offset: float, mats: list[bpy.types.Material],
+            face_mat=None, cut_face=None, smooth: int = 4, sole: float | None = None) -> bpy.types.Object:
+    """Grow a piece of clothing from the body so it keeps the body's skin weights.
 
-    `face_mat(groups, world_centre)` picks a material slot per face from the bones its corners follow.
+    keep(group, world_pos, world_normal) → which vertices the garment covers.
+    face_mat(groups, world_centre) → material slot per face (sleeves, cuff stripes...).
+    cut_face(world_centre, world_normal) → True removes that face (e.g. an open shirt front, cut per face
+        so the edge is clean rather than a vertex staircase).
+    smooth: relax the surface so fabric hides the base body's muscle detail (border kept fixed).
+    sole: flatten everything below (lowest point + sole) into a flat shoe sole.
     """
     ob = body.copy()
     ob.data = body.data.copy()
     ob.name = name
     ob.data.name = name
     bpy.context.scene.collection.objects.link(ob)
+    # Material slots first: Blender clamps face material indices to the slots that exist when the mesh is written.
+    set_materials(ob, mats)
     dom = dominant_groups(ob)
     mw = ob.matrix_world
+    mwi = mw.inverted()
     nmat = mw.to_3x3().inverted().transposed()
     bm = bmesh.new()
     bm.from_mesh(ob.data)
@@ -201,16 +209,30 @@ def garment(body: bpy.types.Object, name: str, keep, offset: float,
     if face_mat is not None:  # before deleting anything, while vertex indices still match `dom`
         for f in bm.faces:
             f.material_index = face_mat([dom[v.index] for v in f.verts], mw @ f.calc_center_median())
-    kill, move = [], []
-    for v in bm.verts:
-        n = (nmat @ v.normal).normalized()
-        (move if keep(dom[v.index], mw @ v.co, n) else kill).append(v)
-    for v in move:
-        v.co += v.normal * offset
+    kill = [v for v in bm.verts if not keep(dom[v.index], mw @ v.co, (nmat @ v.normal).normalized())]
     bmesh.ops.delete(bm, geom=kill, context="VERTS")
+    if cut_face is not None:
+        doomed = [f for f in bm.faces
+                  if cut_face(mw @ f.calc_center_median(), (nmat @ f.normal).normalized())]
+        bmesh.ops.delete(bm, geom=doomed, context="FACES_ONLY")
+        loose = [v for v in bm.verts if not v.link_faces]
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    if smooth:
+        inner = [v for v in bm.verts if not v.is_boundary]
+        for _ in range(smooth):
+            bmesh.ops.smooth_vert(bm, verts=inner, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * offset
+    if sole is not None and bm.verts:
+        low = min((mw @ v.co).z for v in bm.verts)
+        for v in bm.verts:
+            w = mw @ v.co
+            if w.z < low + sole:
+                w.z = low
+                v.co = mwi @ w
     bm.to_mesh(ob.data)
     bm.free()
-    set_materials(ob, mats)
     return ob
 
 
@@ -230,12 +252,19 @@ def plaid_uvs(obj: bpy.types.Object, scale: float = 9.0) -> None:
     bm.free()
 
 
-def tuck(body: bpy.types.Object, groups: set[str], depth: float = 0.004) -> None:
-    """Pull covered skin slightly inward so it can't poke through clothes when limbs bend."""
+def hide_covered_skin(body: bpy.types.Object, groups: set[str]) -> None:
+    """Delete skin that clothes cover (keeping a one-vertex border under each hem), so muscles can't poke through."""
     dom = dominant_groups(body)
-    for v, d in zip(body.data.vertices, dom):
-        if d in groups:
-            v.co -= v.normal * depth
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.verts.ensure_lookup_table()
+    covered = {v.index for v in bm.verts if dom[v.index] in groups}
+    border = {v.index for v in bm.verts if v.index in covered
+              and any(e.other_vert(v).index not in covered for e in v.link_edges)}
+    doomed = [v for v in bm.verts if v.index in covered and v.index not in border]
+    bmesh.ops.delete(bm, geom=doomed, context="VERTS")
+    bm.to_mesh(body.data)
+    bm.free()
 
 
 def bind_to_head(obj: bpy.types.Object, arm: bpy.types.Object) -> None:
@@ -348,25 +377,30 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
     o = spec["outfit"]
     hands = {"l": heads["hand_l"], "r": heads["hand_r"]}
 
-    def is_front_centre(p: Vector, n: Vector) -> bool:
-        return abs(p.x) < 0.065 and n.dot(FRONT) > 0.25
+    waist = heads["pelvis"].z + 0.03  # tops come down over the trouser waistband: no bare belly
 
-    garment(body, "Pants", lambda d, p, n: d in LEGS, 0.006, [material("pants", o["pants"])])
-    garment(body, "Shoes", lambda d, p, n: d in FEET, 0.010, [material("shoes", o["shoes"])])
+    def top(d, p, n, arms=(), lower=0.0) -> bool:
+        return d in TORSO or d in arms or (d == "pelvis" and p.z > waist - lower)
+
+    def open_front(c: Vector, n: Vector) -> bool:
+        """An open shirt/jacket front: a V that widens toward the collar."""
+        k = max(0.0, min(1.0, (c.z - waist) / 0.45))
+        return n.dot(FRONT) > 0.2 and abs(c.x) < 0.045 + 0.04 * k
+
+    garment(body, "Pants", lambda d, p, n: d in LEGS, 0.010, [material("pants", o["pants"])], smooth=6)
+    shoe_mats = [material("shoes", o["shoes"]), material("soles", o.get("soles", "#2a2a2c"))]
+    garment(body, "Shoes", lambda d, p, n: d in FEET, 0.014, shoe_mats, smooth=14, sole=0.012,
+            face_mat=lambda groups, c: 1 if c.z < 0.025 else 0)
     if o["kind"] == "plaid_over_tee":
-        garment(body, "Tee", lambda d, p, n: d in TORSO or d in UPPER_ARMS, 0.006, [material("tee", o["tee"])])
-        shirt = garment(
-            body, "Shirt",
-            lambda d, p, n: (d in TORSO and not is_front_centre(p, n)) or d in UPPER_ARMS or d in LOWER_ARMS,
-            0.014, [material("plaid", "#ffffff", plaid_image(o["plaid"]))],
-        )
+        garment(body, "Tee", lambda d, p, n: top(d, p, n, UPPER_ARMS), 0.013, [material("tee", o["tee"])])
+        shirt = garment(body, "Shirt", lambda d, p, n: top(d, p, n, UPPER_ARMS | LOWER_ARMS, lower=0.04), 0.022,
+                        [material("plaid", "#ffffff", plaid_image(o["plaid"]))], cut_face=open_front)
         plaid_uvs(shirt)
     elif o["kind"] == "letterman":
-        garment(body, "Tee", lambda d, p, n: d in TORSO, 0.006, [material("tee", o["tee"])])
+        garment(body, "Tee", lambda d, p, n: top(d, p, n), 0.013, [material("tee", o["tee"])])
         stripes = o.get("cuff_stripes") or [o["body"]]
         mats = [material("jacket", o["body"]), material("sleeves", o["sleeves"])]
         mats += [material(f"cuff{i}", c) for i, c in enumerate(stripes)]
-
         arms = UPPER_ARMS | LOWER_ARMS
 
         def jacket_face(groups: list, centre: Vector) -> int:
@@ -379,12 +413,11 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
                     return 2 + i
             return 1  # sleeve colour
 
-        garment(body, "Jacket",
-                lambda d, p, n: (d in TORSO and not is_front_centre(p, n)) or d in UPPER_ARMS or d in LOWER_ARMS,
-                0.016, mats, face_mat=jacket_face)
+        garment(body, "Jacket", lambda d, p, n: top(d, p, n, arms, lower=0.05), 0.024, mats,
+                face_mat=jacket_face, cut_face=open_front)
     else:
         raise ValueError(f"unknown outfit kind {o['kind']}")
-    tuck(body, TORSO | UPPER_ARMS | LOWER_ARMS | LEGS | FEET)
+    hide_covered_skin(body, TORSO | UPPER_ARMS | LOWER_ARMS | LEGS | FEET)
 
     # 4) accessories
     if spec.get("glasses") and eyes:

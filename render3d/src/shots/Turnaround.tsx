@@ -24,9 +24,10 @@ export const Turnaround: React.FC<TurnaroundProps> = (props) => {
     <AbsoluteFill style={{backgroundColor: bg}}>
       <ThreeCanvas width={width} height={height} flat gl={{antialias: true, preserveDrawingBuffer: true}}>
         <color attach="background" args={[bg]} />
-        <ambientLight intensity={look.ambient.intensity + 0.25} color={look.ambient.color} />
-        <directionalLight position={[2, 4, 3]} intensity={look.key.intensity + 0.3} color={look.key.color} />
-        <directionalLight position={[-3, 3, -3]} intensity={look.fill.intensity} color={look.fill.color} />
+        {/* Neutral studio light so the owner judges true colours; the noir action still shows the night look. */}
+        <ambientLight intensity={0.75} color="#ffffff" />
+        <directionalLight position={[2, 4, 3]} intensity={1.5} color="#fff6ec" />
+        <directionalLight position={[-3, 3, -3]} intensity={0.6} color="#dfe8ff" />
         <mesh material={floor} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[1.1, 48]} />
         </mesh>
@@ -34,7 +35,7 @@ export const Turnaround: React.FC<TurnaroundProps> = (props) => {
           files={files}
           height={props.height}
           toonSteps={look.toonSteps}
-          tint={Math.max(look.characterTint, 0.85)}
+          tint={1}
           rim={look.rim}
           rotationY={(props.angle * Math.PI) / 180}
           timeline={[{at: 0, clip: props.clip ?? 'Idle_Loop', loop: true}]}
