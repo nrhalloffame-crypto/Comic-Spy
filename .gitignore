@@ -7,6 +7,14 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+# 3D models, animations and textures (large binaries). Kept outside git;
+# each approved file is pinned by SHA-256 in assets/cast/cast.yaml.
+/assets3d/
+*.glb
+*.gltf
+*.fbx
+*.blend
+*.blend1
 .local-storage/
 .venv/
 *.mp4
