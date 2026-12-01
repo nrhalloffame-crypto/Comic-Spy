@@ -1,45 +1,56 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-002 P2 as stop-motion, tripled: 9 key poses + 2 in-betweens per gap = 25 frames + side-by-side with the animatic and 3D
-# → build/render3d/cs002/p2_stopmotion.mp4, p2_compare.mp4, p2_poses.png
+# Step: all of CS-002 as stop-motion (P1, P4, P5 at triple density with Kristen's new look; P3 light; P2 fixes)
+# → build/render3d/cs002/cs002_stopmotion.mp4, cs002_stopmotion_contact.png, poses_P1..P5.png
 set -euo pipefail
 cd "$(dirname "$0")/.."
 R=(docker compose -f infra/compose.yaml --profile render3d)
 OUT=build/render3d/cs002
 EP=assets3d/episodes/CS-002
-POSES=build/poses/CS-002/P2_fight
 mkdir -p "$OUT" "$EP" build/poses && chmod a+rwX "$OUT" build/poses
-
-# 1. Draw the poses (render service, Gemini on Vertex; frames already drawn are kept). The first test's 8 poses
-#    (00–07.png) become key poses k0–k7.
-for i in 0 1 2 3 4 5 6 7; do
-  if [[ -f "$POSES/0$i.png" && ! -f "$POSES/k$i.png" ]]; then mv "$POSES/0$i.png" "$POSES/k$i.png"; fi
-done
-rm -f "$EP/poses/P2_fight/"*.png "$OUT/poses/"*.png 2>/dev/null || true
-code=0; scripts/poses.sh assets/poses/CS-002_P2.yaml || code=$?
-mkdir -p "$OUT/poses" && cp "$POSES"/*.png "$OUT/poses/" 2>/dev/null || true   # for review, even if a pose failed
-ls -la "$POSES"
-[[ $code -eq 0 ]] || { echo "pose drawing failed (exit $code)"; exit "$code"; }
-
-# 2. Stage them for the renderer, with P2's slice of the approved narration.
-mkdir -p "$EP/poses/P2_fight"
-cp "$POSES"/*.png "$POSES/manifest.json" "$EP/poses/P2_fight/"
 F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local -v error -y)
-"${F[@]}" -i "$OUT/narration.wav" -ss 8.667 -to 15.933 "$EP/narration_P2.wav"
+seq_of() { case $1 in P1) echo hook;; P2) echo fight;; P3) echo portrait;; P4) echo crowd;; P5) echo payoff;; esac; }
 
-# 3. Render the stop-motion P2.
-props=$(python3 -c 'import json,sys; print(json.dumps({"dir":"assets3d/episodes/CS-002/poses/P2_fight","manifest":json.load(open(sys.argv[1]))}))' "$POSES/manifest.json")
+# 1. Draw every panel's poses (frames already drawn are kept). A refused or failed panel doesn't stop the others.
+failed=()
+for p in P2 P1 P3 P4 P5; do
+  extra=()
+  if [[ $p == P2 && ! -f build/poses/CS-002/P2_fight/.fix1 ]]; then
+    extra=(--redo k8 --redo 'k5!')   # Flash's red face (k8 and the two frames before it); the "scuff" lettering
+  fi
+  echo "== poses $p"
+  if scripts/poses.sh "assets/poses/CS-002_$p.yaml" ${extra[@]+"${extra[@]}"}; then
+    if [[ $p == P2 ]]; then touch build/poses/CS-002/P2_fight/.fix1; fi
+  else
+    failed+=("$p")
+  fi
+done
+
+# 2. Stage the frames for the renderer and build the props for the whole Short.
+panels=()
+for p in P1 P2 P3 P4 P5; do
+  src="build/poses/CS-002/${p}_$(seq_of $p)"
+  dst="$EP/poses/${p}_$(seq_of $p)"
+  [[ -f "$src/manifest.json" ]] || continue
+  mkdir -p "$dst" && rm -f "$dst"/*.png && cp "$src"/*.png "$src/manifest.json" "$dst/"
+  python3 -c 'import json,sys; [print("file \x27%s\x27" % f["file"]) for f in json.load(open(sys.argv[1]))["frames"]]' \
+    "$src/manifest.json" > "$src/order.txt"
+  "${F[@]}" -f concat -safe 0 -i "$src/order.txt" -vf "scale=216:-1,tile=5x5" -frames:v 1 "$OUT/poses_$p.png" || true
+  panels+=("$dst")
+done
+props=$(python3 - "${panels[@]}" <<'PY'
+import json, sys
+print(json.dumps({"panels": [{"dir": d, "manifest": json.load(open(d + "/manifest.json"))} for d in sys.argv[1:]]}))
+PY
+)
+
+# 3. Render the whole Short with the approved narration and sound effects.
 start=$(date +%s)
-"${R[@]}" run --rm -T render3d render src/index.ts PoseShot out/cs002/p2_stopmotion.mp4 --props="$props" --log=error
+"${R[@]}" run --rm -T render3d render src/index.ts CS002StopMotion out/cs002/cs002_stopmotion.mp4 \
+  --props="$props" --log=error
 echo "render: $(( $(date +%s) - start ))s"
-
-# 4. Review material: the poses side by side, and approved animatic | 3D | stop-motion for the same 7.3 s.
-python3 -c 'import json,sys; [print("file \x27%s\x27" % f["file"]) for f in json.load(open(sys.argv[1]))["frames"]]' \
-  "$POSES/manifest.json" > "$POSES/order.txt"
-"${F[@]}" -f concat -safe 0 -i "$POSES/order.txt" -vf "scale=216:-1,crop=216:216:0:(ih-216)/2,tile=5x5" -frames:v 1 "$OUT/p2_poses.png"
-"${F[@]}" -ss 8.667 -t 7.266 -i "$OUT/animatic.mp4" -ss 8.667 -t 7.266 -i "$OUT/cs002_3d.mp4" -i "$OUT/p2_stopmotion.mp4" \
-  -filter_complex "[0:v]scale=540:960,setsar=1,drawtext=text='approved animatic':x=12:y=12:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.6[a];\
-[1:v]scale=540:960,setsar=1,drawtext=text='3D':x=12:y=12:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.6[b];\
-[2:v]scale=540:960,setsar=1,drawtext=text='stop-motion':x=12:y=12:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.6[c];\
-[a][b][c]hstack=inputs=3[v]" -map "[v]" -map 2:a -c:v libx264 -crf 22 -preset veryfast -c:a aac -shortest "$OUT/p2_compare.mp4"
-ls -la "$OUT" | grep p2_
+"${F[@]}" -i "$OUT/cs002_stopmotion.mp4" \
+  -vf "select='not(mod(n\,45))',scale=216:-1,drawtext=text='%{n}':x=6:y=6:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6,tile=10x3" \
+  -frames:v 1 "$OUT/cs002_stopmotion_contact.png"
+ls -la "$OUT" | grep -E "stopmotion|poses_"
+if (( ${#failed[@]} )); then echo "pose drawing failed for: ${failed[*]}"; exit 1; fi
