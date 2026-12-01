@@ -151,7 +151,8 @@ def test_station_end_to_end(env, logins, migrated):
         meters = {m["key"]: m for m in queries.spend(conn, settings)}
         assert meters["chat"]["spent"] == pytest.approx(0.0056) and meters["images"]["limit"] == settings.image_spend_limit_usd
         waiting = queries.approvals(conn)
-        assert set(waiting) == {"finals", "animatics", "images", "claims", "count"}
+        assert set(waiting) == {"finals", "animatics", "images", "claims", "cast3d", "count"}
+        assert isinstance(waiting["cast3d"], list)  # 3D cast models (Phase 2b)
         types = {h["type"] for h in queries.history(conn)}
         assert {"note", "chat", "task", "action"} <= types
         assert all(h["code"] == CODE for h in queries.history(conn, "note"))

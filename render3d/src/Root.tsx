@@ -1,6 +1,7 @@
 import React from 'react';
 import {Composition} from 'remotion';
 import {TestShot, type TestShotProps} from './shots/TestShot';
+import {Turnaround, type TurnaroundProps} from './shots/Turnaround';
 
 // Shorts format: 1080×1920 at 30 fps, the same as the 2D render service (app/workers/live_render.py).
 export const WIDTH = 1080;
@@ -18,6 +19,15 @@ export const RemotionRoot: React.FC = () => (
       durationInFrames={150}
       defaultProps={{look: 'noir', seconds: 5} satisfies TestShotProps}
       calculateMetadata={({props}) => ({durationInFrames: Math.max(1, Math.round(props.seconds * FPS))})}
+    />
+    <Composition
+      id="Turnaround"
+      component={Turnaround}
+      width={WIDTH}
+      height={HEIGHT}
+      fps={FPS}
+      durationInFrames={30}
+      defaultProps={{model: 'assets3d/cast/peter_parker.glb', height: 1.7, angle: 0, look: 'noir'} satisfies TurnaroundProps}
     />
   </>
 );

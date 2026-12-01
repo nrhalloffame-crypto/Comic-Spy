@@ -179,6 +179,11 @@ class Station:
             return self.media(m.group(1), int(m.group(2)), byte_range)
         if m := re.fullmatch(r"/practice/(CS-[0-9]{3,})/([^/]+)", path):
             return self.practice_video(m.group(1), m.group(2), byte_range)
+        if m := re.fullmatch(r"/media/cast3d/([a-z][a-z0-9_]{1,40})", path):
+            from app.control.cast3d import preview
+
+            pic = preview(m.group(1))
+            return serve_file(pic, "image/png", byte_range) if pic else _err(404, "no turnaround picture yet")
         return _err(404, "not found")
 
     def overview(self, conn, code: str | None) -> dict:
@@ -272,6 +277,10 @@ class Station:
             code = _code(d.get("episode"))
             return _json(200, self._db(lambda c: actions.decide_image(c, code, str(d.get("panel") or ""),
                                                                       str(d.get("decision") or ""), d.get("note"))))
+        if path == "/api/approvals/cast3d":
+            slug, sha = str(d.get("slug") or ""), str(d.get("sha256") or "")
+            return _json(200, self._db(lambda c: actions.decide_cast3d(c, slug, sha, str(d.get("decision") or ""),
+                                                                       d.get("note"))))
         if path == "/api/approvals/send-back":
             code = _code(d.get("episode"))
             return _json(200, self._db(lambda c: actions.send_back(c, code, str(d.get("note") or ""))))

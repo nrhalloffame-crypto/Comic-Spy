@@ -474,8 +474,13 @@ def approvals(conn) -> dict:
                                    ORDER BY slate_number""").fetchall():
         for c in open_claims(conn, episode(conn, code)):
             claims.append({"code": code, **c})
+    from app.control.cast3d import status as cast3d_status
+
+    cast3d = [dict(m, preview_url=f"/media/cast3d/{m['slug']}" if m["preview"] else None)
+              for m in cast3d_status(conn)]
+    cast3d_waiting = [m for m in cast3d if m["state"] == "waiting"]
     return {"finals": finals, "animatics": animatics, "images": images, "claims": claims,
-            "count": len(finals) + len(animatics) + len(images) + len(claims)}
+            "cast3d": cast3d, "count": len(finals) + len(animatics) + len(images) + len(claims) + len(cast3d_waiting)}
 
 
 # --- history -------------------------------------------------------------------------------------------------
