@@ -55,3 +55,41 @@ cast:
         shoes: "#f2f4f7"
         soles: "#3b3f4a"
       approved3d: null
+
+# Background students for 3D crowd scenes (built by blender/build_cast.py, not cast references: app/control/cast.py
+# reads only `cast:`). Varied builds, skin tones, hair and clothes so a hallway crowd reads like the approved panels.
+extras:
+  - slug: student_a
+    model3d: {file: student_a.glb, base: male, height: 1.74, slim: 0.84, head_scale: 1.06, skin: "#c68a62",
+              hair: {style: Hair_Buzzed, color: "#1e1a17"},
+              outfit: {kind: casual, top: tee, color: "#4f8a4b", pants: "#3c4b66", shoes: "#2a2a2c"}}
+  - slug: student_b
+    model3d: {file: student_b.glb, base: female, height: 1.62, slim: 0.88, head_scale: 1.06, skin: "#f3cfb3",
+              hair: {style: Hair_Long, color: "#d9b15e"},
+              outfit: {kind: casual, top: longsleeve, color: "#c9574f", pants: "#2f3a52", shoes: "#f2f4f7"}}
+  - slug: student_c
+    model3d: {file: student_c.glb, base: male, height: 1.78, slim: 0.86, head_scale: 1.05, skin: "#f1c8a8",
+              hair: {style: Hair_SimpleParted, color: "#6b4a2b"},
+              outfit: {kind: casual, top: open, color: "#d8b24a", inner: "#f4f1e8", pants: "#4a4f5c",
+                       shoes: "#5a3b26"}}
+  - slug: student_d
+    model3d: {file: student_d.glb, base: female, height: 1.6, slim: 0.88, head_scale: 1.07, skin: "#8d5a3b",
+              hair: {style: Hair_Buns, color: "#1b1512"},
+              outfit: {kind: casual, top: tee, color: "#7a5aa8", pants: "#3b4a63", shoes: "#2a2a2c"}}
+  - slug: student_e
+    model3d: {file: student_e.glb, base: male, height: 1.72, slim: 0.84, head_scale: 1.06, skin: "#e0b08c",
+              hair: {style: Hair_SimpleParted, color: "#2a1d14"},
+              outfit: {kind: casual, top: longsleeve, color: "#8a3b3b", pants: "#2f3c52", shoes: "#f2f4f7"}}
+  - slug: student_f
+    model3d: {file: student_f.glb, base: female, height: 1.64, slim: 0.88, head_scale: 1.06, skin: "#f5d6c0",
+              hair: {style: Hair_Long, color: "#4a2e1c"},
+              outfit: {kind: casual, top: open, color: "#5f86b3", inner: "#e9e4d6", pants: "#2f3a52",
+                       shoes: "#2a2a2c"}}
+  - slug: student_g
+    model3d: {file: student_g.glb, base: male, height: 1.8, slim: 0.86, head_scale: 1.05, skin: "#5a3a28",
+              hair: {style: Hair_Buzzed, color: "#141110"},
+              outfit: {kind: casual, top: tee, color: "#e3c25a", pants: "#3c4b66", shoes: "#f2f4f7"}}
+  - slug: student_h
+    model3d: {file: student_h.glb, base: female, height: 1.66, slim: 0.88, head_scale: 1.06, skin: "#a8754f",
+              hair: {style: Hair_BuzzedFemale, color: "#2b1a12"},
+              outfit: {kind: casual, top: longsleeve, color: "#3f7f86", pants: "#4a4f5c", shoes: "#2a2a2c"}}

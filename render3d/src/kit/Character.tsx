@@ -22,6 +22,17 @@ export function useCharacterFiles(modelPath: string): CharacterFiles | null {
   return useMemo(() => (files ? {model: files[0], libraries: files.slice(1)} : null), [files]);
 }
 
+/** Load several characters (plus the shared animation libraries) in one go, before the canvas mounts. */
+export function useCastFiles(modelPaths: string[]): Record<string, CharacterFiles> | null {
+  const files = useGltfs([...modelPaths.map(asset), ...ANIMATION_LIBRARIES.map(asset)]);
+  return useMemo(() => {
+    if (!files) return null;
+    const libraries = files.slice(modelPaths.length);
+    return Object.fromEntries(modelPaths.map((p, i) => [p, {model: files[i], libraries}]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [files]);
+}
+
 export type ClipCue = {at: number; clip: string; loop?: boolean; speed?: number};
 
 export type CharacterProps = {

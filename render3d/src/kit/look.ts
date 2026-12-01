@@ -1,6 +1,6 @@
 // The looks compared in the style grid (Stage 1). The owner chose C, "noir" (2026-12-01): it is the
 // default for every Comic Spy 3D scene. A and B stay available for comparison and special cases.
-export type LookName = 'toon' | 'ink' | 'noir';
+export type LookName = 'toon' | 'ink' | 'noir' | 'comic';
 
 export type Light = {intensity: number; color: string};
 
@@ -39,6 +39,13 @@ export const LOOKS: Record<LookName, Look> = {
     outlineThickness: 0.008, rain: true, fog: true, glow: true, background: '#0b0f1a',
     ambient: {intensity: 0.22, color: '#6f80b0'}, key: {intensity: 1.05, color: '#ffc98a'},
     fill: {intensity: 0.5, color: '#4f6fb8'}, characterTint: 0.72, rim: {color: '#8fb4ff', strength: 0.6},
+  },
+  comic: {
+    // Daytime classic-comic look of the approved CS-002 panels: bright flat colours, 3 hard bands, bold ink.
+    name: 'comic', label: 'Comic day: bright flat colour, bold ink', toonSteps: 3, outline: true,
+    outlineThickness: 0.0095, rain: false, fog: false, glow: false, background: '#dfe6ea',
+    ambient: {intensity: 0.85, color: '#f4f1ea'}, key: {intensity: 1.35, color: '#fff7ea'},
+    fill: {intensity: 0.45, color: '#c9d8ff'}, characterTint: 1, rim: null,
   },
 };
 

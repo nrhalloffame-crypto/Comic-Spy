@@ -506,6 +506,21 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
                                      cuts=[waist_hem(0.0), *wrist_hems(0.0), *shoulder_seams(), *cuff_cuts,
                                            *front_cuts],
                                      remove_face=front_gap, face_mat=jacket_face))
+    elif o["kind"] == "casual":  # background students: tee, long sleeves, or an open shirt over a tee
+        style = o.get("top", "tee")
+        if style == "open":
+            follow_hips_not_legs(garment(body, "Tee", lambda d, p, n: d in tops or d in UPPER_ARMS, 0.011,
+                                         [material("tee", o["inner"])], cuts=[waist_hem(-0.03), *short_sleeves()]))
+            front_cuts, front_gap = open_front(0.045, 0.04)
+            follow_hips_not_legs(garment(body, "Shirt", lambda d, p, n: d in tops or d in arms, 0.022,
+                                         [material("shirt", o["color"])],
+                                         cuts=[waist_hem(0.0), *wrist_hems(), *front_cuts], remove_face=front_gap))
+        elif style == "longsleeve":
+            follow_hips_not_legs(garment(body, "Top", lambda d, p, n: d in tops or d in arms, 0.016,
+                                         [material("top", o["color"])], cuts=[waist_hem(0.0), *wrist_hems()]))
+        else:
+            follow_hips_not_legs(garment(body, "Top", lambda d, p, n: d in tops or d in UPPER_ARMS, 0.013,
+                                         [material("top", o["color"])], cuts=[waist_hem(0.0), *short_sleeves()]))
     else:
         raise ValueError(f"unknown outfit kind {o['kind']}")
     hide_covered_skin(body, TORSO | UPPER_ARMS | LOWER_ARMS | LEGS | FEET)
@@ -539,7 +554,8 @@ def main() -> int:
     a = ap.parse_args(argv)
     data = yaml.safe_load(a.cast.read_text(encoding="utf-8")) or {}
     results = []
-    for member in data.get("cast") or []:
+    # Recurring cast first, then background extras (top-level `extras:` in cast.yaml; not cast references).
+    for member in (data.get("cast") or []) + (data.get("extras") or []):
         spec = member.get("model3d")
         if not spec or (a.only and member["slug"] != a.only):
             continue

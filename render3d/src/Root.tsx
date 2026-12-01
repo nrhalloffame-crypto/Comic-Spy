@@ -3,6 +3,8 @@ import {Composition} from 'remotion';
 import {TestShot, type TestShotProps} from './shots/TestShot';
 import {Turnaround, type TurnaroundProps} from './shots/Turnaround';
 import {FACE_OFF_SECONDS, FaceOff, type FaceOffProps} from './shots/FaceOff';
+import {CS002} from './shots/CS002';
+import {DURATION as CS002_DURATION} from './episodes/cs002';
 
 // Shorts format: 1080×1920 at 30 fps, the same as the 2D render service (app/workers/live_render.py).
 export const WIDTH = 1080;
@@ -39,5 +41,7 @@ export const RemotionRoot: React.FC = () => (
       durationInFrames={FACE_OFF_SECONDS * FPS}
       defaultProps={{seconds: FACE_OFF_SECONDS} satisfies FaceOffProps}
     />
+    <Composition id="CS002" component={CS002} width={WIDTH} height={HEIGHT} fps={FPS}
+      durationInFrames={Math.round(CS002_DURATION * FPS)} />
   </>
 );

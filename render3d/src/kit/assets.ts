@@ -12,6 +12,9 @@ export const MODELS = {
   flash: 'assets3d/cast/flash_thompson.glb',
 };
 
+/** Background students (cast.yaml `extras:`), built by blender/build_cast.py. */
+export const STUDENTS = 'abcdefgh'.split('').map((k) => `assets3d/cast/student_${k}.glb`);
+
 /** Animation libraries share one 65-bone skeleton with the base characters, so any clip fits any body. */
 export const ANIMATION_LIBRARIES = [
   `${Q}/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb`,
