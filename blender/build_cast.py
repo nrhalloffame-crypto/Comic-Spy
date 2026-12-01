@@ -278,6 +278,21 @@ def plaid_uvs(obj: bpy.types.Object, scale: float = 9.0) -> None:
     bm.free()
 
 
+def follow_hips_not_legs(ob: bpy.types.Object, legs=("thigh_l", "thigh_r", "calf_l", "calf_r")) -> None:
+    """Tops copy the body's weights, so near the hem they partly follow the thighs, which drag the hem into a
+    point when the legs move. Remove leg influence; whatever weight that frees goes to the pelvis."""
+    pelvis = ob.vertex_groups.get("pelvis") or ob.vertex_groups.new(name="pelvis")
+    leg_groups = [ob.vertex_groups.get(n) for n in legs if ob.vertex_groups.get(n)]
+    leg_idx = {g.index for g in leg_groups}
+    for v in ob.data.vertices:
+        freed = sum(g.weight for g in v.groups if g.group in leg_idx)
+        if freed > 0:
+            current = next((g.weight for g in v.groups if g.group == pelvis.index), 0.0)
+            pelvis.add([v.index], current + freed, "REPLACE")
+    for g in leg_groups:
+        ob.vertex_groups.remove(g)
+
+
 def hide_covered_skin(body: bpy.types.Object, groups: set[str]) -> None:
     """Delete skin that clothes cover (keeping a one-vertex border under each hem), so muscles can't poke through."""
     dom = dominant_groups(body)
@@ -459,15 +474,17 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
             face_mat=lambda c: 1 if c.z < 0.022 else 0, smooth=14, sole=0.012)
 
     if o["kind"] == "plaid_over_tee":
-        garment(body, "Tee", lambda d, p, n: d in tops or d in UPPER_ARMS, 0.013, [material("tee", o["tee"])],
-                cuts=[waist_hem(0.0), *short_sleeves()])
+        follow_hips_not_legs(garment(body, "Tee", lambda d, p, n: d in tops or d in UPPER_ARMS, 0.013,
+                                     [material("tee", o["tee"])], cuts=[waist_hem(0.0), *short_sleeves()]))
         front_cuts, front_gap = open_front(0.045, 0.04)
         shirt = garment(body, "Shirt", lambda d, p, n: d in tops or d in arms, 0.022,
                         [material("plaid", "#ffffff", plaid_image(o["plaid"]))],
                         cuts=[waist_hem(0.05), *wrist_hems(), *front_cuts], remove_face=front_gap)
         plaid_uvs(shirt)
+        follow_hips_not_legs(shirt)
     elif o["kind"] == "letterman":
-        garment(body, "Tee", lambda d, p, n: d in tops, 0.013, [material("tee", o["tee"])], cuts=[waist_hem(0.0)])
+        follow_hips_not_legs(garment(body, "Tee", lambda d, p, n: d in tops, 0.013, [material("tee", o["tee"])],
+                                     cuts=[waist_hem(0.0)]))
         stripes = o.get("cuff_stripes") or [o["body"]]
         mats = [material("jacket", o["body"]), material("sleeves", o["sleeves"])]
         mats += [material(f"cuff{i}", c) for i, c in enumerate(stripes)]
@@ -485,9 +502,10 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
                     return 1  # sleeve colour
             return 0  # jacket body colour
 
-        garment(body, "Jacket", lambda d, p, n: d in tops or d in arms, 0.024, mats,
-                cuts=[waist_hem(0.06), *wrist_hems(0.0), *shoulder_seams(), *cuff_cuts, *front_cuts],
-                remove_face=front_gap, face_mat=jacket_face)
+        follow_hips_not_legs(garment(body, "Jacket", lambda d, p, n: d in tops or d in arms, 0.024, mats,
+                                     cuts=[waist_hem(0.06), *wrist_hems(0.0), *shoulder_seams(), *cuff_cuts,
+                                           *front_cuts],
+                                     remove_face=front_gap, face_mat=jacket_face))
     else:
         raise ValueError(f"unknown outfit kind {o['kind']}")
     hide_covered_skin(body, TORSO | UPPER_ARMS | LOWER_ARMS | LEGS | FEET)
