@@ -1,6 +1,37 @@
 # Official looks for recurring characters (app/control/cast.py). Agent 3 attaches a character's picture to every
 # panel drawing that names them, so they look the same in every Short. Approved by the owner on 2026-11-30:
 # cut from CS-001's approved panels (Peter from P2, Flash from P4's comic half).
+# The channel's narrator. New look from the owner on 2026-12-01 (assets/kristen/v2/sheet.png): a teen girl, no
+# longer the white cat. Only her 3D model is defined here; she is not a cast reference for panel drawings.
+narrator:
+  - slug: kristen
+    name: Kristen
+    look: >-
+      Black teen girl with deep brown skin, dark hair in two curly puffs with braided rows on top, round gold wire
+      glasses, small gold hoop earrings, an open brown corduroy jacket over a sage-green hoodie with cream
+      drawstrings, charcoal jeans and cream sneakers
+    reference: assets/kristen/v2/sheet.png
+    model3d:
+      file: kristen.glb
+      base: female
+      height: 1.62
+      slim: 0.88
+      head_scale: 1.09
+      skin: "#7b4a2c"
+      eyes: "#3b2416"
+      hair: {style: Hair_Buns, color: "#1d1410"}
+      glasses: {color: "#c9962e", shape: round}
+      earrings: {color: "#d0a030"}
+      outfit:
+        kind: jacket_over_hoodie
+        jacket: "#8a4b26"
+        hoodie: "#5f8478"
+        drawstrings: "#efe6d2"
+        pants: "#35363c"
+        shoes: "#efe6d2"
+        soles: "#d6cbb4"
+      approved3d: null
+
 cast:
   - slug: peter_parker
     name: Peter Parker

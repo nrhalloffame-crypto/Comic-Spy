@@ -36,12 +36,12 @@ class Paths:
 
 
 def recipes(paths: Paths = Paths()) -> list[dict]:
-    """Cast members that have a 3D recipe, in cast.yaml order."""
+    """The narrator and cast members that have a 3D recipe, in cast.yaml order."""
     if not paths.cast.is_file():
         return []
     data = yaml.safe_load(paths.cast.read_text(encoding="utf-8")) or {}
     out = []
-    for c in data.get("cast") or []:
+    for c in (data.get("narrator") or []) + (data.get("cast") or []):
         spec = c.get("model3d")
         if spec and SLUG.match(c.get("slug", "")):
             out.append({"slug": c["slug"], "name": c.get("name", c["slug"]), "file": spec["file"]})

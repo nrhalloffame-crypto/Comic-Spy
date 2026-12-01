@@ -85,7 +85,7 @@ const P1: React.FC<{files: Record<string, CharacterFiles>}> = ({files}) => (
     <div style={{position: 'absolute', left: 40, top: 1380, width: 430, height: 430, border: '6px solid #111',
       borderRadius: 8, overflow: 'hidden', boxShadow: '0 8px 0 rgba(0,0,0,0.35)'}}>
       <Img src={asset(`${DIR}/kristen_portrait.png`)} style={{width: '100%', height: '100%', objectFit: 'cover',
-        objectPosition: '50% 20%'}} />
+        objectPosition: "50% 30%"}} />
     </div>
     <Badge x={740} y={40} text={LABELS.badge} size={30} />
   </AbsoluteFill>

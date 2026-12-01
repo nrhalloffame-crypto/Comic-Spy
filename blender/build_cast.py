@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import random
 import sys
 from pathlib import Path
@@ -318,12 +319,39 @@ def bind_to_head(obj: bpy.types.Object, arm: bpy.types.Object) -> None:
     mod.object = arm
 
 
+def bind_to_bone(obj: bpy.types.Object, arm: bpy.types.Object, bone: str) -> None:
+    obj.modifiers.clear()
+    obj.parent = arm
+    obj.vertex_groups.clear()
+    g = obj.vertex_groups.new(name=bone)
+    g.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    mod = obj.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+
+
+def add_ring(bm: bmesh.types.BMesh, centre: Vector, radius: float, u: Vector, v: Vector, thick: float,
+             depth: float, n: int = 20, arc: tuple[float, float] = (0.0, 2 * math.pi)) -> None:
+    """A ring (or arc) of small boxes in the plane spanned by u and v: round frames, hoops, a rolled hood."""
+    a0, a1 = arc
+    w = u.cross(v).normalized()
+    for i in range(n):
+        a = a0 + (a1 - a0) * (i + 0.5) / n
+        p = centre + (u * math.cos(a) + v * math.sin(a)) * radius
+        tangent = (-u * math.sin(a) + v * math.cos(a)).normalized()
+        radial = (u * math.cos(a) + v * math.sin(a)).normalized()
+        seg = 2 * math.pi * radius * (a1 - a0) / (2 * math.pi) / n * 1.15
+        rot = Matrix((tangent, radial, w)).transposed().to_4x4()
+        m = Matrix.Translation(p) @ rot @ Matrix.Diagonal((seg, thick, depth, 1.0))
+        bmesh.ops.create_cube(bm, size=1.0, matrix=m)
+
+
 def add_box(bm: bmesh.types.BMesh, centre: Vector, size: Vector) -> None:
     m = Matrix.Translation(centre) @ Matrix.Diagonal((*size, 1.0))
     bmesh.ops.create_cube(bm, size=1.0, matrix=m)
 
 
-def glasses(arm: bpy.types.Object, eyes: bpy.types.Object, head_scale: float, color: str) -> bpy.types.Object:
+def glasses(arm: bpy.types.Object, eyes: bpy.types.Object, head_scale: float, color: str,
+            shape: str = "rect") -> bpy.types.Object:
     pts = [eyes.matrix_world @ v.co for v in eyes.data.vertices]
     left = [p for p in pts if p.x > 0]
     right = [p for p in pts if p.x <= 0]
@@ -334,7 +362,17 @@ def glasses(arm: bpy.types.Object, eyes: bpy.types.Object, head_scale: float, co
     w, h, t, d = 0.050 * k, 0.034 * k, 0.0045 * k, 0.004 * k
     y = front - 0.011 * k
     bm = bmesh.new()
-    for c in (cl, cr):
+    if shape == "round":  # thin round wire frames (Kristen)
+        r = 0.024 * k
+        X, Z = Vector((1, 0, 0)), Vector((0, 0, 1))
+        for c in (cl, cr):
+            add_ring(bm, Vector((c.x, y, c.z + 0.002 * k)), r, X, Z, t * 0.7, d, n=24)
+            outer = c.x + (r if c.x > 0 else -r)
+            temple_len = 0.105 * k
+            add_box(bm, Vector((outer, y + temple_len / 2, c.z + 0.008 * k)), Vector((t * 0.7, temple_len, t * 0.7)))
+        bridge = abs(cl.x - cr.x) - 2 * r
+        add_box(bm, Vector(((cl.x + cr.x) / 2, y, (cl.z + cr.z) / 2 + 0.008 * k)), Vector((bridge + t, d, t * 0.7)))
+    for c in ((cl, cr) if shape != "round" else ()):
         cx, cz = c.x, c.z + 0.002 * k
         add_box(bm, Vector((cx, y, cz + h / 2)), Vector((w, d, t)))       # top bar (thicker look)
         add_box(bm, Vector((cx, y, cz - h / 2)), Vector((w, d, t * 0.8)))  # bottom bar
@@ -344,7 +382,8 @@ def glasses(arm: bpy.types.Object, eyes: bpy.types.Object, head_scale: float, co
         temple_len = 0.105 * k
         add_box(bm, Vector((outer, y + temple_len / 2, cz + h / 2 - t)), Vector((t * 0.8, temple_len, t * 0.8)))
     bridge_z = (cl.z + cr.z) / 2 + h / 4
-    add_box(bm, Vector(((cl.x + cr.x) / 2, y, bridge_z)), Vector((abs(cl.x - cr.x) - w, d, t * 0.8)))
+    if shape != "round":
+        add_box(bm, Vector(((cl.x + cr.x) / 2, y, bridge_z)), Vector((abs(cl.x - cr.x) - w, d, t * 0.8)))
     me = bpy.data.meshes.new("Glasses")
     bm.to_mesh(me)
     bm.free()
@@ -353,6 +392,60 @@ def glasses(arm: bpy.types.Object, eyes: bpy.types.Object, head_scale: float, co
     bind_to_head(ob, arm)
     set_materials(ob, [material("glasses", color)])
     return ob
+
+
+def earrings(arm: bpy.types.Object, eyes: bpy.types.Object, head_scale: float, color: str) -> bpy.types.Object:
+    """Small gold hoops at the ear lobes, placed from the eyes (ears sit behind and a little below them)."""
+    pts = [eyes.matrix_world @ v.co for v in eyes.data.vertices]
+    k = head_scale
+    front = min(p.y for p in pts)
+    ez = sum((p.z for p in pts), 0.0) / len(pts)
+    bm = bmesh.new()
+    for sx in (1, -1):
+        centre = Vector((sx * 0.074 * k, front + 0.072 * k, ez - 0.042 * k))
+        add_ring(bm, centre, 0.0085 * k, Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0024 * k, 0.0024 * k, n=14)
+    me = bpy.data.meshes.new("Earrings")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("Earrings", me)
+    bpy.context.scene.collection.objects.link(ob)
+    bind_to_head(ob, arm)
+    set_materials(ob, [material("earrings", color)])
+    return ob
+
+
+def hood(arm: bpy.types.Object, body: bpy.types.Object, heads: dict[str, Vector], color: str, strings: str
+         ) -> None:
+    """A hoodie's rolled-down hood around the back of the neck, plus two drawstrings on the chest."""
+    neck = heads.get("neck_01", heads["spine_03"])
+    pts = [body.matrix_world @ v.co for v in body.data.vertices]
+    ring_pts = [p for p in pts if abs(p.z - neck.z) < 0.02]
+    half_w = max(abs(p.x) for p in ring_pts) if ring_pts else 0.07
+    bm = bmesh.new()
+    # arc behind and around the neck (front left open), sitting on the shoulders
+    add_ring(bm, Vector((0, neck.y + 0.012, neck.z - 0.01)), half_w + 0.03, Vector((1, 0, 0)), Vector((0, 1, 0)),
+             0.05, 0.05, n=18, arc=(math.radians(-25), math.radians(205)))
+    me = bpy.data.meshes.new("Hood")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("Hood", me)
+    bpy.context.scene.collection.objects.link(ob)
+    bind_to_bone(ob, arm, "spine_03")
+    set_materials(ob, [material("hood", color)])
+    # drawstrings: in front of the chest surface, hanging from the collar
+    chest = [p for p in pts if abs(p.x) < 0.04 and neck.z - 0.16 < p.z < neck.z - 0.05]
+    front_y = min(p.y for p in chest) if chest else neck.y - 0.1
+    bm = bmesh.new()
+    for sx in (1, -1):
+        add_box(bm, Vector((sx * 0.028, front_y - 0.022, neck.z - 0.11)), Vector((0.006, 0.006, 0.13)))
+        add_box(bm, Vector((sx * 0.028, front_y - 0.022, neck.z - 0.18)), Vector((0.011, 0.009, 0.016)))  # tip
+    me = bpy.data.meshes.new("Drawstrings")
+    bm.to_mesh(me)
+    bm.free()
+    ds = bpy.data.objects.new("Drawstrings", me)
+    bpy.context.scene.collection.objects.link(ds)
+    bind_to_bone(ds, arm, "spine_03")
+    set_materials(ds, [material("drawstrings", strings)])
 
 
 def hair(arm: bpy.types.Object, base_dir: Path, spec: dict, slug: str) -> bpy.types.Object:
@@ -521,13 +614,24 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
         else:
             follow_hips_not_legs(garment(body, "Top", lambda d, p, n: d in tops or d in UPPER_ARMS, 0.013,
                                          [material("top", o["color"])], cuts=[waist_hem(0.0), *short_sleeves()]))
+    elif o["kind"] == "jacket_over_hoodie":  # Kristen: open brown jacket over a green hoodie
+        follow_hips_not_legs(garment(body, "Hoodie", lambda d, p, n: d in tops or d in arms, 0.014,
+                                     [material("hoodie", o["hoodie"])], cuts=[waist_hem(0.01), *wrist_hems(0.004)]))
+        front_cuts, front_gap = open_front(0.065, 0.06)
+        follow_hips_not_legs(garment(body, "Jacket", lambda d, p, n: d in tops or d in arms, 0.030,
+                                     [material("jacket", o["jacket"])],
+                                     cuts=[waist_hem(0.0), *wrist_hems(0.0), *front_cuts], remove_face=front_gap))
+        hood(arm, body, heads, o["hoodie"], o.get("drawstrings", "#efe6d2"))
     else:
         raise ValueError(f"unknown outfit kind {o['kind']}")
     hide_covered_skin(body, TORSO | UPPER_ARMS | LOWER_ARMS | LEGS | FEET)
 
     # 4) accessories
     if spec.get("glasses") and eyes:
-        glasses(arm, eyes, float(spec.get("head_scale", 1.0)), spec["glasses"].get("color", "#111111"))
+        glasses(arm, eyes, float(spec.get("head_scale", 1.0)), spec["glasses"].get("color", "#111111"),
+                spec["glasses"].get("shape", "rect"))
+    if spec.get("earrings") and eyes:
+        earrings(arm, eyes, float(spec.get("head_scale", 1.0)), spec["earrings"].get("color", "#c9a227"))
 
     # 5) export + skeleton guard
     out = out_dir / spec["file"]
@@ -554,8 +658,8 @@ def main() -> int:
     a = ap.parse_args(argv)
     data = yaml.safe_load(a.cast.read_text(encoding="utf-8")) or {}
     results = []
-    # Recurring cast first, then background extras (top-level `extras:` in cast.yaml; not cast references).
-    for member in (data.get("cast") or []) + (data.get("extras") or []):
+    # Narrator and recurring cast first, then background extras (top-level `extras:` in cast.yaml; not cast references).
+    for member in (data.get("narrator") or []) + (data.get("cast") or []) + (data.get("extras") or []):
         spec = member.get("model3d")
         if not spec or (a.only and member["slug"] != a.only):
             continue
