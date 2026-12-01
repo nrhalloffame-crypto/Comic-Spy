@@ -51,8 +51,9 @@ RULES = """Rules:
 - Keep EVERYTHING the same as the previous frame except what this frame's pose says: the hallway, the camera \
 angle, lens and framing, the lighting, the line work and colouring, every crowd member's position, face and \
 clothes. This is one frame of an animation; it must cut smoothly against the previous frame.
-- Peter Parker and Flash Thompson must match their official pictures exactly: same face, hair, glasses (Peter \
-only), clothes and colours in every frame.
+- Every named character must match their official picture exactly: same face, hair, glasses, clothes and \
+colours in every frame. Kristen is a Black teen girl (never a cat): curly puffs, round gold glasses, gold \
+hoops, open brown jacket over a sage-green hoodie, charcoal jeans, cream sneakers.
 - Original artwork in the same house style as the approved panel. Never draw a real actor's likeness, never \
 copy a film frame or published comic panel, no logos or trademarked insignia.
 - No text of any kind, no red circle, no frame border, no speech bubbles, no sound-effect lettering.
@@ -194,7 +195,13 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
         raise PoseError(f"unknown cast {missing}; see assets/cast/cast.yaml")
     cast_refs = [(members[s].file.read_bytes(), "image/png") for s in wanted]
     cast_names = [members[s].name for s in wanted]
-    per_request = estimate_cost(prices, size, reference_images=3 + len(wanted))
+    for extra in seq.get("refs") or []:  # e.g. the narrator, who is not a panel cast member
+        f = REPO_ROOT / extra["file"]
+        if not f.is_file():
+            raise PoseError(f"reference {extra['file']} not found")
+        cast_refs.append((f.read_bytes(), "image/png"))
+        cast_names.append(extra["name"])
+    per_request = estimate_cost(prices, size, reference_images=3 + len(cast_refs))
     redo = set(redo or [])
     outcomes: list[FrameOutcome] = []
     with tempfile.TemporaryDirectory(prefix="poses-") as tmpdir:
@@ -203,6 +210,8 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
             panel = (data, "image/png" if data[:4] == b"\x89PNG" else "image/jpeg")
         else:
             panel = approved_panel(conn, store, seq["episode"], seq["panel"], Path(tmpdir))
+        only = {r[:-1] for r in redo if r.endswith("!")}  # "k5!": redraw just this frame, keep its dependents
+        redo = {r for r in redo if not r.endswith("!")}
         redo_keys = sorted(int(r[1:]) for r in redo if r.startswith("k"))
         first_redo_key = redo_keys[0] if redo_keys else None
         drawn: dict[str, tuple[bytes, str]] = {}
@@ -215,6 +224,7 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
                 i, j = fr["between"]
                 again = fr["id"] in redo or any(f"k{x}" in redo for x in (i, j)) or (
                     first_redo_key is not None and j >= first_redo_key)
+            again = again or fr["id"] in only
             if path.exists() and not again:
                 outcomes.append(FrameOutcome(pos, skipped=f"{fr['id']} already drawn", path=path))
                 drawn[fr["id"]] = (path.read_bytes(), "image/png")

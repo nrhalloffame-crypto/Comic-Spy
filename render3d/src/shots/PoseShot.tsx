@@ -1,24 +1,25 @@
-// Stop-motion panel (docs/STOP_MOTION.md): key poses drawn by the image model in the house style, played with
-// holds, an impact flash, camera shake and a slow push-in, inside CS-002's P2 layout (header, square frame,
-// badge, credit, red circle, captions), with that panel's narration and sound effects.
+// Stop-motion panels (docs/STOP_MOTION.md): poses drawn by the image model in the house style (no text in them),
+// played with holds, an impact flash, camera shake and a slow push-in. Labels, badge, name tag, red circles and
+// captions are added here, in each CS-002 panel's layout, so their wording is always exact.
 import React from 'react';
 import {AbsoluteFill, Audio, Img, interpolate, Sequence, useCurrentFrame, useVideoConfig} from 'remotion';
 import {asset} from '../kit/assets';
 import {rng} from '../kit/rng';
-import {Captions, captionChunks, FONT, Label, RedCircle} from '../kit/Overlay';
-import {DIR, LABELS, PANELS, SENTENCES, SFX} from '../episodes/cs002';
+import {Badge, Captions, captionChunks, FONT, Label, NameTag, RedCircle} from '../kit/Overlay';
+import {DIR, LABELS, PANELS, SENTENCES, SFX, type Panel} from '../episodes/cs002';
 
 export type PoseFrame = {file: string; at: number; impact?: boolean; shake?: number};
+export type Circle = {at: number; cx: number; cy: number; r: number};
 export type PoseManifest = {
-  episode: string; panel: string; sequence: string; duration: number; frames: PoseFrame[];
-  circle?: {at: number; cx: number; cy: number; r: number} | null;
+  episode: string; panel: Panel['id']; sequence: string; duration: number; frames: PoseFrame[];
+  circle?: Circle | null;
 };
-export type PoseShotProps = {manifest: PoseManifest; dir: string};
+export type PoseShotProps = {manifest: PoseManifest; dir: string; audio?: boolean};
 
 export const POSE_DEFAULT: PoseShotProps = {
-  dir: `${DIR}/poses/P2_fight`,
+  dir: `${DIR}/poses/P2_fight`, audio: true,
   manifest: {episode: 'CS-002', panel: 'P2', sequence: 'fight', duration: PANELS[1].end - PANELS[1].start,
-    frames: [{file: '00.png', at: 0}], circle: null},
+    frames: [{file: 'k0.png', at: 0}], circle: null},
 };
 
 const Poses: React.FC<{m: PoseManifest; dir: string}> = ({m, dir}) => {
@@ -41,7 +42,7 @@ const Poses: React.FC<{m: PoseManifest; dir: string}> = ({m, dir}) => {
       dy += (r() * 2 - 1) * k;
     }
   }
-  const push = interpolate(t, [0, m.duration], [1.0, 1.06]);
+  const push = interpolate(t, [0, m.duration], [1.0, 1.05]);
   const flash = cur.impact ? interpolate(t - cur.at, [0, 2 / fps, 5 / fps], [0.85, 0.6, 0], {extrapolateRight: 'clamp'}) : 0;
   return (
     <AbsoluteFill style={{overflow: 'hidden', background: '#111'}}>
@@ -54,30 +55,86 @@ const Poses: React.FC<{m: PoseManifest; dir: string}> = ({m, dir}) => {
   );
 };
 
-export const PoseShot: React.FC<PoseShotProps> = ({manifest, dir}) => {
+const PanelAudio: React.FC<{p: Panel}> = ({p}) => {
+  const {fps} = useVideoConfig();
+  return (
+    <>
+      <Audio src={asset(`${DIR}/narration_${p.id}.wav`)} />
+      {SFX.filter((s) => s.at >= p.start && s.at < p.end).map((s) => (
+        <Sequence key={s.file + s.at} from={Math.round((s.at - p.start) * fps)}>
+          <Audio src={asset(`${DIR}/${s.file}`)} volume={s.volume} />
+        </Sequence>
+      ))}
+    </>
+  );
+};
+
+// P2 keeps the approved "screen" layout: header, square frame, credit. Every other panel is full-frame art.
+const Layout: React.FC<{m: PoseManifest; dir: string}> = ({m, dir}) => {
+  const c = m.circle;
+  const circle = c ? <RedCircle cx={c.cx} cy={c.cy} r={c.r} from={c.at} /> : null;
+  if (m.panel === 'P2') {
+    return (
+      <AbsoluteFill style={{background: 'linear-gradient(#3a3a3a, #161616)'}}>
+        <Label x={0} y={60} center text={LABELS.screen} size={58} color="#ffffff" />
+        <Label x={0} y={140} center text={LABELS.badge} size={34} color="#d9d9d9" />
+        <div style={{position: 'absolute', left: 0, top: 300, width: 1080, height: 1080, overflow: 'hidden'}}>
+          <Poses m={m} dir={dir} />
+          {circle}
+        </div>
+        <Label x={0} y={1560} center text={LABELS.badge} size={34} color="#d9d9d9" />
+        <Label x={0} y={1820} center text={LABELS.credit} size={22} color="#bdbdbd" />
+      </AbsoluteFill>
+    );
+  }
+  return (
+    <AbsoluteFill>
+      <Poses m={m} dir={dir} />
+      {circle}
+      {m.panel === 'P3' ? <Label x={0} y={70} center text={LABELS.comic} size={44} color="#1d2430" /> : null}
+      {m.panel === 'P3' ? <NameTag y={1240} text={LABELS.nameTag} /> : null}
+      {m.panel === 'P4' ? <Label x={30} y={1820} text={LABELS.screen} size={36} color="#ffffff" /> : null}
+      <Badge x={740} y={40} text={LABELS.badge} size={28} />
+    </AbsoluteFill>
+  );
+};
+
+const CAPTION_Y: Record<Panel['id'], number> = {P1: 1500, P2: 1405, P3: 1500, P4: 1500, P5: 1500};
+
+export const PoseShot: React.FC<PoseShotProps> = ({manifest, dir, audio = true}) => {
   const p = PANELS.find((x) => x.id === manifest.panel) ?? PANELS[1];
   const chunks = captionChunks(SENTENCES.filter((s) => s.start >= p.start - 0.05 && s.start < p.end)
     .map((s) => ({...s, start: s.start - p.start, end: s.end - p.start})), 7);
-  const {fps} = useVideoConfig();
-  const c = manifest.circle;
   return (
-    <AbsoluteFill style={{background: 'linear-gradient(#3a3a3a, #161616)', fontFamily: FONT}}>
-      <Label x={0} y={60} center text={LABELS.screen} size={58} color="#ffffff" />
-      <Label x={0} y={140} center text={LABELS.badge} size={34} color="#d9d9d9" />
-      <div style={{position: 'absolute', left: 0, top: 300, width: 1080, height: 1080, overflow: 'hidden'}}>
-        <Poses m={manifest} dir={dir} />
-        {c ? <RedCircle cx={c.cx} cy={c.cy} r={c.r} from={c.at} /> : null}
-      </div>
-      <Label x={0} y={1560} center text={LABELS.badge} size={34} color="#d9d9d9" />
-      <Label x={0} y={1820} center text={LABELS.credit} size={22} color="#bdbdbd" />
-      <Captions chunks={chunks} y={() => 1405} />  {/* below the frame: the action fills its lower half */}
-      <Audio src={asset(`${DIR}/narration_${manifest.panel}.wav`)} />
-      {SFX.filter((s) => s.at >= p.start && s.at < p.end).map((s) => (
-        <Sequence key={s.file + s.at} from={Math.round((s.at - p.start) * fps)}>
+    <AbsoluteFill style={{fontFamily: FONT, background: '#111'}}>
+      <Layout m={manifest} dir={dir} />
+      <Captions chunks={chunks} y={() => CAPTION_Y[p.id]} />
+      {audio ? <PanelAudio p={p} /> : null}
+    </AbsoluteFill>
+  );
+};
+
+// The whole Short: every panel's poses back to back, with the full approved narration and all sound effects.
+export type StopMotionProps = {panels: {manifest: PoseManifest; dir: string}[]};
+export const CS002StopMotion: React.FC<StopMotionProps> = ({panels}) => {
+  const {fps} = useVideoConfig();
+  return (
+    <AbsoluteFill style={{background: '#111', fontFamily: FONT}}>
+      {panels.map(({manifest, dir}) => {
+        const p = PANELS.find((x) => x.id === manifest.panel)!;
+        return (
+          <Sequence key={p.id} from={Math.round(p.start * fps)} durationInFrames={Math.round((p.end - p.start) * fps)}
+            name={p.id}>
+            <PoseShot manifest={manifest} dir={dir} audio={false} />
+          </Sequence>
+        );
+      })}
+      <Audio src={asset(`${DIR}/narration.wav`)} />
+      {SFX.map((s) => (
+        <Sequence key={s.file + s.at} from={Math.round(s.at * fps)} name={s.file}>
           <Audio src={asset(`${DIR}/${s.file}`)} volume={s.volume} />
         </Sequence>
       ))}
     </AbsoluteFill>
   );
 };
-

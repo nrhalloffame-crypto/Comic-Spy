@@ -1027,7 +1027,7 @@ def poses() -> None:
 
 @poses.command("generate")
 @click.argument("sequence_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-@click.option("--redo", multiple=True, help="Redraw this frame (k3, t2_1); a key also redraws the frames that depend on it")
+@click.option("--redo", multiple=True, help="Redraw a frame (k3, t2_1; k3! = that frame only)")
 @click.option("--base", type=click.Path(exists=True, dir_okay=False, path_type=Path),
               help="Start from this picture instead of the approved panel")
 def poses_generate(sequence_file: Path, redo: tuple[str, ...], base: Path | None) -> None:

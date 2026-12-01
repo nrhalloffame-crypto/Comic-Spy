@@ -1,0 +1,51 @@
+# CS-002 · P1 (hook) as stop-motion: Kristen (new look) walks in front of the Peter/Flash standoff and talks to
+# the viewer. "What happens when the school bully loses in front of everyone? In Spider-Man, the best part is
+# watching the crowd." 9 keys + 2 in-betweens per gap = 25 frames.
+episode: CS-002
+panel: P1
+sequence: hook
+duration: 8.667
+cast: [peter_parker, flash_thompson]
+refs:
+  - {name: Kristen, file: assets/kristen/v2/sheet.png}
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Replace the white cat in the trench coat with Kristen, exactly as in her reference sheet (a Black teen girl,
+      not a cat), and draw the whole scene as one full 9:16 picture with no text, labels or badges. Kristen is
+      mid-stride in the lower-left foreground, walking into the scene toward the centre, glancing at the viewer.
+      Behind her, Peter Parker and Flash Thompson face off exactly as in image 1, Flash's fist raised; students
+      watch from the sides.
+  - at: 0.9
+    pose: >-
+      Kristen takes her next step toward the centre, her other foot forward, arms swinging naturally, still
+      glancing at the viewer. Flash leans toward Peter, glaring.
+  - at: 1.8
+    pose: >-
+      Kristen takes one more step and slows down near the lower centre, starting to turn toward the viewer.
+      Peter stays wary, hands low.
+  - at: 2.8
+    pose: >-
+      Kristen has stopped in the lower centre-left and faces the viewer, one eyebrow raised, as if asking a
+      question. Behind her, Flash's raised fist tightens.
+  - at: 3.8
+    pose: >-
+      Kristen leans slightly toward the viewer with one hand beside her mouth, as if sharing a secret. Behind her,
+      Flash takes a half step toward Peter.
+  - at: 4.9
+    pose: >-
+      Kristen points back over her shoulder with her thumb at the students watching behind her, a knowing smile.
+      Peter and Flash still face off.
+  - at: 5.9
+    pose: >-
+      Kristen turns half toward the crowd and sweeps her open hand toward the watching students, as if presenting
+      them. A couple of students whisper to each other.
+  - at: 7.0
+    pose: >-
+      Kristen faces the viewer again and adjusts her round glasses with one finger, a confident smile. Flash
+      draws his fist back, about to swing.
+  - at: 8.0
+    pose: >-
+      Kristen steps a little to the side to give the viewer a clear look at the fight, still smiling at the
+      viewer. Flash's fist is cocked back at his shoulder, ready to punch.

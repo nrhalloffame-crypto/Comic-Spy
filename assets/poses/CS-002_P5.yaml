@@ -1,0 +1,43 @@
+# CS-002 · P5 (payoff) as stop-motion: Kristen (new look) in the foreground while the hallway warms to Peter.
+# "They still don't know Peter's Spider-Man. All they saw was the kid Flash picked on turn the whole hallway in
+# his favor." 9 keys + 2 in-betweens per gap = 25 frames.
+episode: CS-002
+panel: P5
+sequence: payoff
+duration: 10.001
+cast: [peter_parker, flash_thompson]
+refs:
+  - {name: Kristen, file: assets/kristen/v2/sheet.png}
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Draw ONE full 9:16 picture (not three stacked frames) of the school hallway from image 1, with no text,
+      labels or borders. Replace the white cat with Kristen exactly as in her reference sheet (a Black teen girl,
+      not a cat): she stands in the left foreground, from the waist up, adjusting her round glasses, a knowing
+      look at the viewer. Behind her on the right, Peter Parker stands in the hallway looking stunned, with Flash
+      Thompson and other students behind him.
+  - at: 1.1
+    pose: >-
+      Kristen raises one eyebrow at the viewer. Peter blinks, still stunned.
+  - at: 2.2
+    pose: >-
+      Kristen gives a small head shake with a smile. Students behind Peter glance at him with new interest.
+  - at: 3.2
+    pose: >-
+      Kristen turns her open palm toward Peter, presenting him. Peter looks down at his own hand, puzzled.
+  - at: 4.3
+    pose: >-
+      Peter looks up; the students behind him nod at him approvingly.
+  - at: 5.4
+    pose: >-
+      Peter starts a small smile. Behind him, Flash scowls and rubs the back of his head, embarrassed.
+  - at: 6.5
+    pose: >-
+      Kristen spreads both hands toward the whole hallway; more students smile at Peter.
+  - at: 7.6
+    pose: >-
+      Peter stands a little taller with a shy, proud smile; a girl in the crowd waves at him.
+  - at: 8.7
+    pose: >-
+      Kristen winks at the viewer with a confident smile; Peter, behind her, pushes his glasses up his nose.
