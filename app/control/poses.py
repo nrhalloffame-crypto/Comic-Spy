@@ -27,6 +27,7 @@ from __future__ import annotations
 import hashlib
 import json
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -42,6 +43,8 @@ from app.contracts.handoffs import Storyboard
 POSE_DIR = REPO_ROOT / "assets" / "poses"
 OUT_ROOT = REPO_ROOT / "build" / "poses"
 MAX_FRAMES = 32
+RETRY_WAITS = (20, 45, 90)  # seconds between tries when Vertex says it's busy (HTTP 429)
+PACE_SECONDS = 4           # pause between requests so a 25-frame sequence doesn't trip the rate limit
 MIN_TWEEN_GAP = 0.15  # seconds; shorter gaps between keys get no in-betweens
 
 RULES = """Rules:
@@ -164,9 +167,22 @@ def approved_panel(conn, store, code: str, panel_id: str, tmp: Path) -> tuple[by
     return data, "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
 
 
+def _draw(gemini, model, prompt, refs, prices, size, sleep):
+    """One drawing, paced, retried while Vertex is busy (a 429 is free: nothing was drawn)."""
+    for wait in (*RETRY_WAITS, None):
+        sleep(PACE_SECONDS)
+        try:
+            return gemini.generate_image(model, prompt, refs, prices=prices, aspect_ratio="9:16", image_size=size)
+        except ProviderError as exc:
+            if exc.kind != "transient" or wait is None:
+                raise
+            sleep(wait)
+    raise AssertionError("unreachable")
+
+
 def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, prices: ImagePrices,
              spend_limit: float, redo: list[str] | None = None, base: Path | None = None,
-             out_root: Path = OUT_ROOT) -> tuple[list[FrameOutcome], Path]:
+             out_root: Path = OUT_ROOT, sleep=time.sleep) -> tuple[list[FrameOutcome], Path]:
     """Draw the sequence's missing frames in order, each from the previous one. conn in autocommit mode."""
     seq = load_sequence(seq_path)
     out = out_root / seq["episode"] / f"{seq['panel']}_{seq['sequence']}"
@@ -221,7 +237,7 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
                 refs = [panel, drawn[f"k{i}"], drawn[f"k{j}"]] + cast_refs
             prompt = frame_prompt(seq, fr, cast_names)
             try:
-                res = gemini.generate_image(model, prompt, refs, prices=prices, aspect_ratio="9:16", image_size=size)
+                res = _draw(gemini, model, prompt, refs, prices, size, sleep)
             except ProviderError as exc:
                 _record(conn, seq, pos, model, size, prompt, cost=exc.cost, outcome="failed", error=str(exc)[:1000])
                 outcomes.append(FrameOutcome(pos, cost=exc.cost, error=f"{fr['id']}: {exc}"))

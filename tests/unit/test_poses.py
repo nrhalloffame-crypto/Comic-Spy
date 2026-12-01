@@ -44,3 +44,33 @@ def test_too_many_frames_is_refused(tmp_path):
     f.write_text(f"episode: CS-002\npanel: P2\nsequence: x\nduration: 20\ntweens: 2\nkeys:\n{keys}\n")
     with pytest.raises(PoseError, match=f"at most {MAX_FRAMES}"):
         load_sequence(f)
+
+
+def test_busy_vertex_is_retried_then_succeeds():
+    from app.adapters.http import ProviderError
+    from app.control.poses import _draw
+
+    calls = []
+
+    class G:
+        def generate_image(self, *a, **k):
+            calls.append(1)
+            if len(calls) < 3:
+                raise ProviderError("vertex", "transient", "Resource exhausted", 429)
+            return "image"
+
+    waits = []
+    assert _draw(G(), "m", "p", [], None, "1K", waits.append) == "image"
+    assert len(calls) == 3 and 20 in waits and 45 in waits
+
+
+def test_refused_drawing_is_not_retried():
+    from app.adapters.http import ProviderError
+    from app.control.poses import _draw
+
+    class G:
+        def generate_image(self, *a, **k):
+            raise ProviderError("vertex", "request", "IMAGE_PROHIBITED_CONTENT")
+
+    with pytest.raises(ProviderError):
+        _draw(G(), "m", "p", [], None, "1K", lambda s: None)
