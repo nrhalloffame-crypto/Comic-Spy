@@ -448,7 +448,7 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
     def short_sleeves(length: float = 0.13) -> list[Cut]:
         return [Cut(up[k] + upper_dir[k] * length, upper_dir[k], only=on_arm(k)) for k in "lr"]
 
-    def waist_hem(drop: float) -> Cut:
+    def waist_hem(drop: float) -> Cut:  # drop < 0 raises the hem above the waist line
         return Cut(Vector((0, 0, waist - drop)), Vector((0, 0, -1)), only=torso_only)
 
     def open_front(width: float, flare: float):
@@ -474,17 +474,17 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
             face_mat=lambda c: 1 if c.z < 0.022 else 0, smooth=14, sole=0.012)
 
     if o["kind"] == "plaid_over_tee":
-        follow_hips_not_legs(garment(body, "Tee", lambda d, p, n: d in tops or d in UPPER_ARMS, 0.013,
-                                     [material("tee", o["tee"])], cuts=[waist_hem(0.0), *short_sleeves()]))
+        follow_hips_not_legs(garment(body, "Tee", lambda d, p, n: d in tops or d in UPPER_ARMS, 0.011,
+                                     [material("tee", o["tee"])], cuts=[waist_hem(-0.03), *short_sleeves()]))
         front_cuts, front_gap = open_front(0.045, 0.04)
         shirt = garment(body, "Shirt", lambda d, p, n: d in tops or d in arms, 0.022,
                         [material("plaid", "#ffffff", plaid_image(o["plaid"]))],
-                        cuts=[waist_hem(0.05), *wrist_hems(), *front_cuts], remove_face=front_gap)
+                        cuts=[waist_hem(0.0), *wrist_hems(), *front_cuts], remove_face=front_gap)
         plaid_uvs(shirt)
         follow_hips_not_legs(shirt)
     elif o["kind"] == "letterman":
-        follow_hips_not_legs(garment(body, "Tee", lambda d, p, n: d in tops, 0.013, [material("tee", o["tee"])],
-                                     cuts=[waist_hem(0.0)]))
+        follow_hips_not_legs(garment(body, "Tee", lambda d, p, n: d in tops, 0.011, [material("tee", o["tee"])],
+                                     cuts=[waist_hem(-0.03)]))
         stripes = o.get("cuff_stripes") or [o["body"]]
         mats = [material("jacket", o["body"]), material("sleeves", o["sleeves"])]
         mats += [material(f"cuff{i}", c) for i, c in enumerate(stripes)]
@@ -502,8 +502,8 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
                     return 1  # sleeve colour
             return 0  # jacket body colour
 
-        follow_hips_not_legs(garment(body, "Jacket", lambda d, p, n: d in tops or d in arms, 0.024, mats,
-                                     cuts=[waist_hem(0.06), *wrist_hems(0.0), *shoulder_seams(), *cuff_cuts,
+        follow_hips_not_legs(garment(body, "Jacket", lambda d, p, n: d in tops or d in arms, 0.026, mats,
+                                     cuts=[waist_hem(0.0), *wrist_hems(0.0), *shoulder_seams(), *cuff_cuts,
                                            *front_cuts],
                                      remove_face=front_gap, face_mat=jacket_face))
     else:
