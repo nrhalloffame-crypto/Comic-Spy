@@ -4,6 +4,7 @@ import {TestShot, type TestShotProps} from './shots/TestShot';
 import {Turnaround, type TurnaroundProps} from './shots/Turnaround';
 import {FACE_OFF_SECONDS, FaceOff, type FaceOffProps} from './shots/FaceOff';
 import {CS002} from './shots/CS002';
+import {POSE_DEFAULT, PoseShot} from './shots/PoseShot';
 import {DURATION as CS002_DURATION} from './episodes/cs002';
 
 // Shorts format: 1080×1920 at 30 fps, the same as the 2D render service (app/workers/live_render.py).
@@ -43,5 +44,8 @@ export const RemotionRoot: React.FC = () => (
     />
     <Composition id="CS002" component={CS002} width={WIDTH} height={HEIGHT} fps={FPS}
       durationInFrames={Math.round(CS002_DURATION * FPS)} />
+    <Composition id="PoseShot" component={PoseShot} width={WIDTH} height={HEIGHT} fps={FPS}
+      durationInFrames={Math.round(POSE_DEFAULT.manifest.duration * FPS)} defaultProps={POSE_DEFAULT}
+      calculateMetadata={({props}) => ({durationInFrames: Math.round(props.manifest.duration * FPS)})} />
   </>
 );

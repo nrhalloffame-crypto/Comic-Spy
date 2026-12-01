@@ -1018,6 +1018,58 @@ def references_reject(ref_ids: tuple[str, ...], note: str) -> None:
     click.echo(f"rejected {len(done)}: {', '.join(done)}")
 
 
+# --- stop-motion pose sequences (docs/STOP_MOTION.md) ------------------------------------------------
+
+@main.group()
+def poses() -> None:
+    """Draw an action beat as a few key poses in the house style (stop-motion)."""
+
+
+@poses.command("generate")
+@click.argument("sequence_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--redo", multiple=True, type=int, help="Redraw this frame (and every frame after it)")
+@click.option("--base", type=click.Path(exists=True, dir_okay=False, path_type=Path),
+              help="Start from this picture instead of the approved panel")
+def poses_generate(sequence_file: Path, redo: tuple[int, ...], base: Path | None) -> None:
+    """Gemini draws the sequence's missing poses in order (runs in the render service, which holds the Vertex
+    key). Output: build/poses/<CODE>/<PANEL>_<sequence>/NN.png and manifest.json."""
+    from app.adapters.http import ProviderError
+    from app.adapters.storage import store_from_settings
+    from app.adapters.vertex import GeminiVertex, ImagePrices, ServiceAccountToken
+    from app.control.images import total_spend
+    from app.control.poses import PoseError, generate
+    from app.db import connect
+
+    s = get_settings()
+    if not s.vertex_key_file:
+        raise click.ClickException("VERTEX_KEY_FILE is not set; run this in the render service (scripts/poses.sh)")
+    prices = ImagePrices(s.image_usd_per_mtok_in, s.image_usd_per_mtok_out_text, s.image_usd_per_mtok_out_image)
+    try:
+        token = ServiceAccountToken(s.vertex_key_file, timeout=60)
+        gemini = GeminiVertex(token, project=s.google_cloud_project or "", location=s.google_cloud_location,
+                              timeout=s.provider_timeout_seconds, usd_per_mtok_in=s.gemini_usd_per_mtok_in,
+                              usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+        with connect(s.database_url, autocommit=True) as conn:
+            outcomes, out = generate(conn, store_from_settings(s), gemini, seq_path=sequence_file,
+                                     model=s.image_model, size=s.image_size, prices=prices,
+                                     spend_limit=s.image_spend_limit_usd, redo=list(redo), base=base)
+            spent = total_spend(conn)
+    except (ProviderError, PoseError) as exc:
+        raise click.ClickException(str(exc)) from None
+    for o in outcomes:
+        if o.skipped:
+            click.echo(f"frame {o.index:02d}: {o.skipped}")
+        elif o.error:
+            click.echo(f"frame {o.index:02d}: FAILED - {o.error}  (~${o.cost:.4f})")
+        else:
+            click.echo(f"frame {o.index:02d}: drawn  (~${o.cost:.4f})")
+    click.echo(f"frames: {out}")
+    click.echo(f"this run ~${sum(o.cost for o in outcomes):.4f}; all image requests so far ~${spent:.2f} "
+               f"of IMAGE_SPEND_LIMIT_USD=${s.image_spend_limit_usd:.0f}")
+    if any(o.error for o in outcomes):
+        sys.exit(1)
+
+
 # --- panel illustrations (Agent 3, Gemini image on Vertex AI) ----------------------------------------
 
 @main.group()

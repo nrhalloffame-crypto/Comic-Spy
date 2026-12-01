@@ -1,0 +1,45 @@
+# CS-002 · P2 (screen moment) as stop-motion: 8 key poses drawn from the approved P2 panel.
+# Narration: "Flash takes a swing, and Peter slips right past it. A second later, Flash is the one hitting
+# the floor." Times are seconds from the start of P2; sound effects (episodes/cs002.ts) land on frames 1, 5, 7.
+episode: CS-002
+panel: P2
+sequence: fight
+duration: 7.266
+cast: [flash_thompson, peter_parker]
+circle: {at: 6.0, cx: 470, cy: 600, r: 330}   # around Flash on the floor, in the 1080×1080 frame
+frames:
+  - at: 0.0
+    pose: >-
+      Standoff before the fight. Flash Thompson (left of centre) stands squared up, glaring, his right fist
+      drawn back at his shoulder ready to punch. Peter Parker (right of centre) stands upright facing him,
+      calm and wary, hands low. Both on their feet in the middle of the hallway; the crowd watches, tense.
+  - at: 0.85
+    pose: >-
+      Flash throws the punch: his right arm swings fully forward toward Peter's face, body leaning into it,
+      teeth gritted. Peter's eyes are on the fist and he has just started to tilt his head and shoulders aside.
+  - at: 1.9
+    pose: >-
+      Peter has slipped the punch: he has dipped low and to the side, and Flash's fist sails through empty air
+      past Peter's head. Flash is over-extended, leaning forward, his weight on his front foot.
+  - at: 3.3
+    pose: >-
+      Flash stumbles forward past Peter, off balance, arms flailing, surprised. Peter has turned to face him,
+      feet planted, steady and focused. The crowd leans in, some gasping.
+  - at: 4.35
+    pose: >-
+      Peter answers with one quick open-palm shove to Flash's chest, arm extended, body compact. Flash's face
+      shows the moment he realises he can't stop it.
+  - at: 4.55
+    impact: true
+    pose: >-
+      Impact: Flash is knocked backward off his feet, airborne, arms thrown out, shocked face. Peter's arm is
+      still extended where the shove landed; a few short white impact lines burst from the contact point.
+  - at: 5.15
+    pose: >-
+      Flash falls backward through the air toward the floor, almost horizontal, legs up. Peter has pulled his
+      arm back and steps back, surprised at himself. The nearest students recoil.
+  - at: 5.85
+    shake: 0.02
+    pose: >-
+      Flash lies flat on his back on the floor, dazed, one arm out. Peter stands over him at a distance,
+      wary, hands open. The whole crowd is frozen, mouths open, staring at Flash.
