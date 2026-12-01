@@ -106,6 +106,15 @@ def plan(seq: dict) -> list[dict]:
     return frames
 
 
+DEFAULT_ANCHOR = ("Image 1 is the approved panel for this moment: it sets the house style, the hallway, the camera "
+                  "and the crowd.")
+
+
+def _anchor(seq: dict) -> str:
+    """What image 1 is for: the approved panel by default, or the sequence's own description (`anchor:`)."""
+    return seq.get("anchor", DEFAULT_ANCHOR).strip()
+
+
 def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
     keys = seq["keys"]
     total = len(seq["plan"])
@@ -113,8 +122,7 @@ def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
         i, j = frame["between"]
         part = {0.3333: "one third", 0.6667: "two thirds", 0.5: "half"}.get(round(frame["fraction"], 4),
                                                                           f"{frame['fraction']:.0%}")
-        images = ["Image 1 is the approved panel for this moment: it sets the house style, the hallway, the "
-                  "camera and the crowd.",
+        images = [_anchor(seq),
                   "Image 2 is the key pose just before this frame.",
                   "Image 3 is the key pose just after this frame."]
         n = 4
@@ -131,8 +139,7 @@ def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
             RULES,
         ])
     first = frame["index"] == 0
-    images = ["Image 1 is the approved panel for this moment: it sets the house style, the hallway, the camera "
-              "and the crowd."]
+    images = [_anchor(seq)]
     n = 2
     if not first:
         images.append(f"Image {n} is the previous key pose of this animation: continue from it.")
@@ -205,6 +212,10 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
     redo = set(redo or [])
     outcomes: list[FrameOutcome] = []
     with tempfile.TemporaryDirectory(prefix="poses-") as tmpdir:
+        if base is None and seq.get("base"):  # e.g. the last frame of the previous action, for continuity
+            base = REPO_ROOT / seq["base"]
+            if not base.is_file():
+                raise PoseError(f"base picture {seq['base']} not found (draw that sequence first)")
         if base is not None:
             data = base.read_bytes()
             panel = (data, "image/png" if data[:4] == b"\x89PNG" else "image/jpeg")

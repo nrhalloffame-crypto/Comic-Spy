@@ -1,42 +1,50 @@
-# CS-002 · P4 (comparison reveal) as stop-motion: one hallway scene where the crowd goes from frozen to cheering.
-# "Now watch those classmates in the movie. They stare for a beat, like they can't believe it. Then listen."
-# The cheer starts at 6.42 s (sfx_cheer). 9 keys + 2 in-betweens per gap = 25 frames.
+# CS-002 · P4 (comparison reveal) as stop-motion: the same hallway right after the fight; the crowd goes from
+# frozen to cheering. "Now watch those classmates in the movie. They stare for a beat, like they can't believe
+# it. Then listen." The cheer starts at 6.42 s (sfx_cheer). 9 keys + 2 in-betweens per gap = 25 frames.
+# Starts from the last frame of P2 (Flash on the floor), so the hallway and crowd carry straight on.
 episode: CS-002
 panel: P4
-sequence: crowd
+sequence: crowd2
 duration: 9.0
 cast: [flash_thompson, peter_parker]
+base: build/poses/CS-002/P2_fight/k8_square.png
 tweens: 2
+anchor: >-
+  Image 1 is the last frame of the fight that just happened: the same school hallway, the same crowd and Flash
+  Thompson lying on the floor. Keep this hallway, crowd, camera angle and colouring in every frame.
 keys:
   - at: 0.0
     pose: >-
-      Draw the top scene of image 1 (the crowd frozen around Flash lying on the floor) as one full 9:16 picture,
-      not split into two, with no text, no labels, no red circle and no border. Everyone stares at Flash in
-      stunned silence, mouths open. Flash lies on his back in the lower middle of the hallway. Peter stands at
-      one side, still.
+      Draw this same moment as one full 9:16 picture: extend the hallway upward (ceiling, lights, lockers) and
+      the floor downward so it fills the tall frame, no text, no labels, no borders. Flash lies on his back on
+      the floor in the lower middle. Peter Parker stands to one side, still. The whole crowd is frozen, staring
+      at Flash in stunned silence, mouths open.
   - at: 1.2
     pose: >-
       A few students exchange wide-eyed glances; one at the back covers her mouth. Everyone else still stares.
+      Flash still lies on the floor.
   - at: 2.6
     pose: >-
-      The cluster of students on the right leans in, eyes wide, as if they can't believe it.
+      The students on the right lean in, eyes wide, as if they can't believe it. Flash still lies on the floor.
   - at: 3.9
     pose: >-
-      One student at the back starts to grin; a boy nudges the girl next to him.
+      One student at the back starts to grin; a boy nudges the girl next to him. Flash still lies on the floor.
   - at: 5.2
     pose: >-
-      Grins spread through the crowd; a few students raise their eyebrows at each other, about to react.
+      Grins spread through the crowd; students raise their eyebrows at each other, about to react. Flash lifts
+      his head slightly from the floor.
   - at: 5.9
     pose: >-
-      A hush: several students draw in a breath, hands rising, on the edge of cheering.
+      A hush: several students draw in a breath, hands starting to rise. Flash, still on the floor, looks around.
   - at: 6.42
     pose: >-
-      The crowd erupts: arms thrown up, fists in the air, mouths open in a cheer. Flash on the floor looks up,
-      startled.
+      The crowd erupts in a cheer: arms thrown up, fists in the air, mouths open. Flash, still on the floor,
+      looks up, startled. Peter stays where he is, surprised.
   - at: 7.4
     pose: >-
-      The cheering grows: students jump, pump their fists and clap, some pointing at Flash on the floor.
+      The cheering grows: students jump, pump their fists and clap. Flash, still on the floor, props himself on
+      his elbows.
   - at: 8.4
     pose: >-
-      Still cheering: students high-five and hug; Flash props himself up on his elbows, embarrassed (normal skin
-      colour); Peter looks around at the crowd, surprised.
+      Still cheering: students high-five each other. Flash, still sitting on the floor, looks embarrassed (normal
+      skin colour). Peter looks around at the crowd, surprised.

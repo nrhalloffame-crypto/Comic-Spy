@@ -9,7 +9,7 @@ OUT=build/render3d/cs002
 EP=assets3d/episodes/CS-002
 mkdir -p "$OUT" "$EP" build/poses && chmod a+rwX "$OUT" build/poses
 F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local -v error -y)
-seq_of() { case $1 in P1) echo hook;; P2) echo fight;; P3) echo portrait;; P4) echo crowd;; P5) echo payoff;; esac; }
+seq_of() { case $1 in P1) echo hook;; P2) echo fight;; P3) echo portrait2;; P4) echo crowd2;; P5) echo payoff2;; esac; }
 
 # 1. Draw every panel's poses (frames already drawn are kept). A refused or failed panel doesn't stop the others.
 failed=()
@@ -17,6 +17,9 @@ for p in P2 P1 P3 P4 P5; do
   extra=()
   if [[ $p == P2 && ! -f build/poses/CS-002/P2_fight/.fix1 ]]; then
     extra=(--redo k8 --redo 'k5!')   # Flash's red face (k8 and the two frames before it); the "scuff" lettering
+  fi
+  if [[ $p == P4 && -f build/poses/CS-002/P2_fight/k8.png ]]; then   # P4/P5 start from P2's last frame
+    "${F[@]}" -i build/poses/CS-002/P2_fight/k8.png -vf "crop=iw:iw:0:(ih-iw)/2" build/poses/CS-002/P2_fight/k8_square.png
   fi
   echo "== poses $p"
   if scripts/poses.sh "assets/poses/CS-002_$p.yaml" ${extra[@]+"${extra[@]}"}; then

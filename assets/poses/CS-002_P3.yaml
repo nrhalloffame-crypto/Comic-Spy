@@ -1,27 +1,33 @@
-# CS-002 · P3 (comic evidence) as light stop-motion: Flash's portrait with small changes of expression.
+# CS-002 · P3 (comic evidence) as light stop-motion: Flash's close-up portrait with small changes of expression.
 # "Flash was there from the start, back in the comic book Amazing Fantasy number fifteen. He's already one of
 # the classmates teasing Peter." 5 keys + 1 in-between per gap = 9 frames. Name tag and labels are added by code.
 episode: CS-002
 panel: P3
-sequence: portrait
+sequence: portrait2
 duration: 8.6
 cast: [flash_thompson]
 tweens: 1
+anchor: >-
+  Image 1 is the approved close-up portrait of Flash Thompson: it sets the house style, the plain blue-grey
+  background and the framing. Every frame is this same close-up: only Flash's head and shoulders on the plain
+  background, no hallway, no other people, no name tag.
 keys:
   - at: 0.0
     pose: >-
-      Draw the same close-up portrait of Flash Thompson on the plain blue-grey background, as one full 9:16 picture
-      with no text, no name tag and no border. Flash looks at the viewer with a confident half-smile.
+      Draw the close-up portrait as one full 9:16 picture: Flash's head and shoulders fill the middle of the frame,
+      the plain blue-grey background continues to every edge, no text, no name tag, no white areas. Flash looks
+      at the viewer with a confident half-smile.
   - at: 2.0
     pose: >-
-      Flash's eyes slide to the side, toward someone off-frame, and his smile turns into a smirk.
+      Same close-up. Flash's eyes slide to the side, toward someone off-frame, and his smile turns into a smirk.
   - at: 4.0
     pose: >-
-      Flash tilts his head back slightly and laughs a mocking, teasing laugh, eyes narrowed, still looking to the
-      side.
+      Same close-up. Flash tilts his head back slightly and laughs a teasing laugh, eyes narrowed, still looking
+      to the side.
   - at: 5.9
     pose: >-
-      Flash jerks his thumb toward the off-frame side, still smirking, as if making fun of someone there.
+      Same close-up. Flash raises one hand into view at shoulder height and jerks his thumb to the side, smirking,
+      as if making fun of someone there.
   - at: 7.4
     pose: >-
-      Flash looks back at the viewer, chin up, smug, one eyebrow raised.
+      Same close-up, hand lowered out of view. Flash looks back at the viewer, chin up, smug, one eyebrow raised.
