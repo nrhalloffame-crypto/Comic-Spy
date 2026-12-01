@@ -24,7 +24,14 @@ from pathlib import Path
 
 import bmesh
 import bpy
+import numpy as np
 import yaml
+
+# Debian's Blender 3.4 glTF add-on still uses numpy aliases that numpy 1.24 removed (np.bool, ...).
+# Restore them before the add-on runs; they are exactly the builtins it meant.
+for _alias, _builtin in (("bool", bool), ("int", int), ("float", float), ("object", object), ("str", str)):
+    if _alias not in np.__dict__:
+        setattr(np, _alias, _builtin)
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
