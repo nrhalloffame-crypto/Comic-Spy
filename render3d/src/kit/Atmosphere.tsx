@@ -57,8 +57,10 @@ function glowTexture(color: string): THREE.CanvasTexture {
   c.width = c.height = 128;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, color);
-  grad.addColorStop(0.25, color + 'aa');
+  // Soft falloff: a bright core and a faint halo, so the lamp glows without blowing out the frame.
+  grad.addColorStop(0, color + 'dd');
+  grad.addColorStop(0.12, color + '88');
+  grad.addColorStop(0.4, color + '22');
   grad.addColorStop(1, color + '00');
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
@@ -69,7 +71,7 @@ function glowTexture(color: string): THREE.CanvasTexture {
 
 export const Glow: React.FC<{position: [number, number, number]; size?: number; color?: string}> = ({
   position,
-  size = 2.2,
+  size = 1.1,
   color = '#ffc56b',
 }) => {
   const material = useMemo(
@@ -79,6 +81,7 @@ export const Glow: React.FC<{position: [number, number, number]; size?: number; 
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         transparent: true,
+        opacity: 0.75,
       });
       m.userData.outlineParameters = {visible: false}; // light, not an object: no ink line
       return m;

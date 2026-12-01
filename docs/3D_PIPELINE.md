@@ -10,7 +10,7 @@ Headless Shell, on the CPU, inside the `render3d` container. The look is comic-s
 | Phase | What | Status |
 |---|---|---|
 | 0 | Quaternius CC0 packs in `assets3d/quaternius/` (outside git) | done |
-| 1 | Render engine: `render3d` service, toolkit, test shot, self-test | this PR |
+| 1 | Render engine: `render3d` service, toolkit, test shot, self-test; look C "noir" chosen as default | this PR |
 | 2 | 3D cast in `assets/cast/cast.yaml` (Peter, Flash), turnaround approval | next |
 | 3 | Sound finishing: music under the voice, SFX cues, −14 LUFS | |
 | 4 | Kristen built by a Blender script, owner-approved | |

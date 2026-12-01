@@ -24,13 +24,15 @@ export const TestShot: React.FC<TestShotProps> = (props) => {
       <ThreeCanvas width={width} height={height} flat gl={{antialias: true, preserveDrawingBuffer: true}}>
         <color attach="background" args={[look.background]} />
         {look.fog ? <fog attach="fog" args={[look.background, 5, 15]} /> : null}
-        <ambientLight intensity={look.ambient} color="#8fa0c8" />
-        <directionalLight position={[3, 5, 2]} intensity={1.6} color="#ffd9a8" />
-        <directionalLight position={[-3, 3, -4]} intensity={0.9} color="#6f8fd8" />
+        <ambientLight intensity={look.ambient.intensity} color={look.ambient.color} />
+        <directionalLight position={[3, 5, 2]} intensity={look.key.intensity} color={look.key.color} />
+        <directionalLight position={[-3, 3, -4]} intensity={look.fill.intensity} color={look.fill.color} />
         <Street look={look} />
         <Character
           files={hero}
           toonSteps={look.toonSteps}
+          tint={look.characterTint}
+          rim={look.rim}
           rotationY={props.facing ?? 0.35}
           timeline={[
             {at: 0, clip: 'Idle_Loop', loop: true},

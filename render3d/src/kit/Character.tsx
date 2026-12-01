@@ -32,6 +32,8 @@ export type CharacterProps = {
   height?: number; // metres; the model is scaled to this standing height
   toonSteps: number;
   colors?: Record<string, string>;
+  tint?: number;
+  rim?: {color: string; strength: number} | null;
   blend?: number; // seconds of cross-fade between clips
 };
 
@@ -54,7 +56,7 @@ export const Character: React.FC<CharacterProps> = (props) => {
   const built = useMemo(() => {
     const {model, libraries: libs} = props.files;
     const root = cloneSkinned(model.scene) as THREE.Object3D;
-    toonify(root, {steps: props.toonSteps, colors: props.colors});
+    toonify(root, {steps: props.toonSteps, colors: props.colors, tint: props.tint, rim: props.rim});
     // Normalise standing height so every body fits the same set.
     const box = new THREE.Box3().setFromObject(root);
     const h = box.max.y - box.min.y;

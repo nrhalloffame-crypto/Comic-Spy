@@ -4,6 +4,7 @@
 import React, {useMemo} from 'react';
 import {useFrame, useThree} from '@react-three/fiber';
 import {OutlineEffect} from 'three/examples/jsm/effects/OutlineEffect.js';
+import {renderGate} from './renderGate';
 
 export const InkRenderer: React.FC<{outline: boolean; thickness: number}> = ({outline, thickness}) => {
   const gl = useThree((s) => s.gl);
@@ -12,6 +13,7 @@ export const InkRenderer: React.FC<{outline: boolean; thickness: number}> = ({ou
     [gl, thickness],
   );
   useFrame(({scene, camera}) => {
+    if (!renderGate.open) return; // skip the extra advance from ThreeCanvas; FrameSync draws once
     if (outline) effect.render(scene, camera);
     else gl.render(scene, camera);
   }, 1);

@@ -1,5 +1,8 @@
-// The looks compared in the style grid (Stage 1). The owner picks one; it becomes the default.
+// The looks compared in the style grid (Stage 1). The owner chose C, "noir" (2026-12-01): it is the
+// default for every Comic Spy 3D scene. A and B stay available for comparison and special cases.
 export type LookName = 'toon' | 'ink' | 'noir';
+
+export type Light = {intensity: number; color: string};
 
 export type Look = {
   name: LookName;
@@ -11,22 +14,35 @@ export type Look = {
   fog: boolean;
   glow: boolean; // lamp glow sprites
   background: string;
-  ambient: number;
+  ambient: Light;
+  key: Light; // warm light from the lamp side
+  fill: Light; // cool light from behind
+  characterTint: number; // 1 = as textured; below 1 darkens characters for night scenes
+  rim: {color: string; strength: number} | null; // edge light that separates figures from the dark
 };
 
 export const LOOKS: Record<LookName, Look> = {
   toon: {
     name: 'toon', label: 'A · toon only', toonSteps: 3, outline: false, outlineThickness: 0,
-    rain: false, fog: false, glow: false, background: '#2a3346', ambient: 0.55,
+    rain: false, fog: false, glow: false, background: '#2a3346',
+    ambient: {intensity: 0.55, color: '#8fa0c8'}, key: {intensity: 1.6, color: '#ffd9a8'},
+    fill: {intensity: 0.9, color: '#6f8fd8'}, characterTint: 1, rim: null,
   },
   ink: {
     name: 'ink', label: 'B · toon + ink outlines', toonSteps: 3, outline: true, outlineThickness: 0.007,
-    rain: false, fog: false, glow: false, background: '#2a3346', ambient: 0.55,
+    rain: false, fog: false, glow: false, background: '#2a3346',
+    ambient: {intensity: 0.55, color: '#8fa0c8'}, key: {intensity: 1.6, color: '#ffd9a8'},
+    fill: {intensity: 0.9, color: '#6f8fd8'}, characterTint: 1, rim: null,
   },
   noir: {
-    name: 'noir', label: 'C · ink + rain, fog and lamp glow', toonSteps: 2, outline: true, outlineThickness: 0.008,
-    rain: true, fog: true, glow: true, background: '#0b0f1a', ambient: 0.28,
+    name: 'noir', label: 'C · noir: ink, rain, fog, lamp glow, cool rim light', toonSteps: 2, outline: true,
+    outlineThickness: 0.008, rain: true, fog: true, glow: true, background: '#0b0f1a',
+    ambient: {intensity: 0.22, color: '#6f80b0'}, key: {intensity: 1.05, color: '#ffc98a'},
+    fill: {intensity: 0.5, color: '#4f6fb8'}, characterTint: 0.68, rim: {color: '#8fb4ff', strength: 0.85},
   },
 };
 
-export const look = (name: string | undefined): Look => LOOKS[(name as LookName) || 'noir'] || LOOKS.noir;
+export const DEFAULT_LOOK: LookName = 'noir';
+
+export const look = (name: string | undefined): Look =>
+  LOOKS[(name as LookName) || DEFAULT_LOOK] || LOOKS[DEFAULT_LOOK];

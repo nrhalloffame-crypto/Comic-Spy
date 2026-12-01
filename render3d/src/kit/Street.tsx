@@ -52,8 +52,8 @@ export const Street: React.FC<{look: Look}> = ({look}) => {
       <mesh material={m.bulb} position={[0.88, 2.88, -1.6]}>
         <sphereGeometry args={[0.09, 16, 12]} />
       </mesh>
-      {look.glow ? <Glow position={[0.88, 2.88, -1.55]} size={1.8} /> : null}
-      <pointLight position={[0.88, 2.75, -1.4]} intensity={look.glow ? 14 : 6} distance={9} decay={1.6} color="#ffc98a" />
+      {look.glow ? <Glow position={[0.88, 2.88, -1.55]} size={1.0} /> : null}
+      <pointLight position={[0.88, 2.75, -1.4]} intensity={look.glow ? 9 : 6} distance={9} decay={1.6} color="#ffc98a" />
     </group>
   );
 };

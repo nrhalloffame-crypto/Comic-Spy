@@ -4,13 +4,19 @@
 import React, {useLayoutEffect} from 'react';
 import {useThree} from '@react-three/fiber';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
+import {renderGate} from './renderGate';
 
 export const FrameSync: React.FC = () => {
   const advance = useThree((s) => s.advance);
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   useLayoutEffect(() => {
-    advance((frame * 1000) / fps);
+    renderGate.open = true;
+    try {
+      advance((frame * 1000) / fps);
+    } finally {
+      renderGate.open = false;
+    }
   }, [advance, frame, fps]);
   return null;
 };
