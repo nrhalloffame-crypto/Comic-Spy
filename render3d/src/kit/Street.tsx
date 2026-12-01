@@ -43,17 +43,17 @@ export const Street: React.FC<{look: Look}> = ({look}) => {
           <boxGeometry args={[0.9, 1.2, 0.04]} />
         </mesh>
       ))}
-      <mesh material={m.pole} position={[2.4, 2.1, -1.8]}>
-        <cylinderGeometry args={[0.06, 0.08, 4.2, 12]} />
+      <mesh material={m.pole} position={[1.45, 1.5, -1.6]}>
+        <cylinderGeometry args={[0.05, 0.07, 3.0, 12]} />
       </mesh>
-      <mesh material={m.pole} position={[2.05, 4.2, -1.8]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.8, 8]} />
+      <mesh material={m.pole} position={[1.15, 3.0, -1.6]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.035, 0.035, 0.6, 8]} />
       </mesh>
-      <mesh material={m.bulb} position={[1.7, 4.05, -1.8]}>
-        <sphereGeometry args={[0.12, 16, 12]} />
+      <mesh material={m.bulb} position={[0.88, 2.88, -1.6]}>
+        <sphereGeometry args={[0.09, 16, 12]} />
       </mesh>
-      {look.glow ? <Glow position={[1.7, 4.05, -1.75]} size={2.6} /> : null}
-      <pointLight position={[1.7, 3.9, -1.6]} intensity={look.glow ? 14 : 6} distance={9} decay={1.6} color="#ffc98a" />
+      {look.glow ? <Glow position={[0.88, 2.88, -1.55]} size={1.8} /> : null}
+      <pointLight position={[0.88, 2.75, -1.4]} intensity={look.glow ? 14 : 6} distance={9} decay={1.6} color="#ffc98a" />
     </group>
   );
 };

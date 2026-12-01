@@ -6,14 +6,26 @@ import React, {useLayoutEffect, useMemo} from 'react';
 import * as THREE from 'three';
 import {clone as cloneSkinned} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
+import type {GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {ANIMATION_LIBRARIES, asset} from './assets';
 import {toonify} from './toon';
 import {useGltfs} from './useGltf';
 
+export type CharacterFiles = {model: GLTF; libraries: GLTF[]};
+
+/**
+ * Load a character's model and the animation libraries OUTSIDE the 3D canvas, before it mounts.
+ * The canvas only redraws on frame changes, so anything that arrives later would miss a still frame.
+ */
+export function useCharacterFiles(modelPath: string): CharacterFiles | null {
+  const files = useGltfs([asset(modelPath), ...ANIMATION_LIBRARIES.map(asset)]);
+  return useMemo(() => (files ? {model: files[0], libraries: files.slice(1)} : null), [files]);
+}
+
 export type ClipCue = {at: number; clip: string; loop?: boolean; speed?: number};
 
 export type CharacterProps = {
-  model: string; // path under public/, see assets.ts
+  files: CharacterFiles; // from useCharacterFiles(), loaded before the canvas mounts
   timeline: ClipCue[];
   position?: [number, number, number];
   rotationY?: number;
@@ -36,13 +48,11 @@ function localTime(cue: ClipCue, t: number, clip: THREE.AnimationClip): number {
 }
 
 export const Character: React.FC<CharacterProps> = (props) => {
-  const files = useGltfs([asset(props.model), ...ANIMATION_LIBRARIES.map(asset)]);
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
 
   const built = useMemo(() => {
-    if (!files) return null;
-    const [model, ...libs] = files;
+    const {model, libraries: libs} = props.files;
     const root = cloneSkinned(model.scene) as THREE.Object3D;
     toonify(root, {steps: props.toonSteps, colors: props.colors});
     // Normalise standing height so every body fits the same set.
@@ -60,10 +70,9 @@ export const Character: React.FC<CharacterProps> = (props) => {
     }
     return {holder, mixer, clips};
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [files]);
+  }, [props.files]);
 
   useLayoutEffect(() => {
-    if (!built) return;
     const t = frame / fps;
     const cues = props.timeline;
     let i = 0;
@@ -86,7 +95,6 @@ export const Character: React.FC<CharacterProps> = (props) => {
     built.mixer.update(0);
   }, [built, frame, fps, props.timeline, props.blend]);
 
-  if (!built) return null;
   return (
     <primitive
       object={built.holder}

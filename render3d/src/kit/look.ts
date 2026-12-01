@@ -20,11 +20,11 @@ export const LOOKS: Record<LookName, Look> = {
     rain: false, fog: false, glow: false, background: '#2a3346', ambient: 0.55,
   },
   ink: {
-    name: 'ink', label: 'B · toon + ink outlines', toonSteps: 3, outline: true, outlineThickness: 0.004,
+    name: 'ink', label: 'B · toon + ink outlines', toonSteps: 3, outline: true, outlineThickness: 0.007,
     rain: false, fog: false, glow: false, background: '#2a3346', ambient: 0.55,
   },
   noir: {
-    name: 'noir', label: 'C · ink + rain, fog and lamp glow', toonSteps: 2, outline: true, outlineThickness: 0.0045,
+    name: 'noir', label: 'C · ink + rain, fog and lamp glow', toonSteps: 2, outline: true, outlineThickness: 0.008,
     rain: true, fog: true, glow: true, background: '#0b0f1a', ambient: 0.28,
   },
 };

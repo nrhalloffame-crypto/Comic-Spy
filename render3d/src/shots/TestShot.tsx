@@ -5,7 +5,8 @@ import {AbsoluteFill, useVideoConfig} from 'remotion';
 import {ThreeCanvas} from '@remotion/three';
 import {Rain} from '../kit/Atmosphere';
 import {CameraMove} from '../kit/Camera';
-import {Character} from '../kit/Character';
+import {Character, useCharacterFiles} from '../kit/Character';
+import {FrameSync} from '../kit/FrameSync';
 import {InkRenderer} from '../kit/InkRenderer';
 import {look as pickLook} from '../kit/look';
 import {MODELS} from '../kit/assets';
@@ -16,6 +17,8 @@ export type TestShotProps = {look: string; seconds: number; facing?: number};
 export const TestShot: React.FC<TestShotProps> = (props) => {
   const {width, height} = useVideoConfig();
   const look = pickLook(props.look);
+  const hero = useCharacterFiles(MODELS.baseMale); // loaded before the canvas mounts
+  if (!hero) return <AbsoluteFill style={{backgroundColor: look.background}} />;
   return (
     <AbsoluteFill style={{backgroundColor: look.background}}>
       <ThreeCanvas width={width} height={height} flat gl={{antialias: true, preserveDrawingBuffer: true}}>
@@ -26,7 +29,7 @@ export const TestShot: React.FC<TestShotProps> = (props) => {
         <directionalLight position={[-3, 3, -4]} intensity={0.9} color="#6f8fd8" />
         <Street look={look} />
         <Character
-          model={MODELS.baseMale}
+          files={hero}
           toonSteps={look.toonSteps}
           rotationY={props.facing ?? 0.35}
           timeline={[
@@ -44,6 +47,7 @@ export const TestShot: React.FC<TestShotProps> = (props) => {
           shake={[{at: 1.55, dur: 0.35, amp: 0.035}]}
         />
         <InkRenderer outline={look.outline} thickness={look.outlineThickness} />
+        <FrameSync />
       </ThreeCanvas>
     </AbsoluteFill>
   );
