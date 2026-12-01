@@ -157,6 +157,20 @@ services:
     volumes: ["../build:/app/build", "../vault:/vault"]
     command: ["worker", "run", "--role", "render"]
 
+  render3d:  # 3D scenes (Remotion + Three.js) on the CPU; run on demand with scripts/render3d.sh, profile "render3d"
+    profiles: [render3d]
+    build: {context: .., dockerfile: infra/Dockerfile.render3d}
+    image: comic-spy-render3d:local
+    network_mode: none            # renders never reach the internet; no keys or credentials in this service
+    cpus: ${RENDER3D_CPUS:-4}
+    mem_limit: ${RENDER3D_MEMORY:-6g}
+    shm_size: 1g                  # Chrome needs shared memory for large frames
+    environment:
+      RENDER3D_CONCURRENCY: ${RENDER3D_CONCURRENCY:-2}
+    volumes:
+      - ../assets3d:/app/render3d/public/assets3d:ro   # models and animations (outside git)
+      - ../build/render3d:/app/render3d/out           # stills, contact sheets and videos you can open
+
   publisher:  # the only service that can see YouTube credentials; off unless the "publish" profile is used
     profiles: [publish]
     image: comic-spy-app:local

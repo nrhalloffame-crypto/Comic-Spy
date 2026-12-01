@@ -7,3 +7,7 @@ build
 .env
 infra/secrets
 vault/episodes/_fixtures
+# 3D: large model files stay out of every build context (mounted read-only at run time instead)
+assets3d
+**/node_modules
+render3d/out

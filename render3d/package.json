@@ -1,0 +1,19 @@
+{
+  "name": "comic-spy-render3d",
+  "private": true,
+  "description": "Comic Spy 3D scenes: Remotion + Three.js, toon shading and ink outlines, rendered on the CPU in Docker (docs/3D_PIPELINE.md).",
+  "license": "UNLICENSED",
+  "scripts": {
+    "still": "remotion still src/index.ts",
+    "render": "remotion render src/index.ts"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.1.2",
+    "@remotion/cli": "4.0.500",
+    "@remotion/three": "4.0.500",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.500",
+    "three": "0.176.0"
+  }
+}
