@@ -31,6 +31,7 @@ run_once() {
   {
     if changed "$before" infra/Dockerfile.blender; then scripts/cast3d.sh build || exit 10; fi
     if changed "$before" render3d infra/Dockerfile.render3d; then scripts/render3d.sh build || exit 11; fi
+    docker image prune -f >/dev/null || true  # drop the replaced image layers so Docker's disk doesn't fill up
     bash scripts/autopilot_job.sh
   } > "$OUT/autopilot.log" 2>&1 || code=$?
   status "$head" "$code" done

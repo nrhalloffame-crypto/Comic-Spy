@@ -17,7 +17,9 @@ COPY render3d/remotion.config.ts render3d/tsconfig.json ./
 RUN npx remotion browser ensure \
     || (apt-get update && apt-get install -y --no-install-recommends chromium && rm -rf /var/lib/apt/lists/*)
 COPY render3d/src ./src
-RUN mkdir -p public out && chown -R node:node /app/render3d
+# Only the folders the renderer writes to are handed to the node user. A recursive chown of node_modules would
+# copy every package into a new image layer (GBs per rebuild) and fill Docker's disk.
+RUN mkdir -p public out node_modules/.cache && chown node:node public out node_modules/.cache
 USER node
 ENTRYPOINT ["npx", "remotion"]
 CMD ["--help"]
