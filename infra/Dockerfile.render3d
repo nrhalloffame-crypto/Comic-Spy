@@ -1,0 +1,23 @@
+# 3D render image (docs/3D_PIPELINE.md): Remotion + Three.js drawn in Chrome Headless Shell on the CPU
+# (SwiftShader through ANGLE: Docker on a Mac has no GPU). Runs with no network; models are mounted
+# read-only from assets3d/. Exact package versions are pinned in render3d/package.json.
+FROM node:22-bookworm-slim
+ENV NODE_ENV=production NPM_CONFIG_UPDATE_NOTIFIER=false REMOTION_TELEMETRY=0
+# Shared libraries Chrome Headless Shell needs (list from remotion.dev/docs/docker).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm-dev libasound2 \
+        libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app/render3d
+COPY render3d/package.json ./
+RUN npm install --no-audit --no-fund --include=dev && npm ls --depth=0
+COPY render3d/remotion.config.ts render3d/tsconfig.json ./
+# Remotion's own headless shell; if no build exists for this CPU, fall back to Debian's chromium
+# (remotion.config.ts picks it up automatically).
+RUN npx remotion browser ensure \
+    || (apt-get update && apt-get install -y --no-install-recommends chromium && rm -rf /var/lib/apt/lists/*)
+COPY render3d/src ./src
+RUN mkdir -p public out && chown -R node:node /app/render3d
+USER node
+ENTRYPOINT ["npx", "remotion"]
+CMD ["--help"]
