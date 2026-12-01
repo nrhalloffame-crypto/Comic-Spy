@@ -25,6 +25,12 @@ echo "== build with the latest code (applies new migrations)"
 "${C[@]}" build
 # The render service carries out the station's drawing requests, so it restarts with the new code too.
 "${C[@]}" up -d worker render station
+# Agent 5 uploads approved cuts (privately) only while the publisher runs; it holds the YouTube sign-in.
+if [[ -n "${PUBLISHER_CREDENTIALS_FILE:-}" && -f "${PUBLISHER_CREDENTIALS_FILE/#\~/$HOME}" ]]; then
+  docker compose -f infra/compose.yaml --profile publish up -d publisher
+else
+  echo "note: YouTube isn't connected (scripts/youtube_connect.sh), so approved cuts wait until it is"
+fi
 
 echo "== waiting for the station"
 for _ in $(seq 1 30); do

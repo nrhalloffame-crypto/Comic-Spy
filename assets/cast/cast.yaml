@@ -1,0 +1,20 @@
+# Official looks for recurring characters (app/control/cast.py). Agent 3 attaches a character's picture to every
+# panel drawing that names them, so they look the same in every Short. Approved by the owner on 2026-11-30:
+# cut from CS-001's approved panels (Peter from P2, Flash from P4's comic half).
+cast:
+  - slug: peter_parker
+    name: Peter Parker
+    aliases: [Peter Parker, Peter]
+    file: peter_parker.png
+    look: >-
+      slim teen with messy brown hair, black rectangular glasses, a light grey-and-blue plaid shirt open over a
+      dark charcoal T-shirt; never in a superhero costume
+    approved: "owner, 2026-11-30, from CS-001 P2"
+  - slug: flash_thompson
+    name: Flash Thompson
+    aliases: [Flash Thompson, Flash]
+    file: flash_thompson.png
+    look: >-
+      tall, athletic teen with swept-back reddish-orange hair, blue eyes and a square jaw, in a blue letterman
+      jacket with cream sleeves and striped cuffs
+    approved: "owner, 2026-11-30, from CS-001 P4 (comic half: body and face close-up)"

@@ -65,7 +65,7 @@ def test_security_headers_allow_only_this_page_and_media():
     st = _station(S3_PUBLIC_ENDPOINT_URL="http://localhost:9000")
     csp = st.security_headers()["Content-Security-Policy"]
     assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp
-    assert "media-src 'self' http://localhost:9000" in csp
+    assert "media-src 'self';" in csp and "localhost:9000" not in csp   # the station serves media itself
     assert st.security_headers()["X-Frame-Options"] == "DENY"
 
 
@@ -208,3 +208,28 @@ def test_practice_videos_only_from_their_own_folder(tmp_path, monkeypatch):
     assert st.handle("GET", url, {**LOCAL, "Range": "bytes=50-"}, b"").status == 416
     assert st.handle("GET", "/practice/CS-001/secret.mp4", LOCAL, b"").status == 404
     assert st.handle("GET", "/practice/CS-001/..%2Fsecret.mp4", LOCAL, b"").status == 404
+
+
+def test_cast_references_attach_by_name():
+    from app.control.cast import in_panel, load_cast
+
+    cast = load_cast()
+    assert [m.slug for m in cast] == ["peter_parker", "flash_thompson"]
+    assert all(m.file.is_file() and m.look for m in cast)
+    names = lambda *t: [m.slug for m in in_panel(list(t), cast)]   # noqa: E731
+    assert names("Flash swings at Peter in the hallway") == ["peter_parker", "flash_thompson"]
+    assert names("A teen bitten by a spider; a flash of green light") == []
+    assert names("Flash Thompson's credits card") == ["flash_thompson"]
+    assert names("Kristen on a rooftop", "Peter Parker dodges") == ["peter_parker"]
+
+
+def test_cast_references_reach_the_prompt():
+    from app.control.cast import load_cast
+    from app.control.images import panel_prompt
+    from app.workers.fixtures import storyboard
+
+    sb = storyboard("CS-001", 1, "Spider-Man", 1, "v1.11")
+    flash = [m for m in load_cast() if m.slug == "flash_thompson"]
+    p = panel_prompt(sb, sb.panels[1], [], [], cast=flash, first_cast_image=2)
+    assert "Attached image 2 is the channel's official reference for Flash Thompson" in p
+    assert "letterman jacket" in p
