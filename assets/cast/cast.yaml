@@ -24,6 +24,10 @@ narrator:
       earrings: {color: "#d0a030"}
       outfit:
         kind: jacket_over_hoodie
+        arm_reach: 0.075                # slim arms hang close to the hips: keep hip faces in the jacket body
+        pants_offset: 0.022             # straight-leg jeans, not leggings
+        pants_smooth: 14
+        shoe_smooth: 45
         jacket: "#8a4b26"
         hoodie: "#5f8478"
         drawstrings: "#efe6d2"

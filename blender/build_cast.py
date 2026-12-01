@@ -423,8 +423,8 @@ def hood(arm: bpy.types.Object, body: bpy.types.Object, heads: dict[str, Vector]
     half_w = max(abs(p.x) for p in ring_pts) if ring_pts else 0.07
     bm = bmesh.new()
     # arc behind and around the neck (front left open), sitting on the shoulders
-    add_ring(bm, Vector((0, neck.y + 0.012, neck.z - 0.01)), half_w + 0.03, Vector((1, 0, 0)), Vector((0, 1, 0)),
-             0.05, 0.05, n=18, arc=(math.radians(-25), math.radians(205)))
+    add_ring(bm, Vector((0, neck.y + 0.018, neck.z - 0.045)), half_w + 0.022, Vector((1, 0, 0)), Vector((0, 1, 0)),
+             0.034, 0.03, n=22, arc=(math.radians(-25), math.radians(205)))
     me = bpy.data.meshes.new("Hood")
     bm.to_mesh(me)
     bm.free()
@@ -519,13 +519,14 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
     waist = heads["pelvis"].z + 0.03
 
     hand_tip = {k: wrist[k] + fore_dir[k] * 0.12 for k in "lr"}
+    arm_reach = float(o.get("arm_reach", 0.11))  # how far from the arm bones a face counts as sleeve
 
     def on_arm(k: str, margin: float = 0.0):
         """Faces of arm k: near the arm's bones (shoulder → elbow → past the hand) and past the shoulder seam."""
         def test(c: Vector) -> bool:
             near = min((c - closest_on_segment(c, up[k], elbow[k])).length,
                        (c - closest_on_segment(c, elbow[k], hand_tip[k])).length)
-            return near < 0.11 + margin and (c - up[k]).dot(upper_dir[k]) > -0.02 - margin
+            return near < arm_reach + margin and (c - up[k]).dot(upper_dir[k]) > -0.02 - margin
         return test
 
     def torso_only(c: Vector) -> bool:
@@ -558,13 +559,14 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
     tops = TORSO | {"pelvis"}
     arms = UPPER_ARMS | LOWER_ARMS | {"hand_l", "hand_r"}
 
-    garment(body, "Pants", lambda d, p, n: d in LEGS or d in FEET, 0.010, [material("pants", o["pants"])],
-            cuts=[Cut(Vector((0, 0, ankle_z + 0.035)), Vector((0, 0, -1)))], smooth=6)
+    garment(body, "Pants", lambda d, p, n: d in LEGS or d in FEET, float(o.get("pants_offset", 0.010)),
+            [material("pants", o["pants"])], cuts=[Cut(Vector((0, 0, ankle_z + 0.035)), Vector((0, 0, -1)))],
+            smooth=int(o.get("pants_smooth", 6)))
     shoe_mats = [material("shoes", o["shoes"]), material("soles", o.get("soles", "#2a2a2c"))]
     garment(body, "Shoes", lambda d, p, n: d in FEET or d in ("calf_l", "calf_r"), 0.02, shoe_mats,
             cuts=[Cut(Vector((0, 0, ankle_z + 0.05)), Vector((0, 0, 1))),
                   Cut(Vector((0, 0, 0.022)), Vector((0, 0, 1)), clear=False)],
-            face_mat=lambda c: 1 if c.z < 0.022 else 0, smooth=30, sole=0.014)  # no toe shapes
+            face_mat=lambda c: 1 if c.z < 0.022 else 0, smooth=int(o.get("shoe_smooth", 30)), sole=0.014)  # no toe shapes
 
     if o["kind"] == "plaid_over_tee":
         follow_hips_not_legs(garment(body, "Tee", lambda d, p, n: d in tops or d in UPPER_ARMS, 0.011,

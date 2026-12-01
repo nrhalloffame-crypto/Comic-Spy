@@ -105,8 +105,8 @@ const P2: React.FC<{files: Record<string, CharacterFiles>}> = ({files}) => (
         peter={{pos: PETER_POS, ry: FACE_LEFT, timeline: [
           {at: 0, clip: 'Idle_Loop', loop: true}, {at: P2_T.duck, clip: 'Crouch_Idle_Loop', loop: true},
           {at: P2_T.hook, clip: 'Melee_Hook'}, {at: P2_T.hit + 0.6, clip: 'Idle_Loop', loop: true}]}}
-        cam={[{at: 0, pos: [2.3, 1.6, 3.3], look: [-0.1, 0.95, -0.2], fov: 46},
-          {at: 7.3, pos: [1.9, 1.45, 2.8], look: [-0.2, 0.85, -0.2], fov: 46}]}
+        cam={[{at: 0, pos: [1.15, 1.6, 3.7], look: [-0.05, 0.95, -0.2], fov: 44},
+          {at: 7.3, pos: [0.95, 1.45, 3.1], look: [-0.2, 0.85, -0.2], fov: 44}]}
         shake={[{at: P2_T.hit, dur: 0.3, amp: 0.035}, {at: P2_T.fall + 0.8, dur: 0.25, amp: 0.02}]} />
       <RedCircle cx={300} cy={420} r={200} from={P2_T.circle} />
     </div>
