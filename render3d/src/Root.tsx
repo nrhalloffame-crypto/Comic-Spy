@@ -2,6 +2,7 @@ import React from 'react';
 import {Composition} from 'remotion';
 import {TestShot, type TestShotProps} from './shots/TestShot';
 import {Turnaround, type TurnaroundProps} from './shots/Turnaround';
+import {FACE_OFF_SECONDS, FaceOff, type FaceOffProps} from './shots/FaceOff';
 
 // Shorts format: 1080×1920 at 30 fps, the same as the 2D render service (app/workers/live_render.py).
 export const WIDTH = 1080;
@@ -28,6 +29,15 @@ export const RemotionRoot: React.FC = () => (
       fps={FPS}
       durationInFrames={30}
       defaultProps={{model: 'assets3d/cast/peter_parker.glb', height: 1.7, angle: 0, look: 'noir'} satisfies TurnaroundProps}
+    />
+    <Composition
+      id="FaceOff"
+      component={FaceOff}
+      width={WIDTH}
+      height={HEIGHT}
+      fps={FPS}
+      durationInFrames={FACE_OFF_SECONDS * FPS}
+      defaultProps={{seconds: FACE_OFF_SECONDS} satisfies FaceOffProps}
     />
   </>
 );

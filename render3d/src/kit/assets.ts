@@ -7,6 +7,9 @@ const Q = 'assets3d/quaternius';
 export const MODELS = {
   baseMale: `${Q}/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf`,
   baseFemale: `${Q}/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Female_FullBody.gltf`,
+  // 3D cast built by blender/build_cast.py (Phase 2). Previews may use them before approval; Shorts may not.
+  peter: 'assets3d/cast/peter_parker.glb',
+  flash: 'assets3d/cast/flash_thompson.glb',
 };
 
 /** Animation libraries share one 65-bone skeleton with the base characters, so any clip fits any body. */
