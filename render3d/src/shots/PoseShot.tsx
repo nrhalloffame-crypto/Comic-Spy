@@ -68,9 +68,9 @@ export const PoseShot: React.FC<PoseShotProps> = ({manifest, dir}) => {
         <Poses m={manifest} dir={dir} />
         {c ? <RedCircle cx={c.cx} cy={c.cy} r={c.r} from={c.at} /> : null}
       </div>
-      <Label x={0} y={1420} center text={LABELS.badge} size={34} color="#d9d9d9" />
+      <Label x={0} y={1560} center text={LABELS.badge} size={34} color="#d9d9d9" />
       <Label x={0} y={1820} center text={LABELS.credit} size={22} color="#bdbdbd" />
-      <Captions chunks={chunks} y={() => 1180} />
+      <Captions chunks={chunks} y={() => 1405} />  {/* below the frame: the action fills its lower half */}
       <Audio src={asset(`${DIR}/narration_${manifest.panel}.wav`)} />
       {SFX.filter((s) => s.at >= p.start && s.at < p.end).map((s) => (
         <Sequence key={s.file + s.at} from={Math.round((s.at - p.start) * fps)}>

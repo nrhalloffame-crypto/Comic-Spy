@@ -6,7 +6,7 @@ panel: P2
 sequence: fight
 duration: 7.266
 cast: [flash_thompson, peter_parker]
-circle: {at: 6.0, cx: 470, cy: 600, r: 330}   # around Flash on the floor, in the 1080×1080 frame
+circle: {at: 6.0, cx: 450, cy: 820, r: 250}   # around Flash on the floor, in the 1080×1080 frame
 frames:
   - at: 0.0
     pose: >-
