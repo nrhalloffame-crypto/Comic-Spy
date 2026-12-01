@@ -10,6 +10,23 @@ cast:
       slim teen with messy brown hair, black rectangular glasses, a light grey-and-blue plaid shirt open over a
       dark charcoal T-shirt; never in a superhero costume
     approved: "owner, 2026-11-30, from CS-001 P2"
+    model3d:  # 3D version, built by blender/build_cast.py (docs/3D_PIPELINE.md, Phase 2)
+      file: peter_parker.glb          # written to assets3d/cast/ (outside git)
+      base: male                      # Quaternius Universal Base Character (CC0)
+      height: 1.70                    # metres, standing
+      slim: 0.80                      # pull arms and torso toward the bones (1 = unchanged)
+      head_scale: 1.08                # teen proportions: slightly bigger head
+      skin: "#f1c3a0"
+      eyes: "#5b4334"
+      hair: {style: Hair_SimpleParted, color: "#3f2a1d", messy: 0.012}
+      glasses: {color: "#111111"}
+      outfit:
+        kind: plaid_over_tee
+        tee: "#34363d"
+        plaid: {base: "#ddd9cc", line: "#7d8ea8", accent: "#5c6f8f"}
+        pants: "#3b4a63"
+        shoes: "#2b2b2e"
+      approved3d: null                # set by the owner's approval in the station (Phase 2b)
   - slug: flash_thompson
     name: Flash Thompson
     aliases: [Flash Thompson, Flash]
@@ -18,3 +35,22 @@ cast:
       tall, athletic teen with swept-back reddish-orange hair, blue eyes and a square jaw, in a blue letterman
       jacket with cream sleeves and striped cuffs
     approved: "owner, 2026-11-30, from CS-001 P4 (comic half: body and face close-up)"
+    model3d:
+      file: flash_thompson.glb
+      base: male
+      height: 1.80
+      slim: 0.92                      # athletic: less slimming than Peter
+      head_scale: 1.04
+      skin: "#f0bd98"
+      eyes: "#3f7fc4"
+      hair: {style: Hair_SimpleParted, color: "#c8692e", messy: 0.0, lift: 0.012}
+      glasses: null
+      outfit:
+        kind: letterman
+        body: "#1f4f8f"
+        sleeves: "#eee5cc"
+        cuff_stripes: ["#1f4f8f", "#f4f1e8", "#1f4f8f"]
+        tee: "#f4f1e8"
+        pants: "#2f3c52"
+        shoes: "#e9e6df"
+      approved3d: null

@@ -1,0 +1,11 @@
+# Headless Blender for building 3D cast models (docs/3D_PIPELINE.md, Phase 2). Debian's Blender build runs on
+# Apple-chip Linux (official Blender Linux builds are x86 only) and uses the system Python, so PyYAML comes
+# from apt. Runs with no network; scripts and recipes are mounted read-only, models are written to assets3d/cast.
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends blender python3-yaml ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 1000 builder
+ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
+USER builder
+ENTRYPOINT ["blender", "-b", "--factory-startup", "--python", "/opt/comic-spy/blender/build_cast.py", "--"]
+CMD ["--cast", "/cast/cast.yaml", "--in", "/in", "--out", "/out"]

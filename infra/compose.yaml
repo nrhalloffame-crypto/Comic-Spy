@@ -171,6 +171,19 @@ services:
       - ../assets3d:/app/render3d/public/assets3d:ro   # models and animations (outside git)
       - ../build/render3d:/app/render3d/out           # stills, contact sheets and videos you can open
 
+  blender:  # builds 3D cast models from assets/cast/cast.yaml recipes; run with scripts/cast3d.sh, profile "blender"
+    profiles: [blender]
+    build: {context: .., dockerfile: infra/Dockerfile.blender}
+    image: comic-spy-blender:local
+    network_mode: none            # offline; no keys or credentials
+    cpus: ${BLENDER_CPUS:-4}
+    mem_limit: ${BLENDER_MEMORY:-4g}
+    volumes:
+      - ../blender:/opt/comic-spy/blender:ro          # build scripts
+      - ../assets/cast:/cast:ro                       # recipes (cast.yaml)
+      - ../assets3d/quaternius:/in:ro                 # CC0 base body, hairstyles
+      - ../assets3d/cast:/out                         # built models (outside git)
+
   publisher:  # the only service that can see YouTube credentials; off unless the "publish" profile is used
     profiles: [publish]
     image: comic-spy-app:local

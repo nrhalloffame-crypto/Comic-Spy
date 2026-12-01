@@ -1,0 +1,433 @@
+"""Build Comic Spy's 3D cast from the Quaternius base body (run inside Blender, headless).
+
+    blender -b --factory-startup --python blender/build_cast.py -- --cast CAST.yaml --in QUATERNIUS --out OUT [--only SLUG]
+
+For each cast member with a `model3d:` recipe in assets/cast/cast.yaml:
+  1. import the CC0 base body (skeleton untouched, so all 86 animation clips still fit);
+  2. teen proportions: pull arms and torso toward their bones (`slim`), enlarge the head (`head_scale`);
+  3. flat toon colours: skin, eyes, eyebrows, hair;
+  4. hair: a Quaternius hairstyle bound to the same Head bone; optional messiness or a lifted quiff;
+  5. clothes grown from the body itself (copied regions pushed out along the normals, keeping the body's
+     skin weights so they move with every animation): tee, open plaid shirt, letterman jacket, trousers, shoes;
+  6. glasses built from boxes and bound to the Head bone;
+  7. export one GLB, then skeleton_guard.py restores the exact original skeleton if Blender re-oriented bones.
+Everything is seeded: the same recipe gives the same model.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import random
+import sys
+from pathlib import Path
+
+import bmesh
+import bpy
+import yaml
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skeleton_guard import SkeletonError, guard  # noqa: E402
+
+BASES = {
+    "male": "Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
+    "female": "Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Female_FullBody.gltf",
+}
+HAIR_DIR = "Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)"
+
+TORSO = {"spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"}
+UPPER_ARMS = {"upperarm_l", "upperarm_r"}
+LOWER_ARMS = {"lowerarm_l", "lowerarm_r"}
+LEGS = {"pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r"}
+FEET = {"foot_l", "foot_r", "ball_l", "ball_r", "ball_leaf_l", "ball_leaf_r"}
+SLIM = TORSO | UPPER_ARMS | LOWER_ARMS | {"thigh_l", "thigh_r", "calf_l", "calf_r"}
+# Limb axis for slimming: from a bone's head to this child's head.
+AXIS_CHILD = {
+    "spine_01": "spine_02", "spine_02": "spine_03", "spine_03": "neck_01",
+    "clavicle_l": "upperarm_l", "clavicle_r": "upperarm_r",
+    "upperarm_l": "lowerarm_l", "upperarm_r": "lowerarm_r", "lowerarm_l": "hand_l", "lowerarm_r": "hand_r",
+    "thigh_l": "calf_l", "thigh_r": "calf_r", "calf_l": "foot_l", "calf_r": "foot_r",
+}
+FRONT = Vector((0.0, -1.0, 0.0))  # glTF +Z (the way the body faces) is Blender -Y
+
+
+def log(msg: str) -> None:
+    print(f"[cast3d] {msg}", flush=True)
+
+
+# ---------------------------------------------------------------- scene helpers
+def reset() -> None:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def import_gltf(path: Path) -> list[bpy.types.Object]:
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path), bone_heuristic="BLENDER")
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def material(name: str, color: str, image: bpy.types.Image | None = None) -> bpy.types.Material:
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    c = color.lstrip("#")
+    rgb = [int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    lin = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in rgb]  # sRGB → linear
+    bsdf.inputs["Base Color"].default_value = (*lin, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.9
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if image is not None:
+        tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+        tex.image = image
+        mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
+
+
+def set_materials(obj: bpy.types.Object, mats: list[bpy.types.Material]) -> None:
+    obj.data.materials.clear()
+    for m in mats:
+        obj.data.materials.append(m)
+
+
+def plaid_image(spec: dict, size: int = 256) -> bpy.types.Image:
+    """A seamless plaid tile, written pixel by pixel and packed into the GLB."""
+    def rgb(h: str) -> tuple[float, float, float]:
+        h = h.lstrip("#")
+        return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+    base, line, accent = rgb(spec["base"]), rgb(spec["line"]), rgb(spec.get("accent", spec["line"]))
+    img = bpy.data.images.new("plaid", size, size, alpha=False)
+    px = []
+    for y in range(size):
+        for x in range(size):
+            c = base
+            if (x % 64) < 12 or (y % 64) < 12:
+                c = line
+            if ((x + 32) % 64) < 3 or ((y + 32) % 64) < 3:
+                c = accent
+            if (x % 64) < 12 and (y % 64) < 12:
+                c = tuple(v * 0.8 for v in line)  # crossing: darker
+            px.extend((*c, 1.0))
+    img.pixels = px
+    img.pack()
+    return img
+
+
+# ---------------------------------------------------------------- body analysis
+def dominant_groups(obj: bpy.types.Object) -> list[str | None]:
+    names = {g.index: g.name for g in obj.vertex_groups}
+    out = []
+    for v in obj.data.vertices:
+        best, w = None, 0.0
+        for g in v.groups:
+            if g.weight > w:
+                best, w = names.get(g.group), g.weight
+        out.append(best)
+    return out
+
+
+def head_weight(obj: bpy.types.Object) -> list[float]:
+    idx = obj.vertex_groups.get("Head")
+    out = []
+    for v in obj.data.vertices:
+        w = 0.0
+        if idx is not None:
+            for g in v.groups:
+                if g.group == idx.index:
+                    w = g.weight
+        out.append(w)
+    return out
+
+
+def bone_points(arm: bpy.types.Object) -> dict[str, Vector]:
+    return {b.name: arm.matrix_world @ b.head_local for b in arm.data.bones}
+
+
+def closest_on_segment(p: Vector, a: Vector, b: Vector) -> Vector:
+    ab = b - a
+    t = 0.0 if ab.length_squared == 0 else max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
+    return a + ab * t
+
+
+# ---------------------------------------------------------------- shaping
+def slim_and_head(body: bpy.types.Object, extras: list[bpy.types.Object], heads: dict[str, Vector],
+                  slim: float, head_scale: float) -> None:
+    """Pull limbs/torso toward their bone axes; scale everything bound to Head around the head bone."""
+    mw, mwi = body.matrix_world, body.matrix_world.inverted()
+    dom = dominant_groups(body)
+    hw = head_weight(body)
+    pivot = heads["Head"]
+    for v, d, w in zip(body.data.vertices, dom, hw):
+        p = mw @ v.co
+        if slim != 1.0 and d in SLIM and d in AXIS_CHILD and AXIS_CHILD[d] in heads:
+            axis = closest_on_segment(p, heads[d], heads[AXIS_CHILD[d]])
+            p = axis + (p - axis) * slim
+        if head_scale != 1.0 and w > 0.0:
+            p = p.lerp(pivot + (p - pivot) * head_scale, w)
+        v.co = mwi @ p
+    for obj in extras:  # eyes, eyebrows, hair: all bound to Head
+        m, mi = obj.matrix_world, obj.matrix_world.inverted()
+        for v in obj.data.vertices:
+            p = m @ v.co
+            v.co = mi @ (pivot + (p - pivot) * head_scale)
+
+
+def garment(body: bpy.types.Object, name: str, keep, offset: float,
+            mats: list[bpy.types.Material], face_mat=None) -> bpy.types.Object:
+    """Copy the body, keep the regions `keep(group, world_pos, world_normal)` accepts, push them out.
+
+    `face_mat(groups, world_centre)` picks a material slot per face from the bones its corners follow.
+    """
+    ob = body.copy()
+    ob.data = body.data.copy()
+    ob.name = name
+    ob.data.name = name
+    bpy.context.scene.collection.objects.link(ob)
+    dom = dominant_groups(ob)
+    mw = ob.matrix_world
+    nmat = mw.to_3x3().inverted().transposed()
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.normal_update()
+    bm.verts.ensure_lookup_table()
+    if face_mat is not None:  # before deleting anything, while vertex indices still match `dom`
+        for f in bm.faces:
+            f.material_index = face_mat([dom[v.index] for v in f.verts], mw @ f.calc_center_median())
+    kill, move = [], []
+    for v in bm.verts:
+        n = (nmat @ v.normal).normalized()
+        (move if keep(dom[v.index], mw @ v.co, n) else kill).append(v)
+    for v in move:
+        v.co += v.normal * offset
+    bmesh.ops.delete(bm, geom=kill, context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
+    set_materials(ob, mats)
+    return ob
+
+
+def plaid_uvs(obj: bpy.types.Object, scale: float = 9.0) -> None:
+    """Box-project UVs so the plaid has even squares (the body's own UVs would stretch it)."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    uv = bm.loops.layers.uv.active or bm.loops.layers.uv.new()
+    for f in bm.faces:
+        n = f.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        for loop in f.loops:
+            c = loop.vert.co
+            loop[uv].uv = ((c.y, c.z) if ax == 0 else (c.x, c.z) if ax == 1 else (c.x, c.y))
+            loop[uv].uv = (loop[uv].uv[0] * scale, loop[uv].uv[1] * scale)
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def tuck(body: bpy.types.Object, groups: set[str], depth: float = 0.004) -> None:
+    """Pull covered skin slightly inward so it can't poke through clothes when limbs bend."""
+    dom = dominant_groups(body)
+    for v, d in zip(body.data.vertices, dom):
+        if d in groups:
+            v.co -= v.normal * depth
+
+
+def bind_to_head(obj: bpy.types.Object, arm: bpy.types.Object) -> None:
+    obj.modifiers.clear()
+    obj.parent = arm
+    obj.vertex_groups.clear()
+    g = obj.vertex_groups.new(name="Head")
+    g.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    mod = obj.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+
+
+def add_box(bm: bmesh.types.BMesh, centre: Vector, size: Vector) -> None:
+    m = Matrix.Translation(centre) @ Matrix.Diagonal((*size, 1.0))
+    bmesh.ops.create_cube(bm, size=1.0, matrix=m)
+
+
+def glasses(arm: bpy.types.Object, eyes: bpy.types.Object, head_scale: float, color: str) -> bpy.types.Object:
+    pts = [eyes.matrix_world @ v.co for v in eyes.data.vertices]
+    left = [p for p in pts if p.x > 0]
+    right = [p for p in pts if p.x <= 0]
+    centre = lambda ps: sum(ps, Vector()) / len(ps)  # noqa: E731
+    cl, cr = centre(left), centre(right)
+    front = min(p.y for p in pts)  # -Y is the front
+    k = head_scale
+    w, h, t, d = 0.050 * k, 0.034 * k, 0.0045 * k, 0.004 * k
+    y = front - 0.011 * k
+    bm = bmesh.new()
+    for c in (cl, cr):
+        cx, cz = c.x, c.z + 0.002 * k
+        add_box(bm, Vector((cx, y, cz + h / 2)), Vector((w, d, t)))       # top bar (thicker look)
+        add_box(bm, Vector((cx, y, cz - h / 2)), Vector((w, d, t * 0.8)))  # bottom bar
+        for sx in (-1, 1):
+            add_box(bm, Vector((cx + sx * w / 2, y, cz)), Vector((t, d, h)))
+        outer = cx + (w / 2 if cx > 0 else -w / 2)
+        temple_len = 0.105 * k
+        add_box(bm, Vector((outer, y + temple_len / 2, cz + h / 2 - t)), Vector((t * 0.8, temple_len, t * 0.8)))
+    bridge_z = (cl.z + cr.z) / 2 + h / 4
+    add_box(bm, Vector(((cl.x + cr.x) / 2, y, bridge_z)), Vector((abs(cl.x - cr.x) - w, d, t * 0.8)))
+    me = bpy.data.meshes.new("Glasses")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("Glasses", me)
+    bpy.context.scene.collection.objects.link(ob)
+    bind_to_head(ob, arm)
+    set_materials(ob, [material("glasses", color)])
+    return ob
+
+
+def hair(arm: bpy.types.Object, base_dir: Path, spec: dict, slug: str) -> bpy.types.Object:
+    objs = import_gltf(base_dir / HAIR_DIR / f"{spec['style']}.gltf")
+    meshes = [o for o in objs if o.type == "MESH"]
+    if not meshes:
+        raise RuntimeError(f"no mesh in hairstyle {spec['style']}")
+    h = meshes[0]
+    world = h.matrix_world.copy()
+    for o in objs:
+        if o is not h:
+            bpy.data.objects.remove(o, do_unlink=True)
+    h.parent = None
+    h.matrix_world = world
+    for v in h.data.vertices:  # bake the transform so it can be re-parented cleanly
+        v.co = world @ v.co
+    h.matrix_world = Matrix.Identity(4)
+    rng = random.Random(int(hashlib.sha256(slug.encode()).hexdigest()[:8], 16))
+    messy, lift = float(spec.get("messy") or 0), float(spec.get("lift") or 0)
+    if messy or lift:
+        top = max(v.co.z for v in h.data.vertices)
+        for v in h.data.vertices:
+            if messy:
+                v.co += v.normal * (rng.random() * messy)
+            if lift and v.co.y < 0 and v.co.z > top - 0.08:  # front of the hairline: quiff
+                v.co.z += lift * (1 - (top - v.co.z) / 0.08)
+    h.name = "Hair"
+    bind_to_head(h, arm)
+    set_materials(h, [material("hair", spec["color"])])
+    return h
+
+
+# ---------------------------------------------------------------- one character
+def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
+    reset()
+    src = base_dir / BASES[spec.get("base", "male")]
+    objs = import_gltf(src)
+    arm = next(o for o in objs if o.type == "ARMATURE")
+    meshes = [o for o in objs if o.type == "MESH"]
+    body = max(meshes, key=lambda o: len(o.data.vertices))
+    eyes = next((o for o in meshes if "eye" in o.name.lower() and "brow" not in o.name.lower()), None)
+    brows = next((o for o in meshes if "brow" in o.name.lower()), None)
+    for o in meshes:
+        if o not in (body, eyes, brows):
+            bpy.data.objects.remove(o, do_unlink=True)
+    heads = bone_points(arm)
+    log(f"{slug}: base {src.name}, body {len(body.data.vertices)} verts, {len(arm.data.bones)} bones")
+
+    # 1) hairstyle first so the head scaling includes it
+    extras = [o for o in (eyes, brows) if o]
+    hair_obj = hair(arm, base_dir, spec["hair"], slug) if spec.get("hair") else None
+    if hair_obj:
+        extras.append(hair_obj)
+    slim_and_head(body, extras, heads, float(spec.get("slim", 1.0)), float(spec.get("head_scale", 1.0)))
+
+    # 2) colours
+    set_materials(body, [material("skin", spec["skin"])])
+    # Eyes keep their own textured material (white + iris); a flat colour would paint the whole eyeball.
+    if brows:
+        set_materials(brows, [material("brows", spec["hair"]["color"] if spec.get("hair") else "#3a2a1e")])
+
+    # 3) clothes
+    o = spec["outfit"]
+    hands = {"l": heads["hand_l"], "r": heads["hand_r"]}
+
+    def is_front_centre(p: Vector, n: Vector) -> bool:
+        return abs(p.x) < 0.065 and n.dot(FRONT) > 0.25
+
+    garment(body, "Pants", lambda d, p, n: d in LEGS, 0.006, [material("pants", o["pants"])])
+    garment(body, "Shoes", lambda d, p, n: d in FEET, 0.010, [material("shoes", o["shoes"])])
+    if o["kind"] == "plaid_over_tee":
+        garment(body, "Tee", lambda d, p, n: d in TORSO or d in UPPER_ARMS, 0.006, [material("tee", o["tee"])])
+        shirt = garment(
+            body, "Shirt",
+            lambda d, p, n: (d in TORSO and not is_front_centre(p, n)) or d in UPPER_ARMS or d in LOWER_ARMS,
+            0.014, [material("plaid", "#ffffff", plaid_image(o["plaid"]))],
+        )
+        plaid_uvs(shirt)
+    elif o["kind"] == "letterman":
+        garment(body, "Tee", lambda d, p, n: d in TORSO, 0.006, [material("tee", o["tee"])])
+        stripes = o.get("cuff_stripes") or [o["body"]]
+        mats = [material("jacket", o["body"]), material("sleeves", o["sleeves"])]
+        mats += [material(f"cuff{i}", c) for i, c in enumerate(stripes)]
+
+        arms = UPPER_ARMS | LOWER_ARMS
+
+        def jacket_face(groups: list, centre: Vector) -> int:
+            if sum(g in arms for g in groups) * 2 < len(groups):
+                return 0  # torso: jacket body colour
+            side = "l" if any(g and g.endswith("_l") for g in groups) else "r"
+            dist = (centre - hands[side]).length  # from the wrist: striped cuff bands
+            for i in range(len(stripes)):
+                if dist < 0.035 + 0.018 * (i + 1):
+                    return 2 + i
+            return 1  # sleeve colour
+
+        garment(body, "Jacket",
+                lambda d, p, n: (d in TORSO and not is_front_centre(p, n)) or d in UPPER_ARMS or d in LOWER_ARMS,
+                0.016, mats, face_mat=jacket_face)
+    else:
+        raise ValueError(f"unknown outfit kind {o['kind']}")
+    tuck(body, TORSO | UPPER_ARMS | LOWER_ARMS | LEGS | FEET)
+
+    # 4) accessories
+    if spec.get("glasses") and eyes:
+        glasses(arm, eyes, float(spec.get("head_scale", 1.0)), spec["glasses"].get("color", "#111111"))
+
+    # 5) export + skeleton guard
+    out = out_dir / spec["file"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for ob in bpy.data.objects:
+        ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", export_animations=False,
+                              export_skins=True, export_yup=True, export_apply=False)
+    report = guard(out, src)
+    sha = hashlib.sha256(out.read_bytes()).hexdigest()
+    result = {"slug": slug, "file": str(out.name), "sha256": sha, "bytes": out.stat().st_size,
+              "skeleton": report}
+    log(json.dumps(result))
+    return result
+
+
+def main() -> int:
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cast", required=True, type=Path)
+    ap.add_argument("--in", dest="base", required=True, type=Path)
+    ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--only", default=None)
+    a = ap.parse_args(argv)
+    data = yaml.safe_load(a.cast.read_text(encoding="utf-8")) or {}
+    results = []
+    for member in data.get("cast") or []:
+        spec = member.get("model3d")
+        if not spec or (a.only and member["slug"] != a.only):
+            continue
+        try:
+            results.append(build(member["slug"], spec, a.base, a.out))
+        except SkeletonError as e:
+            log(f"{member['slug']}: FAILED skeleton check: {e}")
+            return 3
+    if not results:
+        log("nothing built (no model3d recipes matched)")
+        return 1
+    (a.out / "manifest.json").write_text(json.dumps(results, indent=2) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    code = main()
+    sys.stdout.flush()
+    # Blender ignores the script's return value; exit explicitly so the caller sees failures.
+    import os
+
+    os._exit(code)

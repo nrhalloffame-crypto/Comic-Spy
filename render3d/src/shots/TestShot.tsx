@@ -12,12 +12,12 @@ import {look as pickLook} from '../kit/look';
 import {MODELS} from '../kit/assets';
 import {Street} from '../kit/Street';
 
-export type TestShotProps = {look: string; seconds: number; facing?: number};
+export type TestShotProps = {look: string; seconds: number; facing?: number; model?: string; height?: number};
 
 export const TestShot: React.FC<TestShotProps> = (props) => {
   const {width, height} = useVideoConfig();
   const look = pickLook(props.look);
-  const hero = useCharacterFiles(MODELS.baseMale); // loaded before the canvas mounts
+  const hero = useCharacterFiles(props.model ?? MODELS.baseMale); // loaded before the canvas mounts
   if (!hero) return <AbsoluteFill style={{backgroundColor: look.background}} />;
   return (
     <AbsoluteFill style={{backgroundColor: look.background}}>
@@ -30,6 +30,7 @@ export const TestShot: React.FC<TestShotProps> = (props) => {
         <Street look={look} />
         <Character
           files={hero}
+          height={props.height}
           toonSteps={look.toonSteps}
           tint={look.characterTint}
           rim={look.rim}

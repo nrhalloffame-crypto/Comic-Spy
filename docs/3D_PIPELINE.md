@@ -10,8 +10,9 @@ Headless Shell, on the CPU, inside the `render3d` container. The look is comic-s
 | Phase | What | Status |
 |---|---|---|
 | 0 | Quaternius CC0 packs in `assets3d/quaternius/` (outside git) | done |
-| 1 | Render engine: `render3d` service, toolkit, test shot, self-test; look C "noir" chosen as default | this PR |
-| 2 | 3D cast in `assets/cast/cast.yaml` (Peter, Flash), turnaround approval | next |
+| 1 | Render engine: `render3d` service, toolkit, test shot, self-test; look C "noir" chosen as default | done (#59) |
+| 2a | Blender container + `blender/build_cast.py`: Peter and Flash from `model3d:` recipes, turnarounds | this PR |
+| 2b | Owner approval card in the station; approved models pinned by SHA-256 | next |
 | 3 | Sound finishing: music under the voice, SFX cues, −14 LUFS | |
 | 4 | Kristen built by a Blender script, owner-approved | |
 | 5 | Agents: Agent 2 beat fields, Agent 3 "3D scenes" path, Agent 4 3D cards, station toggle | |
@@ -56,3 +57,24 @@ Speed knobs (in `.env`): `RENDER3D_CPUS` (default 4), `RENDER3D_MEMORY` (6g), `R
 - Remotion is free for individuals and teams of up to 3 people.
 - Three.js and React Three Fiber are MIT-licensed.
 - Quaternius packs are CC0.
+
+## 3D cast (Phase 2)
+Each recurring character has a `model3d:` recipe in `assets/cast/cast.yaml`:
+- base body, height, `slim`, `head_scale`;
+- skin and hair colours, hairstyle, glasses;
+- outfit.
+
+`blender/build_cast.py` turns a recipe into one GLB in `assets3d/cast/`. It runs in the offline `blender` container: Debian's Blender build, because official Linux builds are x86 only.
+- **Body:** stays the CC0 Quaternius base body. Teen proportions come from pulling the arms and torso toward their bones and enlarging the head.
+- **Clothes:** grown from the body itself. Body regions are copied and pushed out along the normals, so the clothes keep the body's skin weights and move with every animation.
+- **Hair:** a Quaternius hairstyle bound to the Head bone, with an optional seeded "messy" effect or a lifted quiff.
+- **Glasses:** built from boxes and bound to the Head bone.
+- **Skeleton guard:** `blender/skeleton_guard.py` compares the exported skeleton with the original. If Blender re-oriented any bones, it restores the original joint transforms and inverse bind matrices. If it can't do that safely, it refuses to write the file. This keeps all 86 animation clips working.
+
+```bash
+scripts/cast3d.sh build               # Blender image, one-time ~400 MB
+scripts/cast3d.sh make                # all models → assets3d/cast/*.glb + manifest.json (SHA-256)
+scripts/cast3d.sh turnaround peter_parker   # front · side · back · side · noir action → build/render3d/
+scripts/cast3d.sh all                 # make + every turnaround
+```
+To change a character, edit its recipe and run `make` + `turnaround` again. Approval (Phase 2b) pins the model's SHA-256 so a changed file can't slip into a Short unapproved.
