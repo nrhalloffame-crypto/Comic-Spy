@@ -425,8 +425,15 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    code = main()
+    import traceback
+
+    try:
+        code = main()
+    except Exception:  # noqa: BLE001 - report any crash as a failure, never as success
+        traceback.print_exc()
+        code = 2
     sys.stdout.flush()
+    sys.stderr.flush()
     # Blender ignores the script's return value; exit explicitly so the caller sees failures.
     import os
 
