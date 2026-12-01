@@ -54,12 +54,12 @@ const CAM: CamKey[] = [
   // 2 · low angle on the swing and the duck
   {at: T.swing, pos: [1.6, 0.75, 2.1], look: [-0.1, 1.15, 0], fov: 40},
   {at: T.hit - 0.001, pos: [1.35, 0.8, 1.8], look: [-0.15, 1.1, 0], fov: 40},
-  // 3 · behind Peter as Flash goes down
-  {at: T.hit, pos: [1.9, 1.5, 0.9], look: [-0.7, 0.8, 0], fov: 42},
-  {at: T.react + 1.3 - 0.001, pos: [1.7, 1.35, 1.1], look: [-0.8, 0.5, 0], fov: 42},
-  // 4 · wide on the crowd's reaction, slow drift
-  {at: T.react + 1.3, pos: [-0.4, 1.7, 4.8], look: [0, 1.0, -0.5], fov: 44},
-  {at: FACE_OFF_SECONDS, pos: [0.4, 1.6, 4.3], look: [0, 1.0, -0.5], fov: 44},
+  // 3 · three-quarter on Flash taking the hit and going down (Peter in the foreground)
+  {at: T.hit, pos: [2.2, 1.55, 2.4], look: [-0.45, 0.95, 0], fov: 40},
+  {at: T.react + 1.3 - 0.001, pos: [1.9, 1.3, 2.3], look: [-0.7, 0.55, 0], fov: 40},
+  // 4 · wide on the crowd's reaction, Flash down on the floor, slow drift
+  {at: T.react + 1.3, pos: [-1.1, 1.75, 4.9], look: [-0.5, 0.85, -0.5], fov: 46},
+  {at: FACE_OFF_SECONDS, pos: [-0.5, 1.65, 4.5], look: [-0.45, 0.85, -0.5], fov: 46},
 ];
 
 const CROWD: {x: number; z: number; ry: number; female: boolean; h: number}[] = [
@@ -95,7 +95,7 @@ export const FaceOff: React.FC<FaceOffProps> = (props) => {
           position={[0.42, 0, 0]} rotationY={-Math.PI / 2} timeline={PETER} />
         {CROWD.map((c, i) => (
           <Character key={i} files={c.female ? female : male} height={c.h} toonSteps={look.toonSteps}
-            colors={{'': '#252a36'}} rim={look.rim} position={[c.x, 0, c.z]} rotationY={c.ry}
+            colors={{'': '#1c2029'}} rim={null} position={[c.x, 0, c.z]} rotationY={c.ry}
             timeline={crowd(i / CROWD.length, 0.08 * ((i * 3) % CROWD.length))} />
         ))}
         <CameraMove keys={CAM} shake={[{at: T.hit, dur: 0.3, amp: 0.04}, {at: T.fall + 0.55, dur: 0.25, amp: 0.025}]} />

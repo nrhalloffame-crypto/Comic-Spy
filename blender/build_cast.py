@@ -468,10 +468,10 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
     garment(body, "Pants", lambda d, p, n: d in LEGS or d in FEET, 0.010, [material("pants", o["pants"])],
             cuts=[Cut(Vector((0, 0, ankle_z + 0.035)), Vector((0, 0, -1)))], smooth=6)
     shoe_mats = [material("shoes", o["shoes"]), material("soles", o.get("soles", "#2a2a2c"))]
-    garment(body, "Shoes", lambda d, p, n: d in FEET or d in ("calf_l", "calf_r"), 0.016, shoe_mats,
+    garment(body, "Shoes", lambda d, p, n: d in FEET or d in ("calf_l", "calf_r"), 0.02, shoe_mats,
             cuts=[Cut(Vector((0, 0, ankle_z + 0.05)), Vector((0, 0, 1))),
                   Cut(Vector((0, 0, 0.022)), Vector((0, 0, 1)), clear=False)],
-            face_mat=lambda c: 1 if c.z < 0.022 else 0, smooth=14, sole=0.012)
+            face_mat=lambda c: 1 if c.z < 0.022 else 0, smooth=30, sole=0.014)  # no toe shapes
 
     if o["kind"] == "plaid_over_tee":
         follow_hips_not_legs(garment(body, "Tee", lambda d, p, n: d in tops or d in UPPER_ARMS, 0.011,
