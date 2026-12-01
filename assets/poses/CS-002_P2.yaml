@@ -36,10 +36,11 @@ frames:
       still extended where the shove landed; a few short white impact lines burst from the contact point.
   - at: 5.15
     pose: >-
-      Flash falls backward through the air toward the floor, almost horizontal, legs up. Peter has pulled his
-      arm back and steps back, surprised at himself. The nearest students recoil.
+      Slapstick tumble: Flash topples over backward like someone who slipped on a banana peel, arms
+      windmilling and legs kicking up, a split second before he lands on the floor. Comic, not hurt. Peter
+      steps back with his hands up, surprised. The nearest students lean back in surprise.
   - at: 5.85
     shake: 0.02
     pose: >-
-      Flash lies flat on his back on the floor, dazed, one arm out. Peter stands over him at a distance,
-      wary, hands open. The whole crowd is frozen, mouths open, staring at Flash.
+      Flash sits sprawled on the floor, propped up on his elbows, looking stunned and embarrassed. Peter stands
+      a step away, hands open, unsure what to do. The whole crowd is frozen, mouths open, staring at Flash.

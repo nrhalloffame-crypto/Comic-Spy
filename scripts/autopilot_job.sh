@@ -11,8 +11,10 @@ POSES=build/poses/CS-002/P2_fight
 mkdir -p "$OUT" "$EP" build/poses && chmod a+rwX "$OUT" build/poses
 
 # 1. Draw the poses (render service, Gemini on Vertex; frames already drawn are kept).
-scripts/poses.sh assets/poses/CS-002_P2.yaml
+code=0; scripts/poses.sh assets/poses/CS-002_P2.yaml || code=$?
+mkdir -p "$OUT/poses" && cp "$POSES"/*.png "$OUT/poses/" 2>/dev/null || true   # for review, even if a pose failed
 ls -la "$POSES"
+[[ $code -eq 0 ]] || { echo "pose drawing failed (exit $code)"; exit "$code"; }
 
 # 2. Stage them for the renderer, with P2's slice of the approved narration.
 mkdir -p "$EP/poses/P2_fight"
