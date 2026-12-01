@@ -24,6 +24,8 @@ from app.adapters.http import ProviderError
 from app.adapters.storage import ObjectStore, episode_key, sha256_file
 from app.adapters.vertex import IMAGE_TOKENS, ImagePrices
 from app.composition import COMPOSITION_RULES, SHOT_GUIDE
+from app.control.cast import in_panel, load_cast
+from app.control.cast import reference as cast_reference
 from app.contracts.handoffs import Panel, Storyboard
 
 EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
@@ -71,7 +73,8 @@ def estimate_cost(prices: ImagePrices, size: str, reference_images: int = 2) -> 
 
 
 def panel_prompt(sb: Storyboard, panel: Panel, beat_visuals: list[str], rejected_notes: list[str],
-                 direction: str | None = None, editor_notes: list[str] | None = None) -> str:
+                 direction: str | None = None, editor_notes: list[str] | None = None,
+                 cast: list | None = None, first_cast_image: int = 2) -> str:
     """direction replaces the storyboard's art direction (and its edit notes) when the editor rewrites it,
     for example to describe a scene without the names that set off Google's content filter. Kristen's
     panels never name the film or comic: they show her, and the names only invite the filter."""
@@ -96,7 +99,12 @@ def panel_prompt(sb: Storyboard, panel: Panel, beat_visuals: list[str], rejected
         lines.append("Keep her design exactly as in the references: same face, proportions, outfit, glasses and "
                      "colours. Do not add other characters' features to her.")
     else:
-        lines.append("Kristen does not appear in this panel: the attached image is a style reference only.")
+        lines.append("Kristen does not appear in this panel: the first attached image is a style reference only.")
+    for i, member in enumerate(cast or []):
+        lines.append(f"Attached image {first_cast_image + i} is the channel's official reference for {member.name}. "
+                     f"Whenever {member.name} appears, draw him exactly as in that picture: same face, hair, build, "
+                     f"clothes and colours, in this panel's pose and lighting. Do not copy its background or framing."
+                     + (f" ({member.look})" if member.look else ""))
     if rejected_notes:
         lines.append("Earlier drafts of this panel were rejected by the editor. Fix this: "
                      + " ".join(f"({n})" for n in rejected_notes))
@@ -189,6 +197,8 @@ def generate(conn, store: ObjectStore, gemini, *, env: str, episode_code: str, p
     with tempfile.TemporaryDirectory(prefix="panel-images-") as tmpdir:
         tmp = Path(tmpdir)
         refs: dict[str, tuple[bytes, str]] = {}
+        cast_refs: dict[str, tuple[bytes, str]] = {}
+        cast = load_cast()
         carried = {pid: a for pid, a in approved_images(conn, rev_id, sb).items() if a["carried"]}
         for panel in wanted:
             pid = panel.panel_id
@@ -227,11 +237,17 @@ def generate(conn, store: ObjectStore, gemini, *, env: str, episode_code: str, p
                     refs[pose] = _kristen_reference(conn, store, pose, tmp)
             visuals = [b.graphic_instructions for b in sb.beats if b.panel_id == pid and b.graphic_instructions]
             notes = [h[3] for h in history if h[2] == "rejected" and h[3]]
-            prompt = panel_prompt(sb, panel, visuals[:3], notes[-2:], direction, editor_notes)
+            members = in_panel([direction or panel.illustration_direction, panel.kristen_line or "", *visuals], cast)
+            for m in members:
+                if m.slug not in cast_refs:
+                    cast_refs[m.slug] = cast_reference(conn, store, env, m, tmp, actor)
+            prompt = panel_prompt(sb, panel, visuals[:3], notes[-2:], direction, editor_notes,
+                                  cast=members, first_cast_image=len(poses) + 1)
             attempt = (history[-1][0] if history else 0) + 1
             try:
-                res = gemini.generate_image(model, prompt, [refs[p] for p in poses], prices=prices,
-                                            aspect_ratio="9:16", image_size=size)
+                res = gemini.generate_image(model, prompt,
+                                            [refs[p] for p in poses] + [cast_refs[m.slug] for m in members],
+                                            prices=prices, aspect_ratio="9:16", image_size=size)
             except ProviderError as exc:
                 conn.execute("""INSERT INTO panel_images (episode_id, storyboard_revision_id, panel_id, attempt, model,
                                     image_size, prompt, est_cost_usd, outcome, error)

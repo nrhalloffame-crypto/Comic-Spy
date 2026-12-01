@@ -264,7 +264,7 @@ function renderOutput(v) {
   const box = h("div", { class: "output" });
   if (o.kind === "brief") {
     box.append(h("div", {}, o.text), h("div", { class: "muted small" }, `Brief revision ${o.revision}`),
-      o.items.length ? h("ul", {}, o.items.map((i) => h("li", {}, i))) : null);
+      o.items.length ? h("ul", {}, o.items.map((i) => h("li", {}, i))) : "");
     if (o.open && o.open.length) {
       box.append(h("p", { class: "notice" }, `${o.open.length} claim(s) need your first-hand check. They're listed in Approvals.`));
     }
@@ -541,6 +541,10 @@ function boot() {
   let t;
   $("topic-q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(loadTopics, 300); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(true); });
+  window.addEventListener("hashchange", () => {
+    const t = location.hash.slice(1);
+    if (TABS.some((x) => x.id === t) && t !== S.tab) go(t);
+  });
   renderTabs();
   refresh(true);
 }

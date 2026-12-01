@@ -11,6 +11,7 @@ import logging
 import mimetypes
 import re
 import tempfile
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -61,6 +62,29 @@ def _int(value: Any, what: str) -> int:
         raise ActionError(f"{what} must be a number") from None
 
 
+MEDIA_CACHE = Path(tempfile.gettempdir()) / "comic-spy-station-media"
+
+
+def serve_file(path: Path, ctype: str, byte_range: str | None) -> Response:
+    """The file, or the byte range asked for (Safari needs ranges to play video)."""
+    size = path.stat().st_size
+    headers = {"Content-Type": ctype, "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=300"}
+    m = re.fullmatch(r"bytes=(\d*)-(\d*)", (byte_range or "").strip())
+    if not m or (not m.group(1) and not m.group(2)):
+        return Response(200, path.read_bytes(), headers)
+    if m.group(1):
+        start = int(m.group(1))
+        end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+    else:   # the last N bytes
+        start, end = max(0, size - int(m.group(2))), size - 1
+    if start >= size or start > end:
+        return Response(416, b"", {**headers, "Content-Range": f"bytes */{size}"})
+    with path.open("rb") as f:
+        f.seek(start)
+        data = f.read(end - start + 1)
+    return Response(206, data, {**headers, "Content-Range": f"bytes {start}-{end}/{size}"})
+
+
 class Station:
     """Routes requests to queries and actions. ``connect(url)`` is app.db.connect; ``store`` an ObjectStore."""
 
@@ -79,8 +103,7 @@ class Station:
             return fn(conn)
 
     def security_headers(self) -> dict[str, str]:
-        media = f" {self.media_origin}" if self.media_origin else ""
-        return {"Content-Security-Policy": f"default-src 'self'; img-src 'self'{media}; media-src 'self'{media}; "
+        return {"Content-Security-Policy": "default-src 'self'; img-src 'self'; media-src 'self'; "
                                            "style-src 'self'; script-src 'self'; frame-ancestors 'none'; "
                                            "base-uri 'none'; form-action 'none'",
                 "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"}
@@ -153,7 +176,7 @@ class Station:
         if m := re.fullmatch(r"/api/chats/(\d+)", path):
             return _json(200, self._db(lambda c: queries.chat_messages(c, int(m.group(1)))))
         if m := re.fullmatch(r"/media/(render|image)/(\d+)", path):
-            return self.media(m.group(1), int(m.group(2)))
+            return self.media(m.group(1), int(m.group(2)), byte_range)
         if m := re.fullmatch(r"/practice/(CS-[0-9]{3,})/([^/]+)", path):
             return self.practice_video(m.group(1), m.group(2), byte_range)
         return _err(404, "not found")
@@ -185,49 +208,34 @@ class Station:
             ctype += "; charset=utf-8"
         return Response(200, path.read_bytes(), {"Content-Type": ctype, "Cache-Control": "no-cache"})
 
-    def media(self, kind: str, ident: int) -> Response:
-        """S3/MinIO: redirect to a short-lived signed link (the browser streams and seeks it directly).
-        Local storage (tests): send the bytes."""
-        sql = ("SELECT a.object_key, a.content_type FROM renders r JOIN assets a ON a.id = r.media_asset_id WHERE r.id = %s"
-               if kind == "render" else
-               "SELECT a.object_key, a.content_type FROM panel_images p JOIN assets a ON a.id = p.asset_id WHERE p.id = %s")
+    def media(self, kind: str, ident: int, byte_range: str | None = None) -> Response:
+        """A render or panel image, served by the station itself (fetched once from storage into a local cache),
+        so the page never depends on the browser reaching the storage server directly."""
+        sql = ("SELECT a.object_key, a.content_type, a.sha256 FROM renders r JOIN assets a ON a.id = r.media_asset_id "
+               "WHERE r.id = %s" if kind == "render" else
+               "SELECT a.object_key, a.content_type, a.sha256 FROM panel_images p JOIN assets a ON a.id = p.asset_id "
+               "WHERE p.id = %s")
         row = self._db(lambda c: c.execute(sql, (ident,)).fetchone())
         if row is None:
             return _err(404, "no such media")
-        key, ctype = row
-        url = self.store.preview_url(key, self.settings.preview_url_ttl_seconds)
-        if url.startswith("http"):
-            return Response(302, b"", {"Location": url, "Cache-Control": "no-store"})
-        with tempfile.TemporaryDirectory(prefix="station-media-") as tmp:
-            data = self.store.fetch(key, Path(tmp) / "media").read_bytes()
-        return Response(200, data, {"Content-Type": ctype or "application/octet-stream",
-                                    "Cache-Control": "private, max-age=300"})
+        key, ctype, sha = row
+        cached = MEDIA_CACHE / f"{sha}"
+        if not cached.is_file():
+            MEDIA_CACHE.mkdir(parents=True, exist_ok=True)
+            tmp = MEDIA_CACHE / f".{sha}.{threading.get_ident()}.part"
+            self.store.fetch(key, tmp)
+            tmp.replace(cached)
+        return serve_file(cached, ctype or "application/octet-stream", byte_range)
 
     def practice_video(self, code: str, name: str, byte_range: str | None) -> Response:
-        """A practice video from build/renders (mounted read-only), so you can watch the exact file you pick.
-        Answers byte ranges, which Safari needs to play video."""
+        """A practice video from build/renders (mounted read-only), so you can watch the exact file you pick."""
         from app.control.promote import PromoteError, practice_file
 
         try:
             path = practice_file(code, name)
         except PromoteError:
             return _err(404, "no such practice video")
-        size = path.stat().st_size
-        headers = {"Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=300"}
-        m = re.fullmatch(r"bytes=(\d*)-(\d*)", (byte_range or "").strip())
-        if not m or (not m.group(1) and not m.group(2)):
-            return Response(200, path.read_bytes(), headers)
-        if m.group(1):
-            start = int(m.group(1))
-            end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
-        else:   # the last N bytes
-            start, end = max(0, size - int(m.group(2))), size - 1
-        if start >= size or start > end:
-            return Response(416, b"", {**headers, "Content-Range": f"bytes */{size}"})
-        with path.open("rb") as f:
-            f.seek(start)
-            data = f.read(end - start + 1)
-        return Response(206, data, {**headers, "Content-Range": f"bytes {start}-{end}/{size}"})
+        return serve_file(path, "video/mp4", byte_range)
 
     # --- changes -----------------------------------------------------------------------------------------------
 
