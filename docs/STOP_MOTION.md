@@ -14,3 +14,16 @@ anchor, so the poses look like the approved art; 3D is not used for the final lo
 
 Cost: about $0.07 per pose, recorded in `pose_frames` (migration 0027) and counted toward
 `IMAGE_SPEND_LIMIT_USD` with panel drawings and depth maps. At most 32 frames per sequence.
+
+## Automatic consistency check
+
+After drawing, `scripts/poses.sh` runs `poses check` (app/control/consistency.py). Each frame is compared with its
+neighbours on the part the viewer sees (`view: square` for P2's screen layout):
+
+- **background drift:** where the neighbours agree (hallway, crowd), this frame must agree too;
+- **novelty:** small areas with nothing like them nearby in the neighbouring frames (stray text, a changed face
+  or shirt).
+
+Frames well above the sequence's typical level are redrawn on their own (`k3!`), up to two tries; the rest are
+listed in `check.json` for review. The first key is never redrawn automatically. A mistake shared by neighbouring
+frames passes the check (they agree with each other), so the contact-sheet review stays.

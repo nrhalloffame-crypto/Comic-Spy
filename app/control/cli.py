@@ -1025,6 +1025,49 @@ def poses() -> None:
     """Draw an action beat as a few key poses in the house style (stop-motion)."""
 
 
+def _pose_clients():
+    from app.adapters.vertex import GeminiVertex, ImagePrices, ServiceAccountToken
+
+    s = get_settings()
+    if not s.vertex_key_file:
+        raise click.ClickException("VERTEX_KEY_FILE is not set; run this in the render service (scripts/poses.sh)")
+    prices = ImagePrices(s.image_usd_per_mtok_in, s.image_usd_per_mtok_out_text, s.image_usd_per_mtok_out_image)
+    token = ServiceAccountToken(s.vertex_key_file, timeout=60)
+    gemini = GeminiVertex(token, project=s.google_cloud_project or "", location=s.google_cloud_location,
+                          timeout=s.provider_timeout_seconds, usd_per_mtok_in=s.gemini_usd_per_mtok_in,
+                          usd_per_mtok_out=s.gemini_usd_per_mtok_out)
+    return s, prices, gemini
+
+
+@poses.command("check")
+@click.argument("sequence_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--fix/--no-fix", default=True, help="Redraw flagged frames (default) or only report them")
+@click.option("--tries", default=2, show_default=True, type=click.IntRange(0, 3))
+def poses_check(sequence_file: Path, fix: bool, tries: int) -> None:
+    """Compare every pose with its neighbours; redraw the ones that jump (up to --tries times), report the rest.
+    Writes check.json next to the frames."""
+    from app.adapters.http import ProviderError
+    from app.adapters.storage import store_from_settings
+    from app.control.poses import PoseError, check
+    from app.db import connect
+
+    s, prices, gemini = _pose_clients()
+    try:
+        with connect(s.database_url, autocommit=True) as conn:
+            scores, rounds, report = check(conn, store_from_settings(s), gemini, seq_path=sequence_file,
+                                           model=s.image_model, size=s.image_size, prices=prices,
+                                           spend_limit=s.image_spend_limit_usd, fix=fix, tries=tries)
+    except (ProviderError, PoseError) as exc:
+        raise click.ClickException(str(exc)) from None
+    for r in rounds:
+        click.echo(f"try {r['try']}: redrew {', '.join(r['redrawn'])} (~${r['cost']:.2f}); "
+                   f"still flagged: {', '.join(r['still_flagged']) or 'none'}")
+    flagged = [x for x in scores if x.flagged]
+    for x in flagged:
+        click.echo(f"FLAGGED {x.id} ({x.at:.2f}s): {'; '.join(x.reasons)}")
+    click.echo(f"{len(scores)} frames checked, {len(flagged)} flagged for review. Report: {report}")
+
+
 @poses.command("generate")
 @click.argument("sequence_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--redo", multiple=True, help="Redraw a frame (k3, t2_1; k3! = that frame only)")
@@ -1035,20 +1078,12 @@ def poses_generate(sequence_file: Path, redo: tuple[str, ...], base: Path | None
     key). Output: build/poses/<CODE>/<PANEL>_<sequence>/NN.png and manifest.json."""
     from app.adapters.http import ProviderError
     from app.adapters.storage import store_from_settings
-    from app.adapters.vertex import GeminiVertex, ImagePrices, ServiceAccountToken
     from app.control.images import total_spend
     from app.control.poses import PoseError, generate
     from app.db import connect
 
-    s = get_settings()
-    if not s.vertex_key_file:
-        raise click.ClickException("VERTEX_KEY_FILE is not set; run this in the render service (scripts/poses.sh)")
-    prices = ImagePrices(s.image_usd_per_mtok_in, s.image_usd_per_mtok_out_text, s.image_usd_per_mtok_out_image)
+    s, prices, gemini = _pose_clients()
     try:
-        token = ServiceAccountToken(s.vertex_key_file, timeout=60)
-        gemini = GeminiVertex(token, project=s.google_cloud_project or "", location=s.google_cloud_location,
-                              timeout=s.provider_timeout_seconds, usd_per_mtok_in=s.gemini_usd_per_mtok_in,
-                              usd_per_mtok_out=s.gemini_usd_per_mtok_out)
         with connect(s.database_url, autocommit=True) as conn:
             outcomes, out = generate(conn, store_from_settings(s), gemini, seq_path=sequence_file,
                                      model=s.image_model, size=s.image_size, prices=prices,

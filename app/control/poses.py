@@ -259,7 +259,7 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
                     cost=res.cost_usd, outcome="generated", sha=sha)
             outcomes.append(FrameOutcome(pos, cost=res.cost_usd, path=path))
             drawn[fr["id"]] = (res.image, res.mime_type)
-    manifest = {
+    manifest = {  # frames that exist, in time order (what the renderer plays and the check compares)
         "episode": seq["episode"], "panel": seq["panel"], "sequence": seq["sequence"],
         "duration": float(seq["duration"]),
         "frames": [{"file": f"{f['id']}.png", "at": f["at"], "impact": f["impact"], "shake": f["shake"]}
@@ -268,3 +268,30 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return outcomes, out
+
+
+def check(conn, store, gemini, *, seq_path: Path, model: str, size: str, prices: ImagePrices, spend_limit: float,
+          fix: bool = True, tries: int = 2, out_root: Path = OUT_ROOT, sleep=time.sleep):
+    """Score every frame against its neighbours; redraw flagged frames (that frame only) up to `tries` times.
+    Returns (scores, rounds, report_path). The first key is never redrawn automatically (all else came from it)."""
+    from app.control.consistency import score, write_report
+
+    seq = load_sequence(seq_path)
+    out = out_root / seq["episode"] / f"{seq['panel']}_{seq['sequence']}"
+    square = seq.get("view") == "square"
+    manifest = json.loads((out / "manifest.json").read_text())
+    scores = score(out, manifest["frames"], square=square)
+    rounds: list[dict] = []
+    for attempt in range(1, tries + 1):
+        targets = [s.id for s in scores if s.flagged and s.id != "k0"]
+        if not fix or not targets:
+            break
+        outcomes, _ = generate(conn, store, gemini, seq_path=seq_path, model=model, size=size, prices=prices,
+                               spend_limit=spend_limit, redo=[f"{t}!" for t in targets], out_root=out_root,
+                               sleep=sleep)
+        cost = sum(o.cost for o in outcomes)
+        manifest = json.loads((out / "manifest.json").read_text())
+        scores = score(out, manifest["frames"], square=square)
+        rounds.append({"try": attempt, "redrawn": targets, "cost": round(cost, 4),
+                       "still_flagged": [s.id for s in scores if s.flagged]})
+    return scores, rounds, write_report(out, scores, rounds)

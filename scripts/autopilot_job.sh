@@ -36,6 +36,7 @@ for p in P1 P2 P3 P4 P5; do
   python3 -c 'import json,sys; [print("file \x27%s\x27" % f["file"]) for f in json.load(open(sys.argv[1]))["frames"]]' \
     "$src/manifest.json" > "$src/order.txt"
   "${F[@]}" -f concat -safe 0 -i "$src/order.txt" -vf "scale=216:-1,tile=5x5" -frames:v 1 "$OUT/poses_$p.png" || true
+  if [[ -f "$src/check.json" ]]; then cp "$src/check.json" "$OUT/check_$p.json"; fi
   panels+=("$dst")
 done
 props=$(python3 - "${panels[@]}" <<'PY'
