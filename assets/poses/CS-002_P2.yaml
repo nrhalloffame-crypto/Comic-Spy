@@ -1,13 +1,15 @@
-# CS-002 · P2 (screen moment) as stop-motion: 8 key poses drawn from the approved P2 panel.
+# CS-002 · P2 (screen moment) as stop-motion: 9 key poses drawn from the approved P2 panel, plus two
+# in-betweens per gap (25 frames, ~3.4 per second) for smoother, more natural motion.
 # Narration: "Flash takes a swing, and Peter slips right past it. A second later, Flash is the one hitting
-# the floor." Times are seconds from the start of P2; sound effects (episodes/cs002.ts) land on frames 1, 5, 7.
+# the floor." Times are seconds from the start of P2; sound effects (episodes/cs002.ts) land on keys 1, 5, 7.
 episode: CS-002
 panel: P2
 sequence: fight
 duration: 7.266
 cast: [flash_thompson, peter_parker]
+tweens: 2
 circle: {at: 6.0, cx: 450, cy: 820, r: 250}   # around Flash on the floor, in the 1080×1080 frame
-frames:
+keys:
   - at: 0.0
     pose: >-
       Standoff before the fight. Flash Thompson (left of centre) stands squared up, glaring, his right fist
@@ -44,3 +46,7 @@ frames:
     pose: >-
       Flash sits sprawled on the floor, propped up on his elbows, looking stunned and embarrassed. Peter stands
       a step away, hands open, unsure what to do. The whole crowd is frozen, mouths open, staring at Flash.
+  - at: 6.55
+    pose: >-
+      A beat later: Flash, still on the floor, lifts his head and looks around at the crowd, red-faced. Peter
+      lowers his hands and glances at the onlookers. A few students in the crowd start to smile and point.

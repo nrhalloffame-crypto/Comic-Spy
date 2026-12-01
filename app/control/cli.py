@@ -1027,10 +1027,10 @@ def poses() -> None:
 
 @poses.command("generate")
 @click.argument("sequence_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-@click.option("--redo", multiple=True, type=int, help="Redraw this frame (and every frame after it)")
+@click.option("--redo", multiple=True, help="Redraw this frame (k3, t2_1); a key also redraws the frames that depend on it")
 @click.option("--base", type=click.Path(exists=True, dir_okay=False, path_type=Path),
               help="Start from this picture instead of the approved panel")
-def poses_generate(sequence_file: Path, redo: tuple[int, ...], base: Path | None) -> None:
+def poses_generate(sequence_file: Path, redo: tuple[str, ...], base: Path | None) -> None:
     """Gemini draws the sequence's missing poses in order (runs in the render service, which holds the Vertex
     key). Output: build/poses/<CODE>/<PANEL>_<sequence>/NN.png and manifest.json."""
     from app.adapters.http import ProviderError

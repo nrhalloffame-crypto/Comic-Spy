@@ -12,12 +12,15 @@ Sequences are written by hand in assets/poses/<CODE>_<PANEL>.yaml:
     sequence: fight
     duration: 7.266              # seconds the panel is on screen
     cast: [peter_parker, flash_thompson]
-    frames:
+    tweens: 2                    # in-between poses drawn for each gap between key poses
+    keys:
       - {at: 0.0, pose: "Flash pulls his fist back ..."}
-      - {at: 0.8, pose: "...", impact: false}
+      - {at: 0.8, pose: "...", impact: true}
 
+Key poses are drawn first, each from the previous key (continuity). In-betweens are drawn last, each from the
+two keys around it, so it lands between them instead of drifting. Files: k<N>.png and t<N>_<J>.png.
 Every request is recorded in pose_frames and counts toward IMAGE_SPEND_LIMIT_USD with panel drawings.
-Frames already drawn (same sequence file) are kept; `redo` names frames to draw again.
+Frames already drawn are kept; `redo` names frames to draw again (a redrawn key also redraws what depends on it).
 """
 from __future__ import annotations
 
@@ -38,7 +41,8 @@ from app.contracts.handoffs import Storyboard
 
 POSE_DIR = REPO_ROOT / "assets" / "poses"
 OUT_ROOT = REPO_ROOT / "build" / "poses"
-MAX_FRAMES = 16
+MAX_FRAMES = 32
+MIN_TWEEN_GAP = 0.15  # seconds; shorter gaps between keys get no in-betweens
 
 RULES = """Rules:
 - Keep EVERYTHING the same as the previous frame except what this frame's pose says: the hallway, the camera \
@@ -67,37 +71,74 @@ class FrameOutcome:
 
 def load_sequence(path: Path) -> dict:
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    frames = data.get("frames") or []
-    if not frames:
-        raise PoseError(f"{path.name}: no frames")
-    if len(frames) > MAX_FRAMES:
-        raise PoseError(f"{path.name}: {len(frames)} frames; at most {MAX_FRAMES} per sequence")
-    times = [float(f["at"]) for f in frames]
-    if times[0] != 0 or times != sorted(times) or len(set(times)) != len(times):
-        raise PoseError(f"{path.name}: frame times must start at 0 and increase")
-    if times[-1] >= float(data["duration"]):
-        raise PoseError(f"{path.name}: the last frame starts after the panel ends")
-    for key in ("episode", "panel", "sequence", "duration"):
+    for key in ("episode", "panel", "sequence", "duration", "keys"):
         if key not in data:
             raise PoseError(f"{path.name}: missing {key!r}")
+    keys = data["keys"]
+    times = [float(k["at"]) for k in keys]
+    if not keys or times[0] != 0 or times != sorted(times) or len(set(times)) != len(times):
+        raise PoseError(f"{path.name}: key times must start at 0 and increase")
+    if times[-1] >= float(data["duration"]):
+        raise PoseError(f"{path.name}: the last key starts after the panel ends")
+    data["plan"] = plan(data)
+    if len(data["plan"]) > MAX_FRAMES:
+        raise PoseError(f"{path.name}: {len(data['plan'])} frames; at most {MAX_FRAMES} per sequence")
     return data
 
 
-def frame_prompt(seq: dict, index: int, cast_names: list[str]) -> str:
-    frame = seq["frames"][index]
-    first = index == 0
+def plan(seq: dict) -> list[dict]:
+    """Every frame to draw, in drawing order: keys first (k0, k1, ...), then in-betweens (t<gap>_<j>)."""
+    keys = seq["keys"]
+    n = int(seq.get("tweens", 0))
+    frames = [{"id": f"k{i}", "kind": "key", "at": float(k["at"]), "pose": k["pose"], "index": i,
+               "impact": bool(k.get("impact")), "shake": float(k.get("shake", 0))} for i, k in enumerate(keys)]
+    for i in range(len(keys) - 1):
+        a, b = float(keys[i]["at"]), float(keys[i + 1]["at"])
+        if n <= 0 or b - a < MIN_TWEEN_GAP:
+            continue
+        for j in range(1, n + 1):
+            frames.append({"id": f"t{i}_{j}", "kind": "tween", "at": round(a + (b - a) * j / (n + 1), 3),
+                           "between": (i, i + 1), "fraction": j / (n + 1), "impact": False, "shake": 0.0})
+    return frames
+
+
+def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
+    keys = seq["keys"]
+    total = len(seq["plan"])
+    if frame["kind"] == "tween":
+        i, j = frame["between"]
+        part = {0.3333: "one third", 0.6667: "two thirds", 0.5: "half"}.get(round(frame["fraction"], 4),
+                                                                          f"{frame['fraction']:.0%}")
+        images = ["Image 1 is the approved panel for this moment: it sets the house style, the hallway, the "
+                  "camera and the crowd.",
+                  "Image 2 is the key pose just before this frame.",
+                  "Image 3 is the key pose just after this frame."]
+        n = 4
+        for name in cast_names:
+            images.append(f"Image {n} is the official look of {name}.")
+            n += 1
+        return "\n".join([
+            f"Draw an in-between frame of a short stop-motion comic animation, 9:16 ({total} frames in all).",
+            *images,
+            f"The characters move from image 2 (\"{keys[i]['pose'].strip()}\") to image 3 "
+            f"(\"{keys[j]['pose'].strip()}\"). Draw the pose exactly {part} of the way from image 2 to image 3: "
+            "every body, arm, leg and head positioned between where it is in image 2 and image 3. Same scene, "
+            "camera and crowd as images 2 and 3.",
+            RULES,
+        ])
+    first = frame["index"] == 0
     images = ["Image 1 is the approved panel for this moment: it sets the house style, the hallway, the camera "
               "and the crowd."]
     n = 2
     if not first:
-        images.append(f"Image {n} is the previous frame of this animation: continue from it.")
+        images.append(f"Image {n} is the previous key pose of this animation: continue from it.")
         n += 1
     for name in cast_names:
         images.append(f"Image {n} is the official look of {name}.")
         n += 1
     base = "image 1" if first else "image 2"
     return "\n".join([
-        f"Draw frame {index + 1} of {len(seq['frames'])} of a short stop-motion comic animation, 9:16.",
+        f"Draw key pose {frame['index'] + 1} of {len(keys)} of a short stop-motion comic animation, 9:16.",
         *images,
         f"Redraw {base} with the same scene and camera, changing only this: {frame['pose'].strip()}",
         RULES,
@@ -124,7 +165,7 @@ def approved_panel(conn, store, code: str, panel_id: str, tmp: Path) -> tuple[by
 
 
 def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, prices: ImagePrices,
-             spend_limit: float, redo: list[int] | None = None, base: Path | None = None,
+             spend_limit: float, redo: list[str] | None = None, base: Path | None = None,
              out_root: Path = OUT_ROOT) -> tuple[list[FrameOutcome], Path]:
     """Draw the sequence's missing frames in order, each from the previous one. conn in autocommit mode."""
     seq = load_sequence(seq_path)
@@ -137,7 +178,7 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
         raise PoseError(f"unknown cast {missing}; see assets/cast/cast.yaml")
     cast_refs = [(members[s].file.read_bytes(), "image/png") for s in wanted]
     cast_names = [members[s].name for s in wanted]
-    per_request = estimate_cost(prices, size, reference_images=2 + len(wanted))
+    per_request = estimate_cost(prices, size, reference_images=3 + len(wanted))
     redo = set(redo or [])
     outcomes: list[FrameOutcome] = []
     with tempfile.TemporaryDirectory(prefix="poses-") as tmpdir:
@@ -146,37 +187,57 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
             panel = (data, "image/png" if data[:4] == b"\x89PNG" else "image/jpeg")
         else:
             panel = approved_panel(conn, store, seq["episode"], seq["panel"], Path(tmpdir))
-        previous: tuple[bytes, str] | None = None
-        for i, _frame in enumerate(seq["frames"]):
-            path = out / f"{i:02d}.png"  # saved as returned; the name is fixed for the renderer
-            redraw_from_here = any(r <= i for r in redo)  # a redrawn frame changes everything after it
-            if path.exists() and not redraw_from_here:
-                outcomes.append(FrameOutcome(i, skipped="already drawn", path=path))
-                previous = (path.read_bytes(), "image/png")
+        redo_keys = sorted(int(r[1:]) for r in redo if r.startswith("k"))
+        first_redo_key = redo_keys[0] if redo_keys else None
+        drawn: dict[str, tuple[bytes, str]] = {}
+        stop = False
+        for pos, fr in enumerate(seq["plan"]):
+            path = out / f"{fr['id']}.png"
+            if fr["kind"] == "key":
+                again = fr["id"] in redo or (first_redo_key is not None and fr["index"] >= first_redo_key)
+            else:
+                i, j = fr["between"]
+                again = fr["id"] in redo or any(f"k{x}" in redo for x in (i, j)) or (
+                    first_redo_key is not None and j >= first_redo_key)
+            if path.exists() and not again:
+                outcomes.append(FrameOutcome(pos, skipped=f"{fr['id']} already drawn", path=path))
+                drawn[fr["id"]] = (path.read_bytes(), "image/png")
+                continue
+            if stop:
+                outcomes.append(FrameOutcome(pos, skipped=f"{fr['id']} waits for an earlier frame"))
                 continue
             spent = total_spend(conn)
             if spent + per_request > spend_limit:
-                outcomes.append(FrameOutcome(i, skipped=f"spend guard: ${spent:.2f} of ${spend_limit:.2f} used"))
+                outcomes.append(FrameOutcome(pos, skipped=f"spend guard: ${spent:.2f} of ${spend_limit:.2f} used"))
                 break
-            prompt = frame_prompt(seq, i, cast_names)
-            refs = [panel] + ([previous] if previous else []) + cast_refs
+            if fr["kind"] == "key":
+                prev = drawn.get(f"k{fr['index'] - 1}")
+                refs = [panel] + ([prev] if prev else []) + cast_refs
+            else:
+                i, j = fr["between"]
+                if f"k{i}" not in drawn or f"k{j}" not in drawn:
+                    outcomes.append(FrameOutcome(pos, skipped=f"{fr['id']}: its key poses aren't drawn"))
+                    continue
+                refs = [panel, drawn[f"k{i}"], drawn[f"k{j}"]] + cast_refs
+            prompt = frame_prompt(seq, fr, cast_names)
             try:
                 res = gemini.generate_image(model, prompt, refs, prices=prices, aspect_ratio="9:16", image_size=size)
             except ProviderError as exc:
-                _record(conn, seq, i, model, size, prompt, cost=exc.cost, outcome="failed", error=str(exc)[:1000])
-                outcomes.append(FrameOutcome(i, cost=exc.cost, error=str(exc)))
-                break  # later frames depend on this one
+                _record(conn, seq, pos, model, size, prompt, cost=exc.cost, outcome="failed", error=str(exc)[:1000])
+                outcomes.append(FrameOutcome(pos, cost=exc.cost, error=f"{fr['id']}: {exc}"))
+                stop = fr["kind"] == "key"  # later keys continue from this one; in-betweens can go on
+                continue
             path.write_bytes(res.image)
             sha = hashlib.sha256(res.image).hexdigest()
-            _record(conn, seq, i, res.model, size, prompt, tin=res.input_tokens, tout=res.output_tokens,
+            _record(conn, seq, pos, res.model, size, prompt, tin=res.input_tokens, tout=res.output_tokens,
                     cost=res.cost_usd, outcome="generated", sha=sha)
-            outcomes.append(FrameOutcome(i, cost=res.cost_usd, path=path))
-            previous = (res.image, res.mime_type)
+            outcomes.append(FrameOutcome(pos, cost=res.cost_usd, path=path))
+            drawn[fr["id"]] = (res.image, res.mime_type)
     manifest = {
         "episode": seq["episode"], "panel": seq["panel"], "sequence": seq["sequence"],
         "duration": float(seq["duration"]),
-        "frames": [{"file": f"{i:02d}.png", "at": float(f["at"]), "impact": bool(f.get("impact")),
-                    "shake": float(f.get("shake", 0))} for i, f in enumerate(seq["frames"])],
+        "frames": [{"file": f"{f['id']}.png", "at": f["at"], "impact": f["impact"], "shake": f["shake"]}
+                   for f in sorted(seq["plan"], key=lambda f: f["at"]) if (out / f"{f['id']}.png").exists()],
         "circle": seq.get("circle"),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

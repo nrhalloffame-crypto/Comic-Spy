@@ -1,0 +1,46 @@
+"""Stop-motion pose sequences (app/control/poses.py): planning and prompts, no network."""
+from pathlib import Path
+
+import pytest
+
+from app.control.poses import MAX_FRAMES, PoseError, frame_prompt, load_sequence, plan
+
+SEQ = Path(__file__).resolve().parents[2] / "assets" / "poses" / "CS-002_P2.yaml"
+
+
+def test_cs002_p2_is_tripled():
+    seq = load_sequence(SEQ)
+    keys = [f for f in seq["plan"] if f["kind"] == "key"]
+    tweens = [f for f in seq["plan"] if f["kind"] == "tween"]
+    assert len(keys) == 9 and len(tweens) == 16 and len(seq["plan"]) == 25
+    assert seq["plan"][: len(keys)] == keys  # keys are drawn before the in-betweens that need them
+
+
+def test_tweens_sit_between_their_keys():
+    seq = load_sequence(SEQ)
+    at = {f["id"]: f["at"] for f in seq["plan"]}
+    for f in seq["plan"]:
+        if f["kind"] == "tween":
+            i, j = f["between"]
+            assert at[f"k{i}"] < f["at"] < at[f"k{j}"]
+
+
+def test_tween_prompt_names_both_keys_and_fraction():
+    seq = load_sequence(SEQ)
+    t = next(f for f in seq["plan"] if f["id"] == "t0_1")
+    p = frame_prompt(seq, t, ["Flash Thompson", "Peter Parker"])
+    assert "one third of the way" in p and "Image 3 is the key pose just after" in p
+    assert "No text of any kind" in p
+
+
+def test_short_gaps_get_no_tweens_and_cap_applies():
+    seq = {"keys": [{"at": 0, "pose": "a"}, {"at": 0.1, "pose": "b"}], "tweens": 2}
+    assert [f["id"] for f in plan(seq)] == ["k0", "k1"]
+
+
+def test_too_many_frames_is_refused(tmp_path):
+    keys = "\n".join(f"  - {{at: {i}, pose: p}}" for i in range(12))
+    f = tmp_path / "x.yaml"
+    f.write_text(f"episode: CS-002\npanel: P2\nsequence: x\nduration: 20\ntweens: 2\nkeys:\n{keys}\n")
+    with pytest.raises(PoseError, match=f"at most {MAX_FRAMES}"):
+        load_sequence(f)
