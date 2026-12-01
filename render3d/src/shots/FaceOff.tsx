@@ -58,8 +58,8 @@ const CAM: CamKey[] = [
   {at: T.hit, pos: [2.2, 1.55, 2.4], look: [-0.45, 0.95, 0], fov: 40},
   {at: T.react + 1.3 - 0.001, pos: [1.9, 1.3, 2.3], look: [-0.7, 0.55, 0], fov: 40},
   // 4 · wide on the crowd's reaction, Flash down on the floor, slow drift
-  {at: T.react + 1.3, pos: [-1.1, 1.75, 4.9], look: [-0.5, 0.85, -0.5], fov: 46},
-  {at: FACE_OFF_SECONDS, pos: [-0.5, 1.65, 4.5], look: [-0.45, 0.85, -0.5], fov: 46},
+  {at: T.react + 1.3, pos: [-0.75, 1.75, 5.0], look: [-0.3, 0.85, -0.5], fov: 48},
+  {at: FACE_OFF_SECONDS, pos: [-0.3, 1.65, 4.6], look: [-0.25, 0.85, -0.5], fov: 48},
 ];
 
 const CROWD: {x: number; z: number; ry: number; female: boolean; h: number}[] = [
