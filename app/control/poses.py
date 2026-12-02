@@ -121,12 +121,29 @@ def plan(seq: dict) -> list[dict]:
     return frames
 
 
+SCENE_CLOTHES = ("- Every named character keeps the face, hair and build from their official picture, but their clothes, "
+                 "age and the setting are what THIS scene describes (a boxing outfit, a tuxedo, a costume), and stay "
+                 "exactly the same in every frame of the scene. Never switch them back to the clothes in the official "
+                 "picture, and never move the scene to another place.")
+
+
+def _rules(seq: dict) -> str:
+    """A new scene (style_only) dresses its characters for the scene; a panel keeps their official clothes."""
+    if not seq.get("style_only"):
+        return RULES
+    lines = [ln for ln in RULES.split("\n") if not ln.startswith("- Every named character must match")
+             and not ln.startswith("colours in every frame") and not ln.startswith("hoops, open brown jacket")]
+    lines = [ln.replace("the hallway, ", "the setting, ") for ln in lines]
+    return "\n".join(lines[:2] + [SCENE_CLOTHES] + lines[2:])
+
+
 DEFAULT_ANCHOR = ("Image 1 is the approved panel for this moment: it sets the house style, the hallway, the camera "
                   "and the crowd.")
 
 
 STYLE_ANCHOR = ("Image 1 sets the house style only: its line work, inking, colouring, lighting and texture. "
-                "Do not copy its scene, setting or people; draw the scene described below in exactly that style.")
+                "Do not copy its scene, setting or people (the narrator in it is NOT in this scene); draw the scene "
+                "described below in exactly that style.")
 
 
 FIRST_FRAME_ANCHOR = ("Image 1 is the first frame of this scene: keep its setting, camera, lighting, characters, "
@@ -162,7 +179,7 @@ def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
             f"(\"{keys[j]['pose'].strip()}\"). Draw the pose exactly {part} of the way from image 2 to image 3: "
             "every body, arm, leg and head positioned between where it is in image 2 and image 3. Same scene, "
             "camera and crowd as images 2 and 3.",
-            RULES,
+            _rules(seq),
         ])
     first = frame["index"] == 0
     images = [_anchor(seq, first)]
@@ -182,7 +199,7 @@ def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
         f"Draw key pose {frame['index'] + 1} of {len(keys)} of a short stop-motion comic animation, 9:16.",
         *images,
         change,
-        RULES,
+        _rules(seq),
     ])
 
 
