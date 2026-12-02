@@ -74,3 +74,16 @@ def test_refused_drawing_is_not_retried():
 
     with pytest.raises(ProviderError):
         _draw(G(), "m", "p", [], None, "1K", lambda s: None)
+
+
+def test_effects_are_checked_and_reach_the_manifest(tmp_path):
+    f = tmp_path / "x.yaml"
+    base = "episode: CS-003\npanel: P2\nsequence: x\nduration: 5\nkeys:\n  - {at: 0, pose: a}\n  - {at: 2, pose: b}\n"
+    f.write_text(base + "fx:\n  - {kind: burst, at: 2.1, x: 500, y: 400, r: 150, text: POW!}\n")
+    assert load_sequence(f)["fx"][0]["text"] == "POW!"
+    f.write_text(base + "fx:\n  - {kind: explode, at: 1}\n")
+    with pytest.raises(PoseError, match="unknown effect"):
+        load_sequence(f)
+    f.write_text(base + "fx:\n  - {kind: impact, at: 7, cx: 1, cy: 1}\n")
+    with pytest.raises(PoseError, match="outside the panel"):
+        load_sequence(f)

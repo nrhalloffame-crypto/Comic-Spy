@@ -45,7 +45,8 @@ OUT_ROOT = REPO_ROOT / "build" / "poses"
 MAX_FRAMES = 32
 RETRY_WAITS = (20, 45, 90)  # seconds between tries when Vertex says it's busy (HTTP 429)
 PACE_SECONDS = 4           # pause between requests so a 25-frame sequence doesn't trip the rate limit
-MIN_TWEEN_GAP = 0.15  # seconds; shorter gaps between keys get no in-betweens
+MIN_TWEEN_GAP = 0.15
+FX_KINDS = {"burst", "impact", "lines", "focus"}  # render3d/src/kit/ComicFX.tsx  # seconds; shorter gaps between keys get no in-betweens
 
 RULES = """Rules:
 - Keep EVERYTHING the same as the previous frame except what this frame's pose says: the hallway, the camera \
@@ -84,6 +85,13 @@ def load_sequence(path: Path) -> dict:
         raise PoseError(f"{path.name}: key times must start at 0 and increase")
     if times[-1] >= float(data["duration"]):
         raise PoseError(f"{path.name}: the last key starts after the panel ends")
+    for fx in data.get("fx") or []:
+        if fx.get("kind") not in FX_KINDS:
+            raise PoseError(f"{path.name}: unknown effect {fx.get('kind')!r}; use one of {', '.join(sorted(FX_KINDS))}")
+        if not 0 <= float(fx.get("at", -1)) < float(data["duration"]):
+            raise PoseError(f"{path.name}: effect {fx['kind']} at {fx.get('at')} is outside the panel")
+        if fx["kind"] == "burst" and not 1 <= len(str(fx.get("text", ""))) <= 8:
+            raise PoseError(f"{path.name}: a burst needs a short word (1-8 letters), e.g. POW!")
     data["plan"] = plan(data)
     if len(data["plan"]) > MAX_FRAMES:
         raise PoseError(f"{path.name}: {len(data['plan'])} frames; at most {MAX_FRAMES} per sequence")
@@ -276,6 +284,7 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
         "frames": [{"file": f"{f['id']}.png", "at": f["at"], "impact": f["impact"], "shake": f["shake"]}
                    for f in sorted(seq["plan"], key=lambda f: f["at"]) if (out / f"{f['id']}.png").exists()],
         "circle": seq.get("circle"),
+        "fx": seq.get("fx") or [],  # comic effects layer (render3d/src/kit/ComicFX.tsx): bursts, lines, impact frame
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return outcomes, out

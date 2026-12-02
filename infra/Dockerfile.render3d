@@ -19,7 +19,11 @@ RUN npx remotion browser ensure \
 COPY render3d/src ./src
 # Only the folders the renderer writes to are handed to the node user. A recursive chown of node_modules would
 # copy every package into a new image layer (GBs per rebuild) and fill Docker's disk.
-RUN mkdir -p public out node_modules/.cache && chown node:node public out node_modules/.cache
+RUN mkdir -p public/fonts out node_modules/.cache && chown node:node public out node_modules/.cache
+# Comic lettering for the effects layer (Bangers, SIL Open Font License). If the download fails the renderer falls
+# back to a heavy sans, so a network hiccup never blocks a render.
+RUN node -e "fetch('https://raw.githubusercontent.com/google/fonts/main/ofl/bangers/Bangers-Regular.ttf').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(b=>require('fs').writeFileSync('public/fonts/Bangers-Regular.ttf',Buffer.from(b)))" \
+    || echo "Bangers font not downloaded; lettering falls back to DejaVu Sans"
 USER node
 ENTRYPOINT ["npx", "remotion"]
 CMD ["--help"]

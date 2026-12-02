@@ -27,3 +27,23 @@ neighbours on the part the viewer sees (`view: square` for P2's screen layout):
 Frames well above the sequence's typical level are redrawn on their own (`k3!`), up to two tries; the rest are
 listed in `check.json` for review. The first key is never redrawn automatically. A mistake shared by neighbouring
 frames passes the check (they agree with each other), so the contact-sheet review stays.
+
+## Comic effects
+
+`render3d/src/kit/ComicFX.tsx` draws a comic-book layer over the poses when the render runs with `comic: true`:
+sound-effect bursts (jagged star, Bangers lettering, pop-in), action lines, an impact frame (black with white
+lines for 3 frames), focus lines for crowd moments, and a printed-paper finish (paper tone and a faint Ben-Day
+dot screen). The camera push-in and shake step at 12 fps so motion feels hand-animated. Ideas after the
+bright-kit comic look (`_comic.js`, `_anime.js`), used with its developer's permission and rebuilt in SVG.
+
+Effects are written per panel in the pose file and travel through the manifest:
+
+```yaml
+fx:
+  - {kind: burst, at: 4.65, dur: 0.95, x: 700, y: 330, r: 190, text: "POW!"}   # x, y in the panel's frame
+  - {kind: impact, at: 4.55, cx: 560, cy: 500}
+  - {kind: lines, at: 4.65, dur: 0.5, cx: 560, cy: 500, r0: 340}
+  - {kind: focus, at: 6.42, dur: 2.5}
+```
+
+Put an impact before the burst that follows it, keep bursts off faces and out of the caption band.
