@@ -1,0 +1,26 @@
+# CS-004 shown last · rank #1 · Peter Parker: The Spectacular Spider-Man #6 ("My Dinner With Jonah", 2017): after a
+# tense interview, Peter reveals his identity to Jameson, who vows to support him (Wikipedia, J. Jonah Jameson).
+episode: CS-004
+panel: E5
+sequence: ally
+cast: [peter_parker]
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only (characters on white, no scene to copy)
+refs:
+  - {name: J. Jonah Jameson, file: build/poses/CS-004/E6_jameson/k0.png}
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A quiet diner booth at night, rain on the window. J. Jonah Jameson (middle-aged newspaper publisher, stern square face, black flat-top haircut with grey temples, small black toothbrush moustache, a chewed cigar in his mouth), older, in a rumpled suit, jabs a finger across the table
+      at an adult Peter Parker (brown hair, glasses, casual jacket), a small tape recorder between them.
+  - at: 1.2
+    pose: >-
+      Peter leans in and says something quietly; Jameson's eyes go huge and his cigar drops from his mouth.
+  - at: 2.4
+    pose: >-
+      Jameson stands and firmly shakes Peter's hand across the table, nodding with a proud, serious look; Peter smiles
+      in relief.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 135, text: "WHAT?!", rot: -6}

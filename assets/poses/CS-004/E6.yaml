@@ -1,0 +1,15 @@
+# CS-004 character reference (not shown in the Short): J. Jonah Jameson's look, drawn once so every entry matches it.
+# Jameson has no approved cast picture yet; this sheet is attached to every CS-004 entry as his official look.
+episode: CS-004
+panel: E6
+sequence: jameson
+duration: 1.0
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+tweens: 0
+keys:
+  - at: 0.0
+    pose: >-
+      A character reference sheet on a plain white background, no text: J. Jonah Jameson (middle-aged newspaper publisher, stern square face, black flat-top haircut with grey temples, small black toothbrush moustache, a chewed cigar in his mouth), in a white shirt with rolled-up sleeves,
+      a loosened dark tie and grey trousers. Full body standing front view on the left, and a large close-up of his
+      scowling face on the right.

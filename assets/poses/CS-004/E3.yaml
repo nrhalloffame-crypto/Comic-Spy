@@ -1,0 +1,26 @@
+# CS-004 shown 3rd · rank #4 · The Amazing Spider-Man #591 (June 2009): Jameson is elected Mayor of New York City in a
+# special election (Wikipedia, J. Jonah Jameson; Marvel.com).
+episode: CS-004
+panel: E3
+sequence: mayor
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only (characters on white, no scene to copy)
+refs:
+  - {name: J. Jonah Jameson, file: build/poses/CS-004/E6_jameson/k0.png}
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      The steps of New York City Hall on a sunny day, a crowd and press cameras below. J. Jonah Jameson (middle-aged newspaper publisher, stern square face, black flat-top haircut with grey temples, small black toothbrush moustache, a chewed cigar in his mouth), in a dark suit and tie,
+      stands at a podium with one hand raised, taking the oath of office.
+  - at: 1.2
+    pose: >-
+      Confetti bursts over the steps; Jameson throws both fists in the air in victory, grinning around his cigar.
+  - at: 2.4
+    pose: >-
+      Jameson leans over the podium and points sternly at the crowd like he is giving orders, the confetti still
+      falling.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 135, text: "WOO!", rot: -7}

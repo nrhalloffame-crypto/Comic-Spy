@@ -1,0 +1,27 @@
+# CS-004 shown 4th · rank #2 · The Amazing Spider-Man #600 (2009): Jameson's father, J. Jonah Jameson Sr., marries
+# Peter's Aunt May; Jonah offers to pay for the ceremony and officiate (Wikipedia, J. Jonah Jameson).
+episode: CS-004
+panel: E4
+sequence: auntmay
+cast: [peter_parker]
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only (characters on white, no scene to copy)
+refs:
+  - {name: J. Jonah Jameson, file: build/poses/CS-004/E6_jameson/k0.png}
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A small sunny wedding in a garden with white flowers. An elderly bride (Aunt May: white hair in a bun, small
+      glasses, kind face, cream wedding dress) holds hands with an elderly groom (white hair, white moustache, grey
+      suit). J. Jonah Jameson (middle-aged newspaper publisher, stern square face, black flat-top haircut with grey temples, small black toothbrush moustache, a chewed cigar in his mouth), in a black suit, officiates holding an open book. An adult Peter Parker (brown hair, glasses, navy
+      suit) stands beside them.
+  - at: 1.2
+    pose: >-
+      The elderly couple kiss; the guests clap; Peter's eyes go wide as it sinks in.
+  - at: 2.4
+    pose: >-
+      Jameson throws an arm around a stunned Peter's shoulders and grins at him like family; Peter smiles weakly.
+fx:
+  - {kind: burst, at: 2.45, dur: 0.9, x: 790, y: 420, r: 140, text: "FAMILY?!", rot: 6}

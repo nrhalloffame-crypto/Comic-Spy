@@ -1,0 +1,12 @@
+# Second Ranking Short (owner, 2026-12-02: "Ranking J. Jonah Jameson's Wildest Comic Book Moments"). Civilian moments
+# Gemini can draw; facts and sources in each pose file (assets/poses/CS-004/E*.yaml). Kristen's lines play at 1.25x.
+code: CS-004
+title: "RANKING J. JONAH JAMESON'S WILDEST COMIC BOOK MOMENTS"
+intro: "Ranking J. Jonah Jameson's wildest comic book moments."
+slots: 5
+entries:   # in the order they play
+  - {id: E1, rank: 5, label: "Robots", emoji: "🤖", line: "Number five. He pays for giant robots to hunt Spider-Man."}
+  - {id: E2, rank: 3, label: "Faints", emoji: "😵", line: "Three. Peter Parker unmasks to the world, and Jonah faints."}
+  - {id: E3, rank: 4, label: "Mayor", emoji: "🎉", line: "Four. The man who hates Spider-Man becomes mayor of New York."}
+  - {id: E4, rank: 2, label: "Aunt May", emoji: "💍", line: "Two. His father marries Peter's Aunt May."}
+  - {id: E5, rank: 1, label: "Ally", emoji: "🤝", line: "And number one. Peter tells Jonah he's Spider-Man, and Jonah takes his side."}

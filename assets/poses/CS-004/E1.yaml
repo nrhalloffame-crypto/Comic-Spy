@@ -1,0 +1,28 @@
+# CS-004 shown 1st · rank #5 · The Amazing Spider-Man #25 (1965) and #58: Jameson posts rewards for Spider-Man and
+# hunts him with Spencer Smythe's robots, the Spider-Slayers (Wikipedia, J. Jonah Jameson).
+episode: CS-004
+panel: E1
+sequence: robots
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only (characters on white, no scene to copy)
+refs:
+  - {name: J. Jonah Jameson, file: build/poses/CS-004/E6_jameson/k0.png}
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A cluttered 1960s science lab. J. Jonah Jameson (middle-aged newspaper publisher, stern square face, black flat-top haircut with grey temples, small black toothbrush moustache, a chewed cigar in his mouth), in a white shirt and loosened tie, slaps a fat stack of cash into the hand of
+      an older scientist in a lab coat. Behind them stands a big grey spider-shaped robot with eight mechanical legs
+      and a round head, powered off.
+  - at: 1.2
+    pose: >-
+      The robot's round head lights up with glowing red eyes and its eight legs start to lift; Jameson rubs his hands
+      together with an evil grin, the scientist steps back nervously.
+  - at: 2.4
+    pose: >-
+      The spider robot scuttles out through the smashed lab doors; Jameson pumps his fist and laughs, his cigar
+      bouncing, the scientist hides behind a desk.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 780, y: 420, r: 140, text: "WHIRR!", rot: -6}

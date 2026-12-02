@@ -1,0 +1,27 @@
+# CS-004 shown 2nd · rank #3 · Civil War (2006): when Peter Parker's identity is revealed to the world, Jameson
+# faints (Wikipedia, J. Jonah Jameson). The TV shows only a press conference crowd: no costume is drawn.
+episode: CS-004
+panel: E2
+sequence: faints
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only (characters on white, no scene to copy)
+refs:
+  - {name: J. Jonah Jameson, file: build/poses/CS-004/E6_jameson/k0.png}
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A busy 2000s newspaper office at night with a big window over the city. J. Jonah Jameson (middle-aged newspaper publisher, stern square face, black flat-top haircut with grey temples, small black toothbrush moustache, a chewed cigar in his mouth), in a white shirt and loosened tie,
+      leans toward a television on a filing cabinet showing a crowded press conference with flashing cameras and
+      microphones; the speaker is too small to see clearly.
+  - at: 1.2
+    pose: >-
+      Jameson's eyes bulge and his jaw drops in shock; the cigar falls out of his mouth.
+  - at: 2.4
+    pose: >-
+      Jameson faints straight backwards and lands flat on the office floor, arms out, legs in the air; papers flutter
+      down around him.
+fx:
+  - {kind: burst, at: 2.45, dur: 0.9, x: 780, y: 440, r: 135, text: "THUD!", rot: 8}
