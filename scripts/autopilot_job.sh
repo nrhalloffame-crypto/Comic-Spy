@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: RK-001 redraw of Boxing, Fan club, Framed and Best man (E1, E2, E3, E5): scenes kept their own setting and
-# clothes poorly (they drifted back to CS-002's hallway and the official outfits). New style anchor (no scene to copy),
-# scene clothes rule; Roommates (E4) is kept. Then voice, render and QC → build/render3d/rk001/
+# Step: RK-001 re-render with the owner's title, "Ranking Flash Thompson's Wildest Comic Book Moments" (title box
+# and Kristen's opening line, which confirms the title per PK-11). No drawing: the poses from the previous step are
+# reused as they are. Voice, render and QC → build/render3d/rk001/
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -12,14 +12,6 @@ mkdir -p "$OUT" "$EP/voice" build/poses build/ranking && chmod a+rwX "$OUT" buil
 C=(docker compose -f infra/compose.yaml --profile tools)
 F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local -v error -y)
 seq_of() { case $1 in E1) echo boxing;; E2) echo fanclub;; E3) echo framed;; E4) echo roommates;; E5) echo bestman;; esac; }
-
-# 1. Poses: redraw E1, E2, E3, E5 from their first frame; E4 is kept.
-failed=()
-for e in E1 E2 E3 E5; do
-  echo "== poses $e"
-  scripts/poses.sh "assets/poses/RK-001/$e.yaml" --redo k0 || failed+=("$e")
-done
-if (( ${#failed[@]} )); then echo "pose drawing failed for: ${failed[*]}"; exit 1; fi
 
 # 2. Kristen's lines and the timing plan.
 "${C[@]}" run --rm -T -v "$PWD/assets/ranking:/app/assets/ranking:ro" render ranking voice /app/assets/ranking/RK-001.yaml

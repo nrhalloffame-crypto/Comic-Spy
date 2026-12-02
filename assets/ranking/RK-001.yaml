@@ -3,8 +3,8 @@
 # left fills as each plays. Kristen voices the intro and one short line per entry. Facts and sources: each pose file.
 # Civilian moments only: Gemini won't draw the Green Goblin, a Spider-Man costume or the Venom symbiote (2026-12-02).
 code: RK-001
-title: "RANKING FLASH THOMPSON'S WILDEST MOMENTS"
-intro: "Ranking Flash Thompson's wildest moments."
+title: "RANKING FLASH THOMPSON'S WILDEST COMIC BOOK MOMENTS"
+intro: "Ranking Flash Thompson's wildest comic book moments."
 slots: 5
 entries:   # in the order they play
   - {id: E1, rank: 5, label: "Boxing", emoji: "🥊", line: "Number five. He boxes Puny Parker, and can't land a single punch."}
