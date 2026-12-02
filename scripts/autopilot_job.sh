@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: RK-001 "Ranking Flash Thompson's Wildest Moments", civilian cut (owner, 2026-12-02): draw the restaged fan
+# Step (rerun after a voice-record fix): RK-001 "Ranking Flash Thompson's Wildest Moments", civilian cut: draw the restaged fan
 # club (E2) and Roommates (E4), voice the lines, render the leaderboard Short and QC it → build/render3d/rk001/
 set -euo pipefail
 cd "$(dirname "$0")/.."

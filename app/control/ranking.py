@@ -113,8 +113,13 @@ def _record(conn, store, env: str, actor: str, code: str, key: str, digest: str,
     from app.adapters.storage import sha256_file, shared_key
     from app.adapters.vertex import wav_seconds
 
+    from app.adapters.storage import ObjectExists
+
     object_key = shared_key(env, "ranking", path.name)
-    store.put_immutable(object_key, path, "audio/wav")
+    try:
+        store.put_immutable(object_key, path, "audio/wav")
+    except ObjectExists:  # stored by an earlier run whose database record didn't land; the name carries the hash
+        pass
     seconds = res.seconds if res else wav_seconds(path.read_bytes())
     cost = res.cost_usd if res else round(seconds * 0.0005, 6)
     provenance = {"origin": "tts", "created_by": actor, "tool": voice["model"],
