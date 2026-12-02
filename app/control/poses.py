@@ -57,7 +57,8 @@ clothes. This is one frame of an animation; it must cut smoothly against the pre
 colours in every frame. Kristen is a Black teen girl (never a cat): curly puffs, round gold glasses, gold \
 hoops, open brown jacket over a sage-green hoodie, charcoal jeans, cream sneakers.
 - Original artwork in the same house style as the approved panel. Never draw a real actor's likeness, never \
-copy a film frame or published comic panel, no logos or trademarked insignia.
+copy a film frame or published comic panel. Costumes may carry the character's emblem as fans know it \
+(drawn in our style); no publisher or film logos, title lettering or brand marks.
 - No text of any kind, no red circle, no frame border, no speech bubbles, no sound-effect lettering.
 - Motion is shown by the pose itself; small speed lines are fine, motion blur is not."""
 

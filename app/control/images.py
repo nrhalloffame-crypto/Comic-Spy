@@ -46,7 +46,9 @@ attached Kristen reference image(s).
 and never imitate a specific comic artist's drawing style.
 - Never draw a real actor's likeness. Draw the characters as original designs that suggest the scene \
 through setting, clothing colours, posture and action.
-- No logos, emblems, brand marks or trademarked costume insignia.
+- Costumed characters may wear their costume as fans know it, emblem included (owner's decision 2026-12-02, \
+docs/decisions/0002-costume-emblems.md), drawn in our house style. Never draw publisher or film logos, \
+title lettering, cover layouts or brand marks, and never place an emblem on its own as a graphic.
 - No text of any kind: no letters, captions, labels, speech bubbles, sound effects or signatures. The \
 editor adds labels and captions later, so keep the top 15% and bottom 20% of the frame free of key detail.
 - One clear focal point, large enough to read on a phone screen."""

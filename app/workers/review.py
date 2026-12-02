@@ -15,8 +15,8 @@ RUBRIC = {
     "narration_matches_script": "The spoken narration says the storyboard lines (small wording slips are fine; "
                                 "a changed fact is not).",
     "facts_supported": "Every factual statement matches the verified claims; nothing is added or overstated.",
-    "no_copied_material": "No film frames, comic pages, comic lettering or logos appear; the art is original "
-                          "illustration.",
+    "no_copied_material": "No film frames, comic pages, comic lettering, publisher/film logos or cover layouts "
+                          "appear; the art is original illustration (a costume may carry its character's emblem).",
     "reconstruction_tag_visible": "The screen, comic and reveal panels show an 'Illustrated reconstruction' tag.",
     "cues_on_target": "Arrows and circles, where present, point at what the narration is talking about.",
     "captions_readable": "Captions are readable, match the narration and don't cover the key detail.",
