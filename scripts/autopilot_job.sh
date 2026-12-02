@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-004 "Ranking J. Jonah Jameson's Wildest Comic Book Moments", start to finish: Jameson's reference sheet
+# Step (2nd run): CS-004 "Ranking J. Jonah Jameson's Wildest Comic Book Moments", start to finish: Jameson's reference sheet
 # (E6), the five entries (E1-E5), Kristen's lines at 1.25x, render, contact sheet and QC → build/render3d/cs004/
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,15 +12,11 @@ C=(docker compose -f infra/compose.yaml --profile tools)
 F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local -v error -y)
 seq_of() { case $1 in E1) echo robots;; E2) echo faints;; E3) echo mayor;; E4) echo auntmay;; E5) echo ally;; esac; }
 
-# 1. Poses: Jameson's reference first (every entry attaches it), then the five entries. A failed entry is retried once.
-scripts/poses.sh assets/poses/CS-004/E6.yaml
+# 1. Poses: E1-E3 are kept. E4's last key had a second Peter: redraw it and the two in-betweens before it. E5 was
+# refused twice (IMAGE_PROHIBITED_CONTENT); reworded as a friendly diner scene and drawn fresh.
 cp build/poses/CS-004/E6_jameson/k0.png "$OUT/jameson_ref.png"
-failed=()
-for e in E1 E2 E3 E4 E5; do
-  echo "== poses $e"
-  scripts/poses.sh "assets/poses/CS-004/$e.yaml" || scripts/poses.sh "assets/poses/CS-004/$e.yaml" || failed+=("$e")
-done
-if (( ${#failed[@]} )); then echo "pose drawing failed for: ${failed[*]}"; exit 1; fi
+scripts/poses.sh assets/poses/CS-004/E4.yaml --redo 'k2!' --redo 't1_1!' --redo 't1_2!'
+scripts/poses.sh assets/poses/CS-004/E5.yaml || scripts/poses.sh assets/poses/CS-004/E5.yaml
 
 # 2. Kristen's lines (1.25x) and the timing plan.
 "${C[@]}" run --rm -T -v "$PWD/assets/ranking:/app/assets/ranking:ro" render ranking voice /app/assets/ranking/CS-004.yaml

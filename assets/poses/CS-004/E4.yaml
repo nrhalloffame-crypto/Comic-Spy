@@ -22,6 +22,8 @@ keys:
       The elderly couple kiss; the guests clap; Peter's eyes go wide as it sinks in.
   - at: 2.4
     pose: >-
-      Jameson throws an arm around a stunned Peter's shoulders and grins at him like family; Peter smiles weakly.
+      Everyone stays exactly where they are (Peter on the left, the couple in the middle, Jameson on the right; only
+      one Peter). Jameson leans toward Peter with a huge grin and gives him a thumbs-up across the couple, like family;
+      Peter smiles weakly.
 fx:
   - {kind: burst, at: 2.45, dur: 0.9, x: 790, y: 420, r: 140, text: "FAMILY?!", rot: 6}

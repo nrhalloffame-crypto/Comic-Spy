@@ -13,14 +13,16 @@ tweens: 2
 keys:
   - at: 0.0
     pose: >-
-      A quiet diner booth at night, rain on the window. J. Jonah Jameson (middle-aged newspaper publisher, stern square face, black flat-top haircut with grey temples, small black toothbrush moustache, a chewed cigar in his mouth), older, in a rumpled suit, jabs a finger across the table
-      at an adult Peter Parker (brown hair, glasses, casual jacket), a small tape recorder between them.
+      A warm, friendly diner booth in the evening, coffee cups and plates on the table. J. Jonah Jameson (older newspaper publisher, black flat-top haircut with grey temples, small black toothbrush moustache, a cigar) sits on one side in a
+      rumpled suit, arms crossed with a grumpy, impatient look, across from an adult Peter Parker (brown hair, glasses,
+      casual jacket).
   - at: 1.2
     pose: >-
-      Peter leans in and says something quietly; Jameson's eyes go huge and his cigar drops from his mouth.
+      Peter leans forward and speaks quietly; Jameson's eyebrows shoot up and his mouth falls open in surprise, the
+      cigar slipping from his lips.
   - at: 2.4
     pose: >-
-      Jameson stands and firmly shakes Peter's hand across the table, nodding with a proud, serious look; Peter smiles
-      in relief.
+      Jameson reaches across the table and shakes Peter's hand warmly, with a proud smile; Peter smiles back,
+      relieved.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 135, text: "WHAT?!", rot: -6}
