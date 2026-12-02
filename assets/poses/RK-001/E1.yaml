@@ -6,7 +6,7 @@ cast: [flash_thompson, peter_parker]
 episode: RK-001
 duration: 3.6
 style_only: true
-base: build/poses/CS-002/P2_fight/k8_square.png    # house-style anchor (an approved-look CS-002 frame), not the scene
+base: assets/kristen/v2/sheet.png    # house-style anchor only (characters on white, no scene to copy)
 tweens: 2
 keys:
   - at: 0.0

@@ -7,7 +7,7 @@ sequence: roommates
 cast: [flash_thompson, peter_parker]
 duration: 3.6
 style_only: true
-base: build/poses/CS-002/P2_fight/k8_square.png    # house-style anchor only
+base: assets/kristen/v2/sheet.png    # house-style anchor only (characters on white, no scene to copy)
 tweens: 2
 keys:
   - at: 0.0
