@@ -12,7 +12,8 @@ C=(docker compose -f infra/compose.yaml --profile tools)
 F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local -v error -y)
 seq_of() { case $1 in E1) echo boxing;; E2) echo fanclub;; E3) echo framed;; E4) echo roommates;; E5) echo bestman;; esac; }
 
-# 2. Kristen's lines and the timing plan.
+# 2. Kristen's lines and the timing plan (rebuild the app image first: it carries the new voice speed).
+"${C[@]}" build
 "${C[@]}" run --rm -T -v "$PWD/assets/ranking:/app/assets/ranking:ro" render ranking voice /app/assets/ranking/RK-001.yaml
 rm -f "$EP/voice/"*.wav
 cp build/ranking/RK-001/voice/intro.wav build/ranking/RK-001/voice/E?.wav "$EP/voice/"
