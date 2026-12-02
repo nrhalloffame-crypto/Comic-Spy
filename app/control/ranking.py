@@ -133,8 +133,8 @@ def _record(conn, store, env: str, actor: str, code: str, key: str, digest: str,
         conn.execute("""INSERT INTO tts_requests (purpose, voice_name, model, style, text, input_tokens, output_tokens,
                             seconds, est_cost_usd, outcome, asset_id)
                         VALUES ('sample', %s, %s, %s, %s, %s, %s, %s, %s, 'generated', %s)""",
-                     (voice["voice"], voice["model"], voice["style"], text, res.input_tokens if res else None,
-                      res.output_tokens if res else None, seconds, cost, asset_id))
+                     (voice["voice"], voice["model"], voice["style"], text, res.input_tokens if res else 0,
+                      res.output_tokens if res else 0, seconds, cost, asset_id))
 
 
 def write_plan(spec_path: Path, seconds: dict[str, float], out_root: Path = OUT_ROOT) -> Path:
