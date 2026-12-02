@@ -18,10 +18,11 @@ keys:
       rectangular glasses, grey plaid shirt).
   - at: 1.2
     pose: >-
-      The young man leans forward and speaks quietly; Jameson's eyebrows shoot up and his mouth falls open in surprise.
+      The young man sits up straight with a determined look and taps his thumb on his own chest; Jameson jolts back
+      in his seat in total shock, eyebrows shooting up, coffee splashing out of his cup.
   - at: 2.4
     pose: >-
-      Jameson reaches across the table and shakes the young man's hand warmly, with a proud smile; the young man smiles back,
-      relieved.
+      Jameson stands up and offers a firm handshake across the table with a proud, serious nod; the young man shakes
+      it, grinning.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 135, text: "WHAT?!", rot: -6}
