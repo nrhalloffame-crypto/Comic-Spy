@@ -1,0 +1,26 @@
+# shown 3rd · rank #5 · The Amazing Spider-Man #276 (May 1986): the real Hobgoblin frames Flash as the Hobgoblin;
+# cleared in #289 (Grand Comics Database).
+panel: E3
+sequence: framed
+cast: [flash_thompson]
+episode: RK-001
+duration: 3.6
+style_only: true
+base: build/poses/CS-002/P2_fight/k8_square.png    # house-style anchor (an approved-look CS-002 frame), not the scene
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Night, a city rooftop. The Hobgoblin (orange hood and cape, blue tunic, on a bat-winged glider) flies off
+      laughing, leaving an unconscious adult Flash Thompson (late twenties, short blond hair) slumped on the roof
+      wearing a spare Hobgoblin costume.
+  - at: 1.2
+    pose: >-
+      Police flashlights and officers surround Flash as he wakes up in the Hobgoblin costume, confused, holding up his
+      hands.
+  - at: 2.4
+    pose: >-
+      Close on Flash in handcuffs, still in the Hobgoblin costume, protesting with wide eyes while an officer leads him
+      away.
+fx:
+  - {kind: burst, at: 1.3, dur: 0.8, x: 790, y: 430, r: 140, text: "HUH?!", rot: -6}

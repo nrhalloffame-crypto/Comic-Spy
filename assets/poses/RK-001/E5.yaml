@@ -1,0 +1,23 @@
+# shown 5th · rank #4 · The Amazing Spider-Man Annual #21 (1987): Flash is best man at Peter and Mary Jane's
+# wedding (Wikipedia).
+panel: E5
+sequence: bestman
+cast: [flash_thompson, peter_parker]
+episode: RK-001
+duration: 3.6
+style_only: true
+base: build/poses/CS-002/P2_fight/k8_square.png    # house-style anchor (an approved-look CS-002 frame), not the scene
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A church altar decorated with white flowers. Adult Flash Thompson (late twenties, blond, black tuxedo) straightens
+      the bow tie of a nervous adult Peter Parker (brown hair, blue tuxedo), both smiling.
+  - at: 1.2
+    pose: >-
+      Flash gives Peter a confident thumbs-up and a wink; Peter takes a deep breath.
+  - at: 2.4
+    pose: >-
+      Flash pulls Peter into a big brotherly hug, both laughing. Guests smile in the pews behind them.
+fx:
+  - {kind: burst, at: 2.45, dur: 0.9, x: 800, y: 420, r: 135, text: "AWW!"}

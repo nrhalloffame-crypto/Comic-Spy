@@ -1,0 +1,25 @@
+# shown 2nd · rank #3 · The Amazing Spider-Man #17 (1964): Flash starts a Spider-Man fan club; the Green Goblin
+# crashes its first meeting (Comic Vine, SpiderFan; editor to confirm).
+panel: E2
+sequence: fanclub
+cast: [flash_thompson]
+episode: RK-001
+duration: 3.6
+style_only: true
+base: build/poses/CS-002/P2_fight/k8_square.png    # house-style anchor (an approved-look CS-002 frame), not the scene
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A 1960s hotel ballroom meeting. Teen Flash Thompson stands proudly at a small podium, arms wide, addressing rows
+      of excited teenage fans on folding chairs (no banners, no writing anywhere).
+  - at: 1.2
+    pose: >-
+      The Green Goblin (green costume, purple tunic and hood, on his bat-shaped glider) smashes in through a tall window,
+      glass flying. Fans turn in shock; Flash freezes mid-speech.
+  - at: 2.4
+    pose: >-
+      Chairs fly as the fans scatter; Flash ducks behind the podium, jaw dropped, while the Green Goblin cackles above.
+fx:
+  - {kind: impact, at: 1.2, cx: 700, cy: 520}
+  - {kind: burst, at: 1.3, dur: 0.9, x: 760, y: 380, r: 160, text: "CRASH!"}

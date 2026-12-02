@@ -1034,6 +1034,36 @@ def references_reject(ref_ids: tuple[str, ...], note: str) -> None:
     click.echo(f"rejected {len(done)}: {', '.join(done)}")
 
 
+# --- Ranking Shorts (app/control/ranking.py) -------------------------------------------------------------
+
+@main.group()
+def ranking() -> None:
+    """Ranking Shorts: a leaderboard that fills as short stop-motion entries play."""
+
+
+@ranking.command("voice")
+@click.argument("spec_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+def ranking_voice(spec_file: Path) -> None:
+    """Kristen reads the intro and every entry line; writes build/ranking/<CODE>/voice/*.wav and plan.json."""
+    from app.adapters.http import ProviderError
+    from app.adapters.vertex import SpeechPrices
+    from app.control.ranking import OUT_ROOT, RankingError, load_spec, voice_lines, write_plan
+    from app.db import connect
+
+    s, _, gemini = _pose_clients()
+    spec = load_spec(spec_file)
+    prices = SpeechPrices(s.tts_usd_per_mtok_in, s.tts_usd_per_mtok_out)
+    try:
+        with connect(s.database_url, autocommit=True) as conn:
+            seconds = voice_lines(conn, gemini, spec, OUT_ROOT / spec["code"] / "voice", prices=prices,
+                                  spend_limit=s.voice_spend_limit_usd)
+    except (ProviderError, RankingError) as exc:
+        raise click.ClickException(str(exc)) from None
+    for k, v in seconds.items():
+        click.echo(f"{k}: {v:.2f}s")
+    click.echo(f"plan: {write_plan(spec_file, seconds)}")
+
+
 # --- final-cut QC (app/control/qc.py) ------------------------------------------------------------------
 
 @main.command("qc")

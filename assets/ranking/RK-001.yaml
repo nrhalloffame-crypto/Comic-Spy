@@ -1,0 +1,14 @@
+# Ranking Short pilot (owner, 2026-12-02), after the five "Ranking Best ___ Moments" Shorts studied that day.
+# Entries play in `order`, each with its own stop-motion poses (assets/poses/RK-001/E*.yaml); the leaderboard on the
+# left fills as each plays. Kristen voices the intro and one short line per entry. Facts and sources: each pose file.
+code: RK-001
+title: "RANKING FLASH THOMPSON'S WILDEST MOMENTS"
+intro: "Ranking Flash Thompson's wildest moments."
+slots: 6
+entries:   # in the order they play
+  - {id: E1, rank: 6, label: "Boxing", emoji: "🥊", line: "Number six. He boxes Puny Parker, and can't land a single punch."}
+  - {id: E2, rank: 3, label: "Fan club", emoji: "🤡", line: "Three. He starts a Spider-Man fan club. The Green Goblin crashes it."}
+  - {id: E3, rank: 5, label: "Framed", emoji: "😳", line: "Five. The Hobgoblin frames him as the Hobgoblin."}
+  - {id: E4, rank: 2, label: "Fake Spidey", emoji: "💀", line: "Two. He dresses up as Spider-Man, and Doctor Doom kidnaps him."}
+  - {id: E5, rank: 4, label: "Best man", emoji: "🥹", line: "Four. He's the best man at Peter's wedding."}
+  - {id: E6, rank: 1, label: "Venom", emoji: "😎", line: "And number one. Peter's old bully becomes Venom."}

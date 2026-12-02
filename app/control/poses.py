@@ -125,9 +125,15 @@ DEFAULT_ANCHOR = ("Image 1 is the approved panel for this moment: it sets the ho
                   "and the crowd.")
 
 
+STYLE_ANCHOR = ("Image 1 sets the house style only: its line work, inking, colouring, lighting and texture. "
+                "Do not copy its scene, setting or people; draw the scene described below in exactly that style.")
+
+
 def _anchor(seq: dict) -> str:
-    """What image 1 is for: the approved panel by default, or the sequence's own description (`anchor:`)."""
-    return seq.get("anchor", DEFAULT_ANCHOR).strip()
+    """What image 1 is for: the approved panel by default, the house style only (`style_only: true`, for scenes
+    with no approved panel such as Ranking entries), or the sequence's own description (`anchor:`)."""
+    default = STYLE_ANCHOR if seq.get("style_only") else DEFAULT_ANCHOR
+    return seq.get("anchor", default).strip()
 
 
 def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
@@ -163,10 +169,14 @@ def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
         images.append(f"Image {n} is the official look of {name}.")
         n += 1
     base = "image 1" if first else "image 2"
+    if first and seq.get("style_only"):
+        change = f"Draw this new scene, as one full 9:16 picture, in the house style of image 1: {frame['pose'].strip()}"
+    else:
+        change = f"Redraw {base} with the same scene and camera, changing only this: {frame['pose'].strip()}"
     return "\n".join([
         f"Draw key pose {frame['index'] + 1} of {len(keys)} of a short stop-motion comic animation, 9:16.",
         *images,
-        f"Redraw {base} with the same scene and camera, changing only this: {frame['pose'].strip()}",
+        change,
         RULES,
     ])
 

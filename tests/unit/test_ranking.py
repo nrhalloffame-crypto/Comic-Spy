@@ -1,0 +1,36 @@
+"""Ranking Shorts (app/control/ranking.py): spec checks and timing, no network."""
+from pathlib import Path
+
+import pytest
+
+from app.control.ranking import MIN_ENTRY, RankingError, load_spec, plan
+
+SPEC = Path(__file__).resolve().parents[2] / "assets" / "ranking" / "RK-001.yaml"
+
+
+def test_pilot_spec_loads_with_a_full_leaderboard():
+    spec = load_spec(SPEC)
+    assert sorted(e["rank"] for e in spec["entries"]) == list(range(1, 7))
+    assert spec["entries"][-1]["rank"] == 1          # #1 is revealed last
+    for e in spec["entries"]:
+        assert (SPEC.parents[1] / "poses" / spec["code"] / f"{e['id']}.yaml").is_file()
+
+
+def test_timing_follows_the_voice():
+    spec = load_spec(SPEC)
+    seconds = {"intro": 2.0, **{e["id"]: 3.5 for e in spec["entries"]}}
+    p = plan(spec, seconds)
+    first, second = p["entries"][0], p["entries"][1]
+    assert first["voice_at"] > 2.0 and first["duration"] > 5.5     # the intro plays over the first entry
+    assert second["start"] == pytest.approx(first["duration"]) and second["duration"] >= MIN_ENTRY
+    assert p["duration"] == pytest.approx(sum(e["duration"] for e in p["entries"]))
+    short = plan(spec, {"intro": 1.0, **{e["id"]: 1.0 for e in spec["entries"]}})
+    assert all(e["duration"] >= MIN_ENTRY for e in short["entries"])
+
+
+def test_duplicate_ranks_are_refused(tmp_path):
+    bad = tmp_path / "x.yaml"
+    bad.write_text("code: RK-999\ntitle: T\nintro: I\nslots: 3\nentries:\n"
+                   "  - {id: E1, rank: 1, label: a, emoji: x, line: l}\n  - {id: E2, rank: 1, label: b, emoji: x, line: l}\n")
+    with pytest.raises(RankingError, match="unique"):
+        load_spec(bad)

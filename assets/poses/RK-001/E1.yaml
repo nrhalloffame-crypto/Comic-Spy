@@ -1,0 +1,27 @@
+# RK-001 "Ranking Flash Thompson's Wildest Moments" · shown 1st · rank #6 · The Amazing Spider-Man #8 (Jan 1964):
+# Flash boxes Peter and can't land a punch; Peter's tap knocks him out of the ring (Wikipedia).
+panel: E1
+sequence: boxing
+cast: [flash_thompson, peter_parker]
+episode: RK-001
+duration: 3.6
+style_only: true
+base: build/poses/CS-002/P2_fight/k8_square.png    # house-style anchor (an approved-look CS-002 frame), not the scene
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A school gym boxing ring in the early 1960s, students cheering at the ropes. Flash Thompson (teen, boxing gloves,
+      gym shorts) throws a huge wild punch at Peter Parker (teen, glasses, boxing gloves), who calmly leans away.
+      Flash on the left, Peter on the right, the action in the right two-thirds of the frame.
+  - at: 1.2
+    pose: >-
+      Flash's punch sails past Peter's head; Flash stumbles forward, off balance and furious. Peter barely moves.
+  - at: 2.4
+    pose: >-
+      Peter gives Flash one light tap and Flash flies backward over the ropes, arms flailing, shocked. Classmates gasp.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.6, x: 800, y: 520, r: 125, text: "WHIFF!", rot: 8}
+  - {kind: impact, at: 2.4, cx: 640, cy: 760}
+  - {kind: lines, at: 2.5, dur: 0.5, cx: 640, cy: 760, r0: 320}
+  - {kind: burst, at: 2.5, dur: 0.9, x: 820, y: 420, r: 150, text: "BONK!"}

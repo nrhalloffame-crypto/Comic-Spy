@@ -25,7 +25,7 @@ export const POSE_DEFAULT: PoseShotProps = {
     frames: [{file: 'k0.png', at: 0}], circle: null},
 };
 
-const Poses: React.FC<{m: PoseManifest; dir: string; comic?: boolean}> = ({m, dir, comic}) => {
+export const Poses: React.FC<{m: PoseManifest; dir: string; comic?: boolean}> = ({m, dir, comic}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = frame / fps;

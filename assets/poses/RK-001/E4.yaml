@@ -1,0 +1,27 @@
+# shown 4th · rank #2 · The Amazing Spider-Man #5 (1963): Flash dresses as Spider-Man to scare Peter, and Doctor Doom
+# grabs him by mistake (Comic Vine, Marvel Database; Marvel.com confirms Flash posed as Spider-Man; editor to confirm).
+panel: E4
+sequence: fakespidey
+cast: [flash_thompson, peter_parker]
+episode: RK-001
+duration: 3.6
+style_only: true
+base: build/poses/CS-002/P2_fight/k8_square.png    # house-style anchor (an approved-look CS-002 frame), not the scene
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A 1960s suburban street at dusk. Teen Flash Thompson in a baggy homemade Spider-Man costume (his letterman jacket
+      sleeve showing at the wrist) leaps out from behind a hedge with arms raised to scare teen Peter Parker (glasses),
+      who just rolls his eyes.
+  - at: 1.2
+    pose: >-
+      A huge armoured figure in green cloak and grey metal mask, Doctor Doom, looms up behind Flash, who doesn't see him.
+      Peter's eyes go wide.
+  - at: 2.4
+    pose: >-
+      Doctor Doom lifts the fake Spider-Man (Flash) off the ground by the collar and carries him away, Flash kicking and
+      yelling, while Peter stares.
+fx:
+  - {kind: burst, at: 0.1, dur: 0.6, x: 800, y: 480, r: 120, text: "BOO!", rot: 10}
+  - {kind: burst, at: 2.45, dur: 0.9, x: 780, y: 420, r: 150, text: "YOINK!", rot: -8}
