@@ -34,3 +34,20 @@ def test_duplicate_ranks_are_refused(tmp_path):
                    "  - {id: E1, rank: 1, label: a, emoji: x, line: l}\n  - {id: E2, rank: 1, label: b, emoji: x, line: l}\n")
     with pytest.raises(RankingError, match="unique"):
         load_spec(bad)
+
+
+def test_voice_speed_plays_lines_faster_with_the_same_pitch():
+    import io, math, struct, wave
+    from app.adapters.vertex import wav_seconds
+    from app.control.voice import VOICE_SPEED, speed_up
+
+    rate, secs = 24000, 2.0
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / rate)))
+                               for i in range(int(rate * secs))))
+    wav = buf.getvalue()
+    assert VOICE_SPEED == 1.25
+    assert abs(wav_seconds(speed_up(wav)) - secs / 1.25) < 0.05
+    assert speed_up(wav, 1.0) == wav

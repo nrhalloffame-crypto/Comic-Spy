@@ -3,7 +3,7 @@
 The spec (assets/ranking/<CODE>.yaml) lists the title, Kristen's intro line and the entries in play order (rank,
 label, emoji, line). This module voices the lines in Kristen's approved voice and writes the render plan
 (build/ranking/<CODE>/plan.json): when each entry starts and how long it holds, so pictures follow the voice.
-Each speech request is recorded in tts_requests and counts toward VOICE_SPEND_LIMIT_USD.
+Lines play at VOICE_SPEED (1.25x, pitch kept) unless the spec sets voice_speed. Each speech request is recorded in tts_requests and counts toward VOICE_SPEND_LIMIT_USD.
 """
 from __future__ import annotations
 
@@ -63,12 +63,13 @@ def voice_lines(conn, gemini, spec: dict, out_dir: Path, *, prices, spend_limit:
     storage as an asset, like voice samples, so its speech request is on the record. Returns seconds per line id."""
     from app.adapters.http import ProviderError
     from app.adapters.vertex import wav_seconds
-    from app.control.voice import current_voice, estimate_cost, total_spend
+    from app.control.voice import VOICE_SPEED, current_voice, estimate_cost, speed_up, total_spend
 
     voice = current_voice(conn)
     if not voice:
         raise RankingError("no approved Kristen voice yet (scripts/voice_samples.sh, then approve one)")
     out_dir.mkdir(parents=True, exist_ok=True)
+    speed = float(spec.get("voice_speed", VOICE_SPEED))
     lines = {"intro": spec["intro"], **{e["id"]: e["line"] for e in spec["entries"]}}
     seconds: dict[str, float] = {}
     for key, text in lines.items():
@@ -89,9 +90,9 @@ def voice_lines(conn, gemini, spec: dict, out_dir: Path, *, prices, spend_limit:
             _record(conn, store, env, actor, spec["code"], key, digest, path, voice, text, res)
         elif not _recorded(conn, spec["code"], key, digest):  # spoken earlier but its record was lost
             _record(conn, store, env, actor, spec["code"], key, digest, path, voice, text, None)
-        link = out_dir / f"{key}.wav"
-        link.write_bytes(path.read_bytes())
-        seconds[key] = wav_seconds(path.read_bytes())
+        fast = speed_up(path.read_bytes(), speed)   # the stored clip is as spoken; the Short plays it faster
+        (out_dir / f"{key}.wav").write_bytes(fast)
+        seconds[key] = wav_seconds(fast)
     return seconds
 
 

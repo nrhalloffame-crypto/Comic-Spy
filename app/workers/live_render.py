@@ -798,8 +798,22 @@ def narrate(ctx, gemini, sb: Storyboard, voice: dict, *, prices, spend_limit: fl
                 (ctx.claim.episode_id, voice["voice"], voice["model"], voice["style"], text, res.input_tokens,
                  res.output_tokens, res.seconds, res.cost_usd, asset_id))
         out.append(BeatAudio(b.beat_id, wav, res.seconds, text, asset_key, sha))
+    out = [_faster(ctx, a) for a in out]
     ctx.log("narration ready", beats=len(out), cost=round(cost, 6), new_requests=calls)
     return out, cost, calls
+
+
+def _faster(ctx, a: BeatAudio) -> BeatAudio:
+    """The stored narration is as spoken; the Short plays it at VOICE_SPEED (owner, 2026-12-02), pitch kept."""
+    from app.adapters.vertex import wav_seconds
+    from app.control.voice import VOICE_SPEED, speed_up
+
+    if abs(VOICE_SPEED - 1.0) < 1e-6:
+        return a
+    fast = ctx.workdir / f"{a.asset_key}-x{VOICE_SPEED:g}.wav"
+    data = speed_up(Path(a.wav).read_bytes(), VOICE_SPEED)
+    fast.write_bytes(data)
+    return BeatAudio(a.beat_id, fast, wav_seconds(data), a.text, a.asset_key, a.sha256)
 
 
 def sb_revision(ctx) -> int:

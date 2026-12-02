@@ -26,6 +26,25 @@ from app.adapters.vertex import AUDIO_TOKENS_PER_SECOND, SpeechPrices
 from app.contracts.handoffs import Storyboard
 
 # Prebuilt Gemini-TTS voices (Google's labels). A mix of warm, bright and youthful voices to start from.
+VOICE_SPEED = 1.25   # owner, 2026-12-02: Kristen's recorded lines play 1.25x faster (pitch kept) in every Short
+
+
+def speed_up(wav: bytes, factor: float = VOICE_SPEED) -> bytes:
+    """Play a WAV clip `factor` times faster without changing its pitch (ffmpeg atempo). 1.0 returns it unchanged."""
+    import subprocess
+
+    if abs(factor - 1.0) < 1e-6:
+        return wav
+    if not 0.5 <= factor <= 2.0:
+        raise ValueError(f"voice speed {factor} must be between 0.5 and 2.0")
+    with tempfile.TemporaryDirectory() as d:
+        src, dst = Path(d) / "in.wav", Path(d) / "out.wav"
+        src.write_bytes(wav)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-filter:a", f"atempo={factor}", str(dst)],
+                       check=True)
+        return dst.read_bytes()
+
+
 DEFAULT_VOICES = ("Sulafat", "Leda", "Laomedeia", "Despina", "Kore", "Aoede")
 KNOWN_VOICES = {
     "Achernar": "soft", "Achird": "friendly", "Algenib": "gravelly", "Algieba": "smooth", "Alnilam": "firm",
