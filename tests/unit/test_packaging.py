@@ -22,7 +22,7 @@ def test_cards_file_is_complete_and_approved():
     assert data["status"] == "approved" and data["max_title_chars"] == 55     # editor, 2026-11-24
     ids = [c["id"] for c in data["cards"]]
     assert ids == [f"PK-{i:02d}" for i in range(1, 13)]
-    assert [c["id"] for c in packaging.cards()] == [f"PK-{i:02d}" for i in range(1, 8)]  # PK-08..12 await approval
+    assert [c["id"] for c in packaging.cards()] == ids  # PK-08..12 approved by the owner, 2026-12-02
     for c in data["cards"]:
         assert all(c[k] for k in ("title", "principle", "agent2", "agent4", "done_wrong", "sources"))
 
@@ -77,7 +77,12 @@ def _with_cards(monkeypatch, on: set[str]):
 
 
 def test_proposed_cards_stay_out_until_approved(monkeypatch):
-    _with_cards(monkeypatch, set())
+    data = yaml.safe_load(packaging.CARDS.read_text())
+    data["status"] = "approved"
+    for c in data["cards"]:
+        if c["id"] >= "PK-08":
+            c["status"] = "proposed"
+    monkeypatch.setattr(packaging, "_data", lambda: data)
     ids = [c["id"] for c in packaging.cards()]
     assert "PK-07" in ids and "PK-08" not in ids
     assert "PK-10" not in packaging.script_text()

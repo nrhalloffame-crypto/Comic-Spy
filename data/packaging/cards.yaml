@@ -60,10 +60,10 @@ cards:
     done_wrong: "'Is Flash in Amazing Fantasy #15?' and 'Was Flash in Amazing Fantasy #15?'"
     sources: "Comic Spy approval flow (the editor picks the title)"
   # PK-08..PK-12 come from the bright-kit Shorts notes (ScriptForge, bright mode), shared with the owner by their
-  # developer (2026-12-02). Each card waits for the owner's approval: `status: proposed` keeps it out of Agent 2's
-  # instructions, Agent 4's rubric and the code checks until it says approved.
+  # developer (2026-12-02); approved by the owner the same day. A card marked `status: proposed` would stay out of
+  # Agent 2's instructions, Agent 4's rubric and the code checks until approved.
   - id: PK-08
-    status: proposed
+    status: approved   # owner, 2026-12-02
     title: "End on a loop"
     principle: "A Short replays automatically; when the last line runs straight back into the first and the last frame matches the first, the replay feels like one continuous video and viewers watch again without noticing."
     agent2: "Write Kristen's first and last lines together: the last line leads straight into the first. P5 ends on the set and character positions P1 opens on. No wrap-up line, no fade to silence, and never end the audio on a call to comment or subscribe (put any question before the loop line or on screen)."
@@ -71,7 +71,7 @@ cards:
     done_wrong: "Ending on 'Comment your favourite Flash moment below!' over a fade to black."
     sources: "bright-kit ScriptForge (loop Shorts recipe); YouTube counts replays in Shorts views"
   - id: PK-09
-    status: proposed
+    status: approved   # owner, 2026-12-02
     title: "Vary the title shape across the channel"
     principle: "One opening shape on more than half a channel's videos reads as repetitive content in YouTube's monetization review; rotating shapes keeps the channel from looking templated."
     agent2: "Look at the channel's recent titles (given to you). If one opening (the first two words, e.g. 'Why does', 'Flash has') is already on a third of them, neither title may start that way. Rotate between a statement, a question that isn't 'Why', a 'You…' line and a number."
@@ -79,7 +79,7 @@ cards:
     done_wrong: "A tenth 'Why did…' title in a row."
     sources: "bright-kit ScriptForge (vary the title shape); YouTube Partner Program, repetitive content"
   - id: PK-10
-    status: proposed
+    status: approved   # owner, 2026-12-02
     title: "No hype words, no shouting"
     principle: "Hype words and capitals promise more than a Short can show and read as clickbait; a name, number or date makes the same promise believable."
     agent2: "No hype words (amazing, insane, crazy, ultimate, secret, shocking, unbelievable, mind-blowing): swap them for a name, a number or a date. At most two ALL-CAPS words."
@@ -87,7 +87,7 @@ cards:
     done_wrong: "'INSANE Spider-Man SECRET Nobody Noticed'"
     sources: "bright-kit ScriptForge title lint (after youtube-agent-skill title.py, MIT)"
   - id: PK-11
-    status: proposed
+    status: approved   # owner, 2026-12-02
     title: "The first spoken line confirms the title"
     principle: "Viewers who came from the title swipe away at second two when the opening ignores it. The best-holding openings speak to the viewer in the present tense about something they know; opening on a scene before the viewer is in it holds far fewer."
     agent2: "Kristen's first line, within two seconds, is about what the title promises: same character, same question or claim. Prefer the present tense and 'you' where it fits the facts."
@@ -95,7 +95,7 @@ cards:
     done_wrong: "Title 'Flash picked on Peter. The crowd picked a side' opening on 'Comics in 1962 were very different.'"
     sources: "bright-kit ScriptForge (the first spoken line confirms the title; one channel's stayed-to-watch data, 2026-12-01)"
   - id: PK-12
-    status: proposed
+    status: approved   # owner, 2026-12-02
     title: "The description's first two lines carry the searches"
     principle: "Only the first two lines of a description show above '…more', and they are what search reads first; the names a fan would type have to be there."
     agent2: "Nothing to write: the release copy opens with the character, the film and the comic issue, then the payoff line."
