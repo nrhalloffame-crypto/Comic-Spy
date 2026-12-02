@@ -1018,6 +1018,44 @@ def references_reject(ref_ids: tuple[str, ...], note: str) -> None:
     click.echo(f"rejected {len(done)}: {', '.join(done)}")
 
 
+# --- final-cut QC (app/control/qc.py) ------------------------------------------------------------------
+
+@main.command("qc")
+@click.argument("video", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--script", "script_file", type=click.Path(exists=True, dir_okay=False, path_type=Path),
+              help="The narration text, to check every word is still heard over music and sound effects")
+@click.option("--episode", help="Take the narration from this episode's storyboard instead (e.g. CS-003)")
+@click.option("--fix-loudness", is_flag=True, help="Write a copy normalised to -14 LUFS when loudness is off")
+def qc_cmd(video: Path, script_file: Path | None, episode: str | None, fix_loudness: bool) -> None:
+    """Check a finished Short before posting: length and format, loudness, brightness, caption band, narration.
+    Writes <name>_qc.json and <name>_captions.png next to the video."""
+    from app.control.qc import run
+
+    s = get_settings()
+    script = script_file.read_text(encoding="utf-8") if script_file else None
+    if episode and not script:
+        from app.db import connect
+        with connect(s.database_url) as conn:
+            row = conn.execute(
+                """SELECT r.content->'editorial'->>'narration' FROM document_revisions r
+                   JOIN documents d ON d.id = r.document_id JOIN episodes e ON e.id = d.episode_id
+                   WHERE e.episode_code = %s AND d.kind = 'storyboard' ORDER BY r.id DESC LIMIT 1""",
+                (episode,)).fetchone()
+        script = row[0] if row else None
+    gemini = None
+    if script and s.vertex_key_file:
+        _, _, gemini = _pose_clients()
+    rep, target = run(video, script=script, gemini=gemini, model=s.reference_model, fix_loudness=fix_loudness)
+    for c in rep.checks:
+        mark = "ok  " if c.ok else ("note" if c.warn_only else "FAIL")
+        click.echo(f"{mark} {c.name}: {c.detail}")
+    if script and gemini is None:
+        click.echo("note narration: not checked (no Vertex key here; run scripts/qc.sh on the Mac)")
+    click.echo(f"{'PASSED' if rep.passed else 'FAILED'}: {target}  (~${rep.cost_usd:.3f})")
+    if not rep.passed:
+        sys.exit(1)
+
+
 # --- stop-motion pose sequences (docs/STOP_MOTION.md) ------------------------------------------------
 
 @main.group()

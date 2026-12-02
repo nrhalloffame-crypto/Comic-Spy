@@ -21,7 +21,8 @@ def test_cards_file_is_complete_and_approved():
     data = yaml.safe_load(packaging.CARDS.read_text())
     assert data["status"] == "approved" and data["max_title_chars"] == 55     # editor, 2026-11-24
     ids = [c["id"] for c in data["cards"]]
-    assert ids == [f"PK-{i:02d}" for i in range(1, 8)]
+    assert ids == [f"PK-{i:02d}" for i in range(1, 13)]
+    assert [c["id"] for c in packaging.cards()] == [f"PK-{i:02d}" for i in range(1, 8)]  # PK-08..12 await approval
     for c in data["cards"]:
         assert all(c[k] for k in ("title", "principle", "agent2", "agent4", "done_wrong", "sources"))
 
@@ -64,3 +65,36 @@ def test_release_title_is_the_editors_pick():
     for bad, msg in (("   ", "empty"), ("x" * 101, "100"), ("a <b>", "< or >")):
         with pytest.raises(ApprovalError, match=msg):
             release_title(bad, options)
+
+
+def _with_cards(monkeypatch, on: set[str]):
+    data = yaml.safe_load(packaging.CARDS.read_text())
+    data["status"] = "approved"
+    for c in data["cards"]:
+        if c["id"] in on:
+            c["status"] = "approved"
+    monkeypatch.setattr(packaging, "_data", lambda: data)
+
+
+def test_proposed_cards_stay_out_until_approved(monkeypatch):
+    _with_cards(monkeypatch, set())
+    ids = [c["id"] for c in packaging.cards()]
+    assert "PK-07" in ids and "PK-08" not in ids
+    assert "PK-10" not in packaging.script_text()
+    assert packaging.title_problems(["Flash's INSANE SECRET FIGHT"], "Flash Thompson") == []
+
+
+def test_hype_words_and_caps_once_approved(monkeypatch):
+    _with_cards(monkeypatch, {"PK-10"})
+    out = packaging.title_problems(["Flash's INSANE SECRET FIGHT", "Flash picked on Peter"], "Flash Thompson")
+    assert any("hype words" in p for p in out) and any("ALL-CAPS" in p for p in out)
+
+
+def test_title_shape_rotation(monkeypatch):
+    _with_cards(monkeypatch, {"PK-09"})
+    recent = ["Why did Flash pick on Peter", "Why does Peter wear glasses", "Flash has bullied Peter since 1962"]
+    assert packaging.opening("Why did Flash fall?") == "why did"
+    out = packaging.title_problems(["Why did the crowd cheer?", "Flash lost in front of everyone"], "Flash Thompson",
+                                   recent)
+    assert any("title 1 opens 'why did" in p for p in out) and not any("title 2" in p for p in out)
+    assert packaging.title_problems(["Why did Flash's crowd cheer?"], "Flash", recent[:2]) == []  # too few to judge

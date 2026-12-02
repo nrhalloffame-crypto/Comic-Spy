@@ -46,7 +46,8 @@ MAX_FRAMES = 32
 RETRY_WAITS = (20, 45, 90)  # seconds between tries when Vertex says it's busy (HTTP 429)
 PACE_SECONDS = 4           # pause between requests so a 25-frame sequence doesn't trip the rate limit
 MIN_TWEEN_GAP = 0.15
-FX_KINDS = {"burst", "impact", "lines", "focus"}  # render3d/src/kit/ComicFX.tsx  # seconds; shorter gaps between keys get no in-betweens
+FX_KINDS = {"burst", "impact", "lines", "focus"}  # render3d/src/kit/ComicFX.tsx
+CAPTION_BAND = (1420, 1640)  # y range the captions use on full-frame panels (PoseShot CAPTION_Y 1500)  # seconds; shorter gaps between keys get no in-betweens
 
 RULES = """Rules:
 - Keep EVERYTHING the same as the previous frame except what this frame's pose says: the hallway, the camera \
@@ -92,6 +93,11 @@ def load_sequence(path: Path) -> dict:
             raise PoseError(f"{path.name}: effect {fx['kind']} at {fx.get('at')} is outside the panel")
         if fx["kind"] == "burst" and not 1 <= len(str(fx.get("text", ""))) <= 8:
             raise PoseError(f"{path.name}: a burst needs a short word (1-8 letters), e.g. POW!")
+        if fx["kind"] == "burst" and data.get("view") != "square":  # full-frame panels: captions at y 1440-1620
+            top, bottom = float(fx["y"]) - float(fx["r"]), float(fx["y"]) + float(fx["r"])
+            if bottom > CAPTION_BAND[0] and top < CAPTION_BAND[1]:
+                raise PoseError(f"{path.name}: the {fx.get('text')} burst ({top:.0f}-{bottom:.0f}) touches the caption "
+                                f"band ({CAPTION_BAND[0]}-{CAPTION_BAND[1]}); move it up")
     data["plan"] = plan(data)
     if len(data["plan"]) > MAX_FRAMES:
         raise PoseError(f"{path.name}: {len(data['plan'])} frames; at most {MAX_FRAMES} per sequence")

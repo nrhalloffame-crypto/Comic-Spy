@@ -47,3 +47,21 @@ fx:
 ```
 
 Put an impact before the burst that follows it, keep bursts off faces and out of the caption band.
+
+## Loop endings (PK-08, once approved)
+
+The last key pose of P5 mirrors P1's opening pose (same set, same character positions) and the last line runs back
+into the first, so the replay is seamless. No fade at the end of the picture or the sound.
+
+## QC before posting
+
+`scripts/qc.sh VIDEO --episode CS-00X [--fix-loudness]` (app/control/qc.py) checks the finished Short: 1080 × 1920
+at 30 fps with every frame and sound to the end, loudness near -14 LUFS (true peak under -1 dBTP; `--fix-loudness`
+writes a normalised copy), brightness, a caption-band strip to look at (`<name>_captions.png`), and Gemini
+re-hearing the narration over the music and effects (92 % of the script's words or better). Bursts in pose files
+are refused when they would touch the captions.
+
+## Posting
+
+Space uploads out: about two a day at most (ten in one day buried the later ones on another channel). After a
+manual upload, add its title to `data/packaging/posted.yaml` so the title-shape rotation (PK-09) counts it.

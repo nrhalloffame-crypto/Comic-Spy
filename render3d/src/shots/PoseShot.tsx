@@ -98,7 +98,8 @@ const Layout: React.FC<{m: PoseManifest; dir: string; comic?: boolean}> = ({m, d
       <Poses m={m} dir={dir} comic={comic} />
       {fx ? <ComicFX fx={fx} w={1080} h={1920} id={m.panel} /> : null}
       {circle}
-      {m.panel === 'P3' ? <Label x={0} y={70} center text={LABELS.comic} size={44} color="#1d2430" /> : null}
+      {/* below the badge (y 40-100): at y 70 the two overlapped in CS-002 */}
+      {m.panel === 'P3' ? <Label x={0} y={130} center text={LABELS.comic} size={44} color="#1d2430" /> : null}
       {m.panel === 'P3' ? <NameTag y={1240} text={LABELS.nameTag} /> : null}
       {m.panel === 'P4' ? <Label x={30} y={1820} text={LABELS.screen} size={36} color="#ffffff" /> : null}
       <Badge x={740} y={40} text={LABELS.badge} size={28} />

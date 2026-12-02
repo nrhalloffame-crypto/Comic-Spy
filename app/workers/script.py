@@ -233,7 +233,8 @@ def long_quotes(text: str) -> list[str]:
 
 
 def build_storyboard(draft: dict, *, ep: dict, brief: ResearchBrief, brief_revision_id: int, revision: int,
-                     playbook_version: str, verified: set[str], approved_refs: set[str]) -> tuple[Storyboard | None, list[str]]:
+                     playbook_version: str, verified: set[str], approved_refs: set[str],
+                     recent_titles: list[str] | None = None) -> tuple[Storyboard | None, list[str]]:
     problems: list[str] = []
     try:
         fmt = FormatId(draft.get("format_id"))
@@ -335,7 +336,7 @@ def build_storyboard(draft: dict, *, ep: dict, brief: ResearchBrief, brief_revis
     titles = [t.strip() for t in draft.get("title_options") or [] if t and t.strip()][:2]
     if len(titles) < 2:
         problems.append("give two title options")
-    problems += packaging.title_problems(titles, ep.get("character"))
+    problems += packaging.title_problems(titles, ep.get("character"), recent_titles)
     if problems:
         return None, problems
 
@@ -450,7 +451,9 @@ class ScriptHandler:
                                  extra=" ".join(c["statement"] for c in claims)[:1500])
         ctx.log("briefed", search=brief_k.mode, rules=brief_k.rule_ids, context=[h.ref for h in brief_k.context],
                 error=brief_k.error)
-        system = "\n\n".join(x for x in (SYSTEM, packaging.script_text(), brief_k.text()) if x)
+        recent = packaging.recent_titles(ctx.conn)
+        system = "\n\n".join(x for x in (SYSTEM, packaging.script_text(), packaging.recent_titles_text(recent),
+                                          brief_k.text()) if x)
         schema = with_summary(DRAFT_SCHEMA)
         revision = 1 + (ctx.conn.execute(
             """SELECT count(*) FROM document_revisions r JOIN documents d ON d.id = r.document_id
@@ -477,7 +480,7 @@ class ScriptHandler:
                     output_tokens=res.usage.output_tokens, est_cost_usd=res.usage.cost_usd)
             sb, problems = build_storyboard(draft, ep=ep, brief=brief, brief_revision_id=brief_rev,
                                             revision=revision, playbook_version=version, verified=verified,
-                                            approved_refs=approved)
+                                            approved_refs=approved, recent_titles=recent)
             problems = (problems or []) + check_summary(draft.get("work_summary"), brief_k.rule_ids)
             if sb is not None and not problems:
                 return ScriptResult(sb, calls, cost, {"attempts": attempt, "format_reason": draft.get("format_reason")},

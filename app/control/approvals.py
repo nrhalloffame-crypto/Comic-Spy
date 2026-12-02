@@ -11,6 +11,7 @@ re-approved after an invalidation (migration 0005), and queues the publisher.
 from __future__ import annotations
 
 import json
+import re
 
 
 class ApprovalError(RuntimeError):
@@ -117,13 +118,27 @@ def release_description(conn, sb: dict) -> str:
             d = approved_domain(f.get("url") or "")
             if d and APPROVED[d][0] not in names:
                 names.append(APPROVED[d][0])
-    lines = [sb["editorial"]["payoff"].strip(), "",
+    from app.workers import packaging
+
+    head = [sb["editorial"]["payoff"].strip()]
+    if packaging.card_on("PK-12"):  # the first two lines carry what a fan would search: character, film, issue
+        character = (sb.get("playlist") or "").split("·")[-1].strip()
+        search = " · ".join(x for x in (character, sb.get("screen_release", "").strip(),
+                                        sb.get("comic_issue", "").strip()) if x)
+        head = [search, sb["editorial"]["payoff"].strip()] if search else head
+    lines = [*head, "",
              f"Screen: {sb.get('screen_release', '')}".strip(), f"Comic: {sb.get('comic_issue', '')}".strip(), "",
              "Artwork: original illustrated reconstructions, not film frames or comic pages.",
              "Narration: Kristen, Comic Spy's AI narrator."]
     if names:
         lines.append("Facts checked with: " + "; ".join(f"{n} ({LICENSES.get(n, 'see site')})" for n in names) + ".")
-    lines += ["", "#Shorts #comics"]
+    tags = ["#Shorts", "#comics"]
+    if packaging.card_on("PK-12"):
+        for part in (sb.get("playlist") or "").split("·"):
+            tag = "#" + re.sub(r"[^A-Za-z0-9]", "", part)
+            if len(tag) > 2 and tag not in tags:
+                tags.insert(0, tag)
+    lines += ["", " ".join(tags)]
     return "\n".join(lines)[:5000]
 
 

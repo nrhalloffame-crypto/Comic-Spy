@@ -89,6 +89,12 @@ Fixture versions of every stage exist. Provider keys are in place on the owner's
     lesson approved from a real Short
   - ⬜ merchandising (Associates) live
 - ⬜ **Milestone 5 · Production readiness:** backup restore, rollback rehearsal, second episode (CS-002), sign-off.
+- 🟡 **Bright-kit additions (2026-12-02, from the developer's repo, with permission):** comic effects layer for
+  stop-motion (bursts, action/focus lines, impact frame, print finish, 12 fps camera; per-panel `fx:` in pose files),
+  final-cut QC (`scripts/qc.sh`: length, loudness -14 LUFS, brightness, caption band, narration re-heard by Gemini),
+  bursts kept off the captions, P3 label moved below the badge, and packaging cards PK-08..PK-12 (loop endings,
+  title-shape rotation, hype words, first line confirms the title, search terms first in the description) proposed
+  for the owner's approval; titles of hand uploads go in `data/packaging/posted.yaml`.
 - ✅ Packaging cards PK-01..07 approved (2026-11-24): titles and opening/reveal frames; the editor picks the
   YouTube title at release (`scripts/release_private.sh CODE RENDER SHA "title"`). CS-001 title chosen:
   "Flash has bullied Peter since 1962".

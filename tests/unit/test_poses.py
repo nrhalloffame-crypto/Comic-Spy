@@ -87,3 +87,11 @@ def test_effects_are_checked_and_reach_the_manifest(tmp_path):
     f.write_text(base + "fx:\n  - {kind: impact, at: 7, cx: 1, cy: 1}\n")
     with pytest.raises(PoseError, match="outside the panel"):
         load_sequence(f)
+
+
+def test_bursts_stay_off_the_captions(tmp_path):
+    f = tmp_path / "x.yaml"
+    f.write_text("episode: CS-003\npanel: P4\nsequence: x\nduration: 5\nkeys:\n  - {at: 0, pose: a}\n"
+                 "fx:\n  - {kind: burst, at: 1, x: 540, y: 1480, r: 150, text: YEAH!}\n")
+    with pytest.raises(PoseError, match="caption band"):
+        load_sequence(f)
