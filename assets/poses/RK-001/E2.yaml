@@ -1,5 +1,6 @@
 # shown 2nd · rank #3 · The Amazing Spider-Man #17 (1964): Flash starts a Spider-Man fan club; the Green Goblin
-# crashes its first meeting (Comic Vine, SpiderFan; editor to confirm).
+# crashes its first meeting (Comic Vine, SpiderFan; editor to confirm). Gemini won't draw the Green Goblin, so the
+# crash is shown through its effect (owner's choice, 2026-12-02): shattered window, green glow, fans fleeing.
 panel: E2
 sequence: fanclub
 cast: [flash_thompson]
@@ -15,11 +16,13 @@ keys:
       of excited teenage fans on folding chairs (no banners, no writing anywhere).
   - at: 1.2
     pose: >-
-      The Green Goblin (green costume, purple tunic and hood, on his bat-shaped glider) smashes in through a tall window,
-      glass flying. Fans turn in shock; Flash freezes mid-speech.
+      A tall window at the side of the room shatters inward in a burst of eerie green light, glass shards flying.
+      The fans whip around in shock; Flash freezes mid-speech, arms still wide. Only light and glass: nobody is in
+      the window.
   - at: 2.4
     pose: >-
-      Chairs fly as the fans scatter; Flash ducks behind the podium, jaw dropped, while the Green Goblin cackles above.
+      Chaos: fans scatter and chairs tip over in the green glow; Flash ducks behind the podium, jaw dropped, peeking
+      out in terror.
 fx:
   - {kind: impact, at: 1.2, cx: 700, cy: 520}
   - {kind: burst, at: 1.3, dur: 0.9, x: 760, y: 380, r: 160, text: "CRASH!"}

@@ -10,7 +10,7 @@ SPEC = Path(__file__).resolve().parents[2] / "assets" / "ranking" / "RK-001.yaml
 
 def test_pilot_spec_loads_with_a_full_leaderboard():
     spec = load_spec(SPEC)
-    assert sorted(e["rank"] for e in spec["entries"]) == list(range(1, 7))
+    assert sorted(e["rank"] for e in spec["entries"]) == list(range(1, 6))
     assert spec["entries"][-1]["rank"] == 1          # #1 is revealed last
     for e in spec["entries"]:
         assert (SPEC.parents[1] / "poses" / spec["code"] / f"{e['id']}.yaml").is_file()

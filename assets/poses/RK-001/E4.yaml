@@ -1,27 +1,26 @@
-# shown 4th · rank #2 · The Amazing Spider-Man #5 (1963): Flash dresses as Spider-Man to scare Peter, and Doctor Doom
-# grabs him by mistake (Comic Vine, Marvel Database; Marvel.com confirms Flash posed as Spider-Man; editor to confirm).
-panel: E4
-sequence: fakespidey
-cast: [flash_thompson, peter_parker]
+# RK-001 shown 4th · rank #2 · The Amazing Spider-Man #138 (November 1974): when his other friends turn Peter away,
+# Flash lets him room with him, the turning point of their friendship (Wikipedia). Replaces "Fake Spidey": Gemini
+# won't draw Flash in a Spider-Man costume (owner's choice, 2026-12-02).
 episode: RK-001
+panel: E4
+sequence: roommates
+cast: [flash_thompson, peter_parker]
 duration: 3.6
 style_only: true
-base: build/poses/CS-002/P2_fight/k8_square.png    # house-style anchor (an approved-look CS-002 frame), not the scene
+base: build/poses/CS-002/P2_fight/k8_square.png    # house-style anchor only
 tweens: 2
 keys:
   - at: 0.0
     pose: >-
-      A 1960s suburban street at dusk. Teen Flash Thompson in a baggy homemade Spider-Man costume (his letterman jacket
-      sleeve showing at the wrist) leaps out from behind a hedge with arms raised to scare teen Peter Parker (glasses),
-      who just rolls his eyes.
+      A 1970s apartment hallway at night. College-age Flash Thompson (early twenties, blond, 1970s sideburns, casual
+      sweater) opens his door to college-age Peter Parker (brown hair, glasses), who stands outside looking tired and
+      down, holding a suitcase and a box of books.
   - at: 1.2
     pose: >-
-      A huge armoured figure in green cloak and grey metal mask, Doctor Doom, looms up behind Flash, who doesn't see him.
-      Peter's eyes go wide.
+      Flash grins and waves Peter inside, already taking the heavy box of books from him; Peter looks surprised.
   - at: 2.4
     pose: >-
-      Doctor Doom lifts the fake Spider-Man (Flash) off the ground by the collar and carries him away, Flash kicking and
-      yelling, while Peter stares.
+      Inside the cosy 1970s apartment, Flash tosses Peter a door key; Peter catches it and smiles for the first time. A
+      couch made up as a bed behind them.
 fx:
-  - {kind: burst, at: 0.1, dur: 0.6, x: 800, y: 480, r: 120, text: "BOO!", rot: 10}
-  - {kind: burst, at: 2.45, dur: 0.9, x: 780, y: 420, r: 150, text: "YOINK!", rot: -8}
+  - {kind: burst, at: 2.45, dur: 0.9, x: 800, y: 430, r: 140, text: "CATCH!", rot: 7}
