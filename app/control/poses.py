@@ -129,11 +129,16 @@ STYLE_ANCHOR = ("Image 1 sets the house style only: its line work, inking, colou
                 "Do not copy its scene, setting or people; draw the scene described below in exactly that style.")
 
 
-def _anchor(seq: dict) -> str:
+FIRST_FRAME_ANCHOR = ("Image 1 is the first frame of this scene: keep its setting, camera, lighting, characters, "
+                      "clothes and house style in every frame.")
+
+
+def _anchor(seq: dict, first: bool = True) -> str:
     """What image 1 is for: the approved panel by default, the house style only (`style_only: true`, for scenes
     with no approved panel such as Ranking entries), or the sequence's own description (`anchor:`)."""
-    default = STYLE_ANCHOR if seq.get("style_only") else DEFAULT_ANCHOR
-    return seq.get("anchor", default).strip()
+    if seq.get("style_only"):  # after the first frame, the scene's own first frame is the anchor, not the style
+        return seq.get("anchor", STYLE_ANCHOR if first else FIRST_FRAME_ANCHOR).strip()
+    return seq.get("anchor", DEFAULT_ANCHOR).strip()
 
 
 def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
@@ -143,7 +148,7 @@ def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
         i, j = frame["between"]
         part = {0.3333: "one third", 0.6667: "two thirds", 0.5: "half"}.get(round(frame["fraction"], 4),
                                                                           f"{frame['fraction']:.0%}")
-        images = [_anchor(seq),
+        images = [_anchor(seq, first=False),
                   "Image 2 is the key pose just before this frame.",
                   "Image 3 is the key pose just after this frame."]
         n = 4
@@ -160,7 +165,7 @@ def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
             RULES,
         ])
     first = frame["index"] == 0
-    images = [_anchor(seq)]
+    images = [_anchor(seq, first)]
     n = 2
     if not first:
         images.append(f"Image {n} is the previous key pose of this animation: continue from it.")
@@ -272,15 +277,21 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
             if spent + per_request > spend_limit:
                 outcomes.append(FrameOutcome(pos, skipped=f"spend guard: ${spent:.2f} of ${spend_limit:.2f} used"))
                 break
+            anchor = panel
+            if seq.get("style_only") and fr["id"] != "k0":
+                if "k0" not in drawn:
+                    outcomes.append(FrameOutcome(pos, skipped=f"{fr['id']}: the scene's first frame isn't drawn"))
+                    continue
+                anchor = drawn["k0"]  # a new scene: its own first frame anchors the rest, not the style picture
             if fr["kind"] == "key":
                 prev = drawn.get(f"k{fr['index'] - 1}")
-                refs = [panel] + ([prev] if prev else []) + cast_refs
+                refs = [anchor] + ([prev] if prev else []) + cast_refs
             else:
                 i, j = fr["between"]
                 if f"k{i}" not in drawn or f"k{j}" not in drawn:
                     outcomes.append(FrameOutcome(pos, skipped=f"{fr['id']}: its key poses aren't drawn"))
                     continue
-                refs = [panel, drawn[f"k{i}"], drawn[f"k{j}"]] + cast_refs
+                refs = [anchor, drawn[f"k{i}"], drawn[f"k{j}"]] + cast_refs
             prompt = frame_prompt(seq, fr, cast_names)
             try:
                 res = _draw(gemini, model, prompt, refs, prices, size, sleep)

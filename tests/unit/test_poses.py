@@ -95,3 +95,47 @@ def test_bursts_stay_off_the_captions(tmp_path):
                  "fx:\n  - {kind: burst, at: 1, x: 540, y: 1480, r: 150, text: YEAH!}\n")
     with pytest.raises(PoseError, match="caption band"):
         load_sequence(f)
+
+
+def test_new_scenes_anchor_on_their_own_first_frame(tmp_path):
+    """style_only: k0 is drawn from the style picture; every later frame from k0, never the style picture."""
+    import json as _json
+
+    from app.control import poses as P
+
+    seq = tmp_path / "E1.yaml"
+    style = tmp_path / "style.png"
+    style.write_bytes(b"\x89PNG-style")
+    seq.write_text("episode: RK-001\npanel: E1\nsequence: s\nduration: 3\nstyle_only: true\ntweens: 1\n"
+                   "keys:\n  - {at: 0, pose: a}\n  - {at: 1.5, pose: b}\n")
+
+    class Res:
+        def __init__(self, n):
+            self.image, self.mime_type, self.model = b"\x89PNG-" + str(n).encode(), "image/png", "m"
+            self.input_tokens = self.output_tokens = 1
+            self.cost_usd = 0.01
+
+    class G:
+        def __init__(self):
+            self.refs = []
+
+        def generate_image(self, model, prompt, refs, **k):
+            self.refs.append([r[0] for r in refs])
+            return Res(len(self.refs))
+
+    class Conn:
+        def execute(self, *a, **k):
+            class R:
+                def fetchone(self):
+                    return (0,)
+            return R()
+
+    g = G()
+    from app.adapters.vertex import ImagePrices
+    P.generate(Conn(), None, g, seq_path=seq, model="m", size="1K", prices=ImagePrices(0.3, 2.5, 30.0), spend_limit=100, base=style,
+               out_root=tmp_path / "out", sleep=lambda s: None)
+    k0 = b"\x89PNG-1"
+    assert g.refs[0][0] == b"\x89PNG-style"
+    assert all(r[0] == k0 for r in g.refs[1:])      # k1 and the in-between anchor on k0
+    m = _json.loads((tmp_path / "out" / "RK-001" / "E1_s" / "manifest.json").read_text())
+    assert [f["file"] for f in m["frames"]] == ["k0.png", "t0_1.png", "k1.png"]
