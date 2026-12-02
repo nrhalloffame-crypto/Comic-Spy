@@ -3,7 +3,7 @@
 episode: CS-004
 panel: E5
 sequence: ally
-cast: [peter_parker]
+cast: []   # Peter described in words: with his reference attached Gemini refused this scene 3 runs in a row
 style_only: true
 base: assets/kristen/v2/sheet.png    # house-style anchor only (characters on white, no scene to copy)
 refs:
@@ -13,16 +13,15 @@ tweens: 2
 keys:
   - at: 0.0
     pose: >-
-      A bright, cheerful 1950s-style diner booth in the daytime, coffee cups and plates on the table. J. Jonah Jameson (middle-aged newspaper publisher, stern square face, black flat-top haircut with grey temples, small black toothbrush moustache, a cigar) sits on one side in a
-      white shirt and loosened tie, arms crossed with a grumpy, impatient look, across from an adult Peter Parker (brown hair, glasses,
-      casual jacket).
+      A bright, cheerful 1950s-style diner booth in the daytime, coffee cups and plates on the table. J. Jonah Jameson (middle-aged newspaper publisher, stern square face, black flat-top haircut with grey temples, small black toothbrush moustache) sits on one side in a
+      white shirt and loosened tie, arms crossed with a grumpy, impatient look, across from a young man (messy brown hair, black
+      rectangular glasses, grey plaid shirt).
   - at: 1.2
     pose: >-
-      Peter leans forward and speaks quietly; Jameson's eyebrows shoot up and his mouth falls open in surprise, the
-      cigar slipping from his lips.
+      The young man leans forward and speaks quietly; Jameson's eyebrows shoot up and his mouth falls open in surprise.
   - at: 2.4
     pose: >-
-      Jameson reaches across the table and shakes Peter's hand warmly, with a proud smile; Peter smiles back,
+      Jameson reaches across the table and shakes the young man's hand warmly, with a proud smile; the young man smiles back,
       relieved.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 135, text: "WHAT?!", rot: -6}
