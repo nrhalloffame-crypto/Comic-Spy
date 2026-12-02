@@ -921,6 +921,22 @@ def _ref_call(fn):
         raise click.ClickException(str(exc)) from None
 
 
+@references.command("direct")
+@click.argument("urls", nargs=-1, required=True)
+@click.option("--fps", default=4.0, show_default=True, help="Frames per second Gemini samples")
+@click.option("--max-cost", default=3.0, show_default=True, help="Stop after this much spend (USD)")
+@click.option("--redo", is_flag=True, help="Study again even if a breakdown exists")
+def references_direct(urls: tuple[str, ...], fps: float, max_cost: float, redo: bool) -> None:
+    """A film director's shot-by-shot study of YouTube Shorts (Gemini watches them); writes
+    build/render3d/direct/<id>.json. Runs in the render service (scripts/director_study.sh)."""
+    from app.control.director import study
+
+    s, _, gemini = _pose_clients()
+    out = REPO_ROOT / "build" / "render3d" / "direct"
+    for r in study(gemini, s.reference_model, list(urls), out, fps=fps, max_cost=max_cost, redo=redo):
+        click.echo(f"{r['id']}: {r['status']}  (~${r['cost']:.3f})")
+
+
 @references.command("study")
 @click.option("--only", multiple=True, help="Study only these sources, e.g. --only CS-REF-01")
 def references_study(only: tuple[str, ...]) -> None:

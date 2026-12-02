@@ -106,9 +106,13 @@ class GeminiVertex:
         return (f"https://{host}/v1/projects/{self.project}/locations/{self.location}"
                 f"/publishers/google/models/{model}:generateContent")
 
-    def json_from_video(self, model: str, video_url: str, prompt: str, *, max_tokens: int = 8192) -> GeminiResult:
-        return self._json(model, [{"fileData": {"fileUri": youtube_watch_url(video_url), "mimeType": "video/mp4"}},
-                                  {"text": prompt}], max_tokens)
+    def json_from_video(self, model: str, video_url: str, prompt: str, *, max_tokens: int = 8192,
+                        fps: float | None = None) -> GeminiResult:
+        """fps: frames per second Gemini samples (default 1); higher sees fast cuts and animation timing."""
+        part: dict[str, Any] = {"fileData": {"fileUri": youtube_watch_url(video_url), "mimeType": "video/mp4"}}
+        if fps:
+            part["videoMetadata"] = {"fps": fps}
+        return self._json(model, [part, {"text": prompt}], max_tokens)
 
     def json_from_image(self, model: str, image: bytes, mime: str, prompt: str, *,
                         max_tokens: int = 4096) -> GeminiResult:
