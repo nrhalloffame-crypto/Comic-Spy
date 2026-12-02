@@ -1047,6 +1047,7 @@ def ranking_voice(spec_file: Path) -> None:
     """Kristen reads the intro and every entry line; writes build/ranking/<CODE>/voice/*.wav and plan.json."""
     from app.adapters.http import ProviderError
     from app.adapters.vertex import SpeechPrices
+    from app.adapters.storage import store_from_settings
     from app.control.ranking import OUT_ROOT, RankingError, load_spec, voice_lines, write_plan
     from app.db import connect
 
@@ -1056,7 +1057,8 @@ def ranking_voice(spec_file: Path) -> None:
     try:
         with connect(s.database_url, autocommit=True) as conn:
             seconds = voice_lines(conn, gemini, spec, OUT_ROOT / spec["code"] / "voice", prices=prices,
-                                  spend_limit=s.voice_spend_limit_usd)
+                                  spend_limit=s.voice_spend_limit_usd, store=store_from_settings(s),
+                                  env=s.app_env.value)
     except (ProviderError, RankingError) as exc:
         raise click.ClickException(str(exc)) from None
     for k, v in seconds.items():

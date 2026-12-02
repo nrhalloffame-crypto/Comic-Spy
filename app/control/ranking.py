@@ -57,8 +57,10 @@ def plan(spec: dict, seconds: dict[str, float]) -> dict:
             "intro_seconds": round(intro, 3), "duration": round(t, 3), "entries": entries}
 
 
-def voice_lines(conn, gemini, spec: dict, out_dir: Path, *, prices, spend_limit: float) -> dict[str, float]:
-    """Kristen reads the intro and each entry's line (identical lines are reused). Returns seconds per line id."""
+def voice_lines(conn, gemini, spec: dict, out_dir: Path, *, prices, spend_limit: float, store, env: str,
+                actor: str = "ranking") -> dict[str, float]:
+    """Kristen reads the intro and each entry's line (identical lines are reused). Each clip is kept in object
+    storage as an asset, like voice samples, so its speech request is on the record. Returns seconds per line id."""
     from app.adapters.http import ProviderError
     from app.adapters.vertex import wav_seconds
     from app.control.voice import current_voice, estimate_cost, total_spend
@@ -84,15 +86,50 @@ def voice_lines(conn, gemini, spec: dict, out_dir: Path, *, prices, spend_limit:
                              (voice["voice"], voice["model"], voice["style"], text, exc.cost, str(exc)[:1000]))
                 raise
             path.write_bytes(res.wav)
-            conn.execute("""INSERT INTO tts_requests (purpose, voice_name, model, style, text, input_tokens,
-                                output_tokens, seconds, est_cost_usd, outcome)
-                            VALUES ('sample', %s, %s, %s, %s, %s, %s, %s, %s, 'generated')""",
-                         (voice["voice"], voice["model"], voice["style"], text, res.input_tokens, res.output_tokens,
-                          res.seconds, res.cost_usd))
+            _record(conn, store, env, actor, spec["code"], key, digest, path, voice, text, res)
+        elif not _recorded(conn, spec["code"], key, digest):  # spoken earlier but its record was lost
+            _record(conn, store, env, actor, spec["code"], key, digest, path, voice, text, None)
         link = out_dir / f"{key}.wav"
         link.write_bytes(path.read_bytes())
         seconds[key] = wav_seconds(path.read_bytes())
     return seconds
+
+
+def _asset_key(code: str, key: str, digest: str) -> str:
+    return f"{code}-LINE-{key}-{digest}"
+
+
+def _recorded(conn, code: str, key: str, digest: str) -> bool:
+    return conn.execute("SELECT 1 FROM assets WHERE asset_key = %s", (_asset_key(code, key, digest),)).fetchone() \
+        is not None
+
+
+def _record(conn, store, env: str, actor: str, code: str, key: str, digest: str, path: Path, voice: dict, text: str,
+            res) -> None:
+    """Store the clip and record the request (res None: a clip spoken earlier whose record was lost; its cost is
+    estimated from the clip length so the spend guard still counts it)."""
+    import json as _json
+
+    from app.adapters.storage import sha256_file, shared_key
+    from app.adapters.vertex import wav_seconds
+
+    object_key = shared_key(env, "ranking", path.name)
+    store.put_immutable(object_key, path, "audio/wav")
+    seconds = res.seconds if res else wav_seconds(path.read_bytes())
+    cost = res.cost_usd if res else round(seconds * 0.0005, 6)
+    provenance = {"origin": "tts", "created_by": actor, "tool": voice["model"],
+                  "prompt_or_brief_ref": f"{code} {key}" + ("" if res else " (record restored)")}
+    with conn.transaction():
+        asset_id = conn.execute(
+            """INSERT INTO assets (asset_key, kind, object_key, sha256, content_type, byte_size, provenance, created_by)
+               VALUES (%s, 'other', %s, %s, 'audio/wav', %s, %s::jsonb, %s) RETURNING id""",
+            (_asset_key(code, key, digest), object_key, sha256_file(path), path.stat().st_size,
+             _json.dumps(provenance), actor)).fetchone()[0]
+        conn.execute("""INSERT INTO tts_requests (purpose, voice_name, model, style, text, input_tokens, output_tokens,
+                            seconds, est_cost_usd, outcome, asset_id)
+                        VALUES ('sample', %s, %s, %s, %s, %s, %s, %s, %s, 'generated', %s)""",
+                     (voice["voice"], voice["model"], voice["style"], text, res.input_tokens if res else None,
+                      res.output_tokens if res else None, seconds, cost, asset_id))
 
 
 def write_plan(spec_path: Path, seconds: dict[str, float], out_root: Path = OUT_ROOT) -> Path:
