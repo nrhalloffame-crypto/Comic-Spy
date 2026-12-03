@@ -3,6 +3,10 @@
 episode: CS-005
 panel: E7
 sequence: close
+official_clothes: true   # Kristen keeps her own outfit (the scene-clothes rule is for story scenes)
+anchor: >-
+  Image 1 is Kristen's official reference sheet: it sets the house style AND exactly how Kristen looks and dresses.
+  Draw her in the new scene described below, in that style, with that face, hair and outfit; copy nothing else from it.
 refs:
   - {name: Kristen, file: assets/kristen/v2/sheet.png}
 style_only: true
@@ -12,8 +16,9 @@ tweens: 2
 keys:
   - at: 0.0
     pose: >-
-      The same comic-book New York rooftop at dusk, the upper third open sky, the left half of the frame empty.
-      Kristen stands in the lower right half, facing the viewer with a warm smile.
+      The same comic-book New York rooftop at dusk, the upper third open sky, the left half of the frame empty, no other people.
+      Kristen (in her usual outfit: open brown corduroy jacket over a sage-green hoodie, charcoal jeans, cream
+      sneakers) stands alone in the lower right half, facing the viewer with a warm smile.
   - at: 1.2
     pose: >-
       Kristen leans toward the viewer and cups one hand behind her ear, listening, eyebrows raised in a playful

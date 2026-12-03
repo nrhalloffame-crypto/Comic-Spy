@@ -19,17 +19,16 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# 0. Research check (a few cents): each clip's moments with timestamps → build/render3d/direct/<id>.json
-scripts/director_study.sh --fps 1 \
-  https://www.youtube.com/watch?v=0_29ZrCHe4Q \
-  https://www.youtube.com/watch?v=1ROaKQ1yCB0 \
-  https://www.youtube.com/watch?v=gv2HMRw0BzM \
-  https://www.youtube.com/watch?v=nIzFnKqx_OE \
-  https://www.youtube.com/watch?v=yRhRZB-nqOU || echo "clip study failed (the drawings go ahead)"
+# 0. Research check ran in the previous run (train and fire clips confirmed; the other three refused by YouTube).
 
 # 1. Drawings. A sequence Gemini refuses is retried once; the run stops if one still fails.
 failed=()
-for e in E6 E7 E1 E2 E3 E4 E5; do
+# Kristen's hook and close are redrawn: the first run dressed her for the scene instead of in her own outfit.
+for e in E6 E7; do
+  echo "== poses $e (redraw)"
+  scripts/poses.sh "assets/poses/CS-005/$e.yaml" --redo k0 || scripts/poses.sh "assets/poses/CS-005/$e.yaml" || failed+=("$e")
+done
+for e in E1 E2 E3 E4 E5; do
   echo "== poses $e"
   scripts/poses.sh "assets/poses/CS-005/$e.yaml" || scripts/poses.sh "assets/poses/CS-005/$e.yaml" || failed+=("$e")
 done

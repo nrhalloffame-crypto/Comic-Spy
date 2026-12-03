@@ -2,6 +2,10 @@
 episode: CS-005
 panel: E6
 sequence: hook
+official_clothes: true   # Kristen keeps her own outfit (the scene-clothes rule is for story scenes)
+anchor: >-
+  Image 1 is Kristen's official reference sheet: it sets the house style AND exactly how Kristen looks and dresses.
+  Draw her in the new scene described below, in that style, with that face, hair and outfit; copy nothing else from it.
 refs:
   - {name: Kristen, file: assets/kristen/v2/sheet.png}
 style_only: true
@@ -12,7 +16,8 @@ keys:
   - at: 0.0
     pose: >-
       A comic-book New York skyline at dusk, rooftops and water towers, the upper third of the picture open sky.
-      Kristen walks in from the right side of the frame, standing on a rooftop in the lower right half, smiling at the
+      Kristen (in her usual outfit: open brown corduroy jacket over a sage-green hoodie, charcoal
+      jeans, cream sneakers) walks in from the right side of the frame, standing on a rooftop in the lower right half, smiling at the
       viewer.
   - at: 1.2
     pose: >-

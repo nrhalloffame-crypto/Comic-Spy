@@ -131,6 +131,8 @@ def _rules(seq: dict) -> str:
     """A new scene (style_only) dresses its characters for the scene; a panel keeps their official clothes."""
     if not seq.get("style_only"):
         return RULES
+    if seq.get("official_clothes"):  # e.g. Kristen's hook and close: a new scene, but she wears her own outfit
+        return RULES.replace("the hallway, ", "the setting, ")
     lines = [ln for ln in RULES.split("\n") if not ln.startswith("- Every named character must match")
              and not ln.startswith("colours in every frame") and not ln.startswith("hoops, open brown jacket")]
     lines = [ln.replace("the hallway, ", "the setting, ") for ln in lines]
@@ -154,7 +156,7 @@ def _anchor(seq: dict, first: bool = True) -> str:
     """What image 1 is for: the approved panel by default, the house style only (`style_only: true`, for scenes
     with no approved panel such as Ranking entries), or the sequence's own description (`anchor:`)."""
     if seq.get("style_only"):  # after the first frame, the scene's own first frame is the anchor, not the style
-        return seq.get("anchor", STYLE_ANCHOR if first else FIRST_FRAME_ANCHOR).strip()
+        return (seq.get("anchor", STYLE_ANCHOR) if first else FIRST_FRAME_ANCHOR).strip()
     return seq.get("anchor", DEFAULT_ANCHOR).strip()
 
 
