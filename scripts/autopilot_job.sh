@@ -16,11 +16,11 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# 1. Drawings.
-cp build/poses/CS-005/E5_train/k2.png build/poses/CS-005/E5_train_ref.png
-scripts/poses.sh assets/poses/CS-005/E5.yaml --redo 'k0!' --redo 'k1!' --redo 't0_1!' --redo 't0_2!' \
-  --redo 't1_1!' --redo 't1_2!' || scripts/poses.sh assets/poses/CS-005/E5.yaml || true
-scripts/poses.sh assets/poses/CS-005/E1.yaml --redo k0 || scripts/poses.sh assets/poses/CS-005/E1.yaml || FAILED_POSES=1
+# 1. Drawings: the Train's "webs" key (refused twice last run, reworded) and the in-betweens around it; the Monument is
+# kept if the previous run drew it, otherwise drawn.
+scripts/poses.sh assets/poses/CS-005/E5.yaml --redo 'k1!' --redo 't0_1!' --redo 't0_2!' --redo 't1_1!' --redo 't1_2!' \
+  || scripts/poses.sh assets/poses/CS-005/E5.yaml || true
+scripts/poses.sh assets/poses/CS-005/E1.yaml || scripts/poses.sh assets/poses/CS-005/E1.yaml || FAILED_POSES=1
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
   local code=$1 name=$2 seqs=$3 suffix=${4:-}
