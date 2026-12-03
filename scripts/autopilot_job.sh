@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-005 Train (#1) redrawn after the film's own staging (owner, 2026-12-03): on the front of the train, webs to
-# the buildings, the stop at the broken track, carried by the passengers. No suit, no actor likenesses. Then re-render.
+# Step: CS-005 Tram (#3) redrawn so Peter holds Mary Jane and the tram at once, as the line says (owner, 2026-12-03);
+# the Train (#1) was redrawn in the previous run. Then re-render.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -15,8 +15,9 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# 1. Redraw the Train (10 frames); the other entries are kept.
-scripts/poses.sh assets/poses/CS-005/E5.yaml --redo k0 || scripts/poses.sh assets/poses/CS-005/E5.yaml || FAILED_POSES=1
+# 1. Redraw the Tram; finish the Train if the previous run left frames out; the other entries are kept.
+scripts/poses.sh assets/poses/CS-005/E3.yaml --redo k0 || scripts/poses.sh assets/poses/CS-005/E3.yaml || FAILED_POSES=1
+scripts/poses.sh assets/poses/CS-005/E5.yaml || FAILED_POSES=1
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
   local code=$1 name=$2 seqs=$3 suffix=${4:-}

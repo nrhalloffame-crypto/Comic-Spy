@@ -1,10 +1,12 @@
 # CS-005 rank #3 · Spider-Man (2002): the Green Goblin drops Mary Jane and a Roosevelt Island tram car full of
-# children from the Queensboro Bridge at once; Peter saves both and lowers them to a barge while under attack
-# (Wikipedia; clip: youtube.com/watch?v=gv2HMRw0BzM). The Goblin is not drawn. Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
+# children from the Queensboro Bridge at once; Peter holds both, MJ by his arm and the tram by its cable, while the
+# Goblin attacks him, then lowers them to a barge (Wikipedia; clip: youtube.com/watch?v=gv2HMRw0BzM). Restaged so
+# Peter is the one holding both, as the line says (owner, 2026-12-03). The Goblin is not drawn (only his attack's
+# blast); no suit, no actor likenesses.
 episode: CS-005
 panel: E3
 sequence: tram
-cast: []
+cast: [peter_parker]
 style_only: true
 base: assets/kristen/v2/sheet.png    # house-style anchor only
 duration: 3.6
@@ -12,15 +14,17 @@ tweens: 2
 keys:
   - at: 0.0
     pose: >-
-      Night under a huge steel bridge over a river. A red aerial tram car full of frightened children dangles from
-      one cable; above it a young red-haired woman hangs from a single white web strand. Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
+      Night under a huge steel bridge over a river. Peter Parker (unmasked, messy brown hair, a plain torn dark grey
+      long-sleeved top) hangs from a single white web line stuck to the bridge. With one arm he holds Mary Jane (young
+      woman, long red hair, green top) tight against him; with his other hand he grips the cable of a red aerial tram
+      car full of frightened children dangling below them. Only one Peter. Never draw a superhero costume or mask.
   - at: 1.2
     pose: >-
-      The red-haired woman climbs carefully down the web strand toward the tram car's roof; the children press
-      against the windows watching her.
+      A fiery orange blast explodes against the bridge girder right beside Peter; he grits his teeth and holds on to
+      both Mary Jane and the tram cable, straining, the web line stretching.
   - at: 2.4
     pose: >-
-      The tram car is lowered gently onto a barge on the river; the woman and the children are safe on deck,
-      cheering, while people on the bridge above wave.
+      Peter lowers the tram car gently onto a barge on the river below; the children and Mary Jane are safe on the
+      deck, cheering up at him as he hangs above them, exhausted.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 135, text: "HOLD ON!", rot: -6}
