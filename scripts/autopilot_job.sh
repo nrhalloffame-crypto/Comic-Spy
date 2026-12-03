@@ -1,78 +1,15 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-006 "Top 5 Batman Movie Entrances" (release 002), fast format: Rooftop middle frame redrawn (muggers swapped), voice (1.5x), render, contact sheet, QC → build/render3d/cs006/cs006.mp4
+# Step: list every Kristen voice sample in the database and rebuild the listening page (owner, 2026-12-03: "there were
+# 8 voices"). No speech requests, no spending. → build/render3d/voices/ (voice_list.txt, index.html, audio)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
-# Wait (up to 3 hours) for Docker Desktop to be running: it was stopped to clear its full disk.
-for i in $(seq 1 540); do docker info >/dev/null 2>&1 && break; [[ $i == 1 ]] && echo "waiting for Docker…"; sleep 20; done
-docker builder prune -af >/dev/null || true
-docker image prune -f >/dev/null || true
 C=(docker compose -f infra/compose.yaml --profile tools)
-F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local -v error -y)
-"${C[@]}" build
-"${C[@]}" run --rm -T migrate
-mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
-
-# 1. Drawings: the Rooftop's ending redrawn (the knocked-down mugger appeared twice; the dangle was missing); the
-# other entries are kept.
-scripts/poses.sh assets/poses/CS-006/E3.yaml --redo 'k1!' --redo 't0_2!' --redo 't1_1!' \
-  || scripts/poses.sh assets/poses/CS-006/E3.yaml || FAILED_POSES=1
-for e in E1 E2 E4 E5; do scripts/poses.sh "assets/poses/CS-006/$e.yaml" || FAILED_POSES=1; done
-
-render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
-  local code=$1 name=$2 seqs=$3 suffix=${4:-}
-  local OUT=build/render3d/$name EP=assets3d/episodes/$code
-  mkdir -p "$OUT" "$EP/voice" && chmod a+rwX "$OUT"
-  "${C[@]}" run --rm -T -v "$PWD/assets/ranking:/app/assets/ranking:ro" render ranking voice "/app/assets/ranking/$code.yaml"
-  rm -f "$EP/voice/"*.wav
-  cp build/ranking/$code/voice/*.wav "$EP/voice/"
-  rm -f $EP/voice/*-*.wav
-  cp assets3d/episodes/CS-002/sfx_whoosh.wav assets3d/episodes/CS-002/sfx_impact.wav "$EP/"
-  "${F[@]}" -f lavfi -i "aevalsrc='0.8*sin(2*PI*(900-700*t/0.12)*t)*exp(-t*28)':d=0.16:s=48000" -ac 1 "$EP/sfx_pop.wav"
-  rm -rf "$EP/poses"
-  for pair in $seqs; do
-    local e=${pair%%:*} s=${pair##*:}
-    mkdir -p "$EP/poses/$e" && cp "build/poses/$code/${e}_$s"/*.png "build/poses/$code/${e}_$s/manifest.json" "$EP/poses/$e/"
-    python3 -c 'import json,sys; [print("file \x27%s\x27" % f["file"]) for f in json.load(open(sys.argv[1]))["frames"]]' \
-      "build/poses/$code/${e}_$s/manifest.json" > "build/poses/$code/${e}_$s/order.txt"
-    "${F[@]}" -f concat -safe 0 -i "build/poses/$code/${e}_$s/order.txt" -vf "scale=300:-1,tile=7x1" -frames:v 1 \
-      "$OUT/sheet_${e}_$s.png" || true
-  done
-  local props
-  props=$(python3 - "$code" <<'PY'
-import json, sys
-code = sys.argv[1]
-p = json.load(open(f"build/ranking/{code}/plan.json"))
-def attach(x):
-    d = f"assets3d/episodes/{code}/poses/{x['id']}"
-    x["dir"] = d
-    x["manifest"] = json.load(open(d + "/manifest.json"))
-for e in p["entries"]:
-    attach(e)
-for part in ("hook", "close"):
-    if p.get(part) and p[part].get("id"):
-        attach(p[part])
-p["dir"] = f"assets3d/episodes/{code}"
-print(json.dumps(p))
-PY
-)
-  python3 - "$code" > "$OUT/script.txt" <<'PY'
-import json, sys
-p = json.load(open(f"build/ranking/{sys.argv[1]}/plan.json"))
-print(p["intro"]); [print(e["line"]) for e in p["entries"]]
-if p.get("close"): print(p["close"]["line"])
-PY
-  docker compose -f infra/compose.yaml --profile render3d run --rm -T render3d render src/index.ts Ranking \
-    "out/$name/${name}${suffix}.mp4" --props="$props" --log=error
-  "${F[@]}" -i "$OUT/${name}${suffix}.mp4" -vf "select='not(mod(n\,30))',scale=216:-1,tile=8x3" -frames:v 1 \
-    "$OUT/${name}${suffix}_contact.png"
-  scripts/qc.sh "$OUT/${name}${suffix}.mp4" --script "$OUT/script.txt" --fix-loudness || true
-}
-
-# 2. CS-006
-if [[ -z "${FAILED_POSES:-}" ]]; then
-  render_one CS-006 cs006 "E1:garage E2:ceiling E3:rooftop E4:docks E5:subway"
-fi
-
-ls -la build/render3d/cs006 || true
+ME="postgresql://${OPERATOR_LOGIN}:${OPERATOR_PASSWORD}@db:5432/comicspy"
+OUT=build/render3d/voices
+mkdir -p "$OUT" && chmod a+rwX "$OUT"
+"${C[@]}" run --rm -T -e DATABASE_URL="$ME" cli voice list > "$OUT/voice_list.txt" 2>&1 || true
+cat "$OUT/voice_list.txt"
+"${C[@]}" run --rm -T -e DATABASE_URL="$ME" -v "$PWD/$OUT:/app/$OUT" cli voice sheet --out "/app/$OUT" || true
+ls -la "$OUT"
