@@ -1442,8 +1442,9 @@ def _voice_call(fn):
 @voice.command("samples")
 @click.option("--episode", help="Read this episode's narration (shows real pacing); default: a short intro")
 @click.option("--voice", "voices", multiple=True, help="Gemini voice names (default: six to start from)")
+@click.option("--text", "text_opt", help="Read this text instead (e.g. a Short's real lines)")
 @click.option("--as", "actor")
-def voice_samples(episode: str | None, voices: tuple[str, ...], actor: str | None) -> None:
+def voice_samples(episode: str | None, voices: tuple[str, ...], text_opt: str | None, actor: str | None) -> None:
     """Gemini voices read the same script in Kristen's style (runs in the render service)."""
     from app.adapters.http import ProviderError
     from app.adapters.storage import store_from_settings
@@ -1461,7 +1462,7 @@ def voice_samples(episode: str | None, voices: tuple[str, ...], actor: str | Non
                               location=s.google_cloud_location, timeout=s.provider_timeout_seconds,
                               usd_per_mtok_in=s.gemini_usd_per_mtok_in, usd_per_mtok_out=s.gemini_usd_per_mtok_out)
         with connect(s.database_url, autocommit=True) as conn:
-            text = _voice_call(lambda: episode_narration(conn, episode)) if episode else DEFAULT_TEXT
+            text = text_opt or (_voice_call(lambda: episode_narration(conn, episode)) if episode else DEFAULT_TEXT)
             outcomes = _voice_call(lambda: samples(
                 conn, store_from_settings(s), gemini, env=s.app_env.value, voices=list(voices or DEFAULT_VOICES),
                 text=text, style=KRISTEN_STYLE, model=s.tts_model, prices=prices,

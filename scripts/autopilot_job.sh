@@ -1,15 +1,31 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: list every Kristen voice sample in the database and rebuild the listening page (owner, 2026-12-03: "there were
-# 8 voices"). No speech requests, no spending. → build/render3d/voices/ (voice_list.txt, index.html, audio)
+# Step: male voice samples (owner, 2026-12-03: "I need a man's voice"). Six of Gemini's male voices read CS-006's real
+# lines (~1.5 cents each), then each is sped up to 1.5x as it would play in a Short.
+# → build/render3d/voices_male/<voice>_1.5x.mp3
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
 C=(docker compose -f infra/compose.yaml --profile tools)
+F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local -v error -y)
 ME="postgresql://${OPERATOR_LOGIN}:${OPERATOR_PASSWORD}@db:5432/comicspy"
-OUT=build/render3d/voices
-mkdir -p "$OUT" && chmod a+rwX "$OUT"
-"${C[@]}" run --rm -T -e DATABASE_URL="$ME" cli voice list > "$OUT/voice_list.txt" 2>&1 || true
-cat "$OUT/voice_list.txt"
-"${C[@]}" run --rm -T -e DATABASE_URL="$ME" -v "$PWD/$OUT:/app/$OUT" cli voice sheet --out "/app/$OUT" || true
+"${C[@]}" build
+"${C[@]}" up -d worker render
+TEXT=$(python3 - <<'PY'
+import yaml
+s = yaml.safe_load(open("assets/ranking/CS-006.yaml"))
+print(" ".join([s["tease"]["line"]] + [e["line"] for e in s["entries"]]))
+PY
+)
+echo "script: $TEXT"
+"${C[@]}" run --rm -T render voice samples --as "$OPERATOR_LOGIN" --text "$TEXT" \
+  --voice Puck --voice Fenrir --voice Sadachbia --voice Charon --voice Algenib --voice Orus
+OUT=build/render3d/voices_male
+mkdir -p build/voices_all "$OUT" && chmod a+rwX build/voices_all "$OUT"
+"${C[@]}" run --rm -T -e DATABASE_URL="$ME" -v "$PWD/build/voices_all:/app/build/voices_all" cli voice sheet --out /app/build/voices_all
+"${C[@]}" run --rm -T -e DATABASE_URL="$ME" cli voice list | grep -E "Puck|Fenrir|Sadachbia|Charon|Algenib|Orus|voice:" || true
+for v in puck fenrir sadachbia charon algenib orus; do
+  f=$(ls -t build/voices_all/$v-*.wav 2>/dev/null | head -1) || true
+  [[ -n "$f" ]] && "${F[@]}" -i "$f" -filter:a "atempo=1.5" -b:a 128k "$OUT/${v}_1.5x.mp3"
+done
 ls -la "$OUT"
