@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-005 re-render (no drawing, no new speech): each entry's drawings now stretch across its time on screen
-# instead of freezing on the last frame while Kristen talks. → build/render3d/cs005/cs005.mp4
+# Step: CS-005 Train (#1) redrawn after the film's own staging (owner, 2026-12-03): on the front of the train, webs to
+# the buildings, the stop at the broken track, carried by the passengers. No suit, no actor likenesses. Then re-render.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -15,7 +15,8 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# 1. Drawings are done (reviewed). This run only re-renders: each entry's animation now fills its time on screen.
+# 1. Redraw the Train (10 frames); the other entries are kept.
+scripts/poses.sh assets/poses/CS-005/E5.yaml --redo k0 || scripts/poses.sh assets/poses/CS-005/E5.yaml || FAILED_POSES=1
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
   local code=$1 name=$2 seqs=$3 suffix=${4:-}
