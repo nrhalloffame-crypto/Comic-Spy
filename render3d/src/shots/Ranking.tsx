@@ -17,10 +17,17 @@ export type RankEntry = {
   start: number; duration: number; voice_at: number; voice_seconds: number;
   manifest: PoseManifest; dir: string;
 };
+/** Kristen on screen (Content Formatting Guide, 2026-12-03): the hook beside the title and criterion, and the close
+ *  beside the full ranking. Each is a short pose sequence of her. */
+export type KristenPart = {id: string; start: number; duration: number; manifest: PoseManifest; dir: string;
+  line?: string; voice_seconds?: number};
 export type RankingProps = {
   code: string; title: string; slots: number; intro: string; intro_seconds: number; duration: number;
   dir: string;           // episode folder under public/: voice/, sfx files
   entries: RankEntry[];
+  criterion?: string;    // "Ranked by Peter's personal risk": shown in the hook and the close
+  hook?: KristenPart;
+  close?: KristenPart;
 };
 
 export const RANKING_DEFAULT: RankingProps = {
@@ -82,6 +89,44 @@ const Leaderboard: React.FC<{entries: RankEntry[]; slots: number; t: number}> = 
   );
 };
 
+/** The ranking criterion, a red banner under the title: in the hook and the close. */
+const Criterion: React.FC<{text: string; k: number}> = ({text, k}) => (
+  <div style={{position: 'absolute', left: 0, right: 0, top: 236, display: 'flex', justifyContent: 'center',
+    opacity: k, transform: `translateY(${(1 - k) * -20}px)`}}>
+    <div style={{background: RED, border: `5px solid ${INK}`, padding: '6px 22px 2px', transform: 'rotate(1.2deg)',
+      fontFamily: LETTERING, fontSize: 44, color: '#ffffff', letterSpacing: 1.5, whiteSpace: 'nowrap',
+      WebkitTextStroke: `2px ${INK}`, paintOrder: 'stroke fill'}}>
+      {text.toUpperCase()}
+    </div>
+  </div>
+);
+
+/** The number 1 reveal: a big stamp across the frame for the first 1.3 s of the winning entry (the splash panel). */
+const NumberOne: React.FC<{e: RankEntry; t: number}> = ({e, t}) => {
+  const since = t - e.start;
+  if (since < 0 || since > 1.3) return null;
+  const k = clamp(since / 0.2, 0, 1);
+  const s = 0.4 + 0.6 * outBack(k);
+  const fade = since > 1.0 ? 1 - (since - 1.0) / 0.3 : 1;
+  return (
+    <div style={{position: 'absolute', left: 0, right: 0, top: 640, display: 'flex', justifyContent: 'center',
+      opacity: fade}}>
+      <div style={{transform: `rotate(-8deg) scale(${s})`, fontFamily: LETTERING, fontSize: 230, lineHeight: 1,
+        color: YEL, WebkitTextStroke: `16px ${INK}`, paintOrder: 'stroke fill', textShadow: '0 14px 0 rgba(0,0,0,0.5)'}}>
+        #1
+      </div>
+    </div>
+  );
+};
+
+/** Original illustrations of film and comic moments are labelled as reconstructions (the guide). */
+const Reconstruction: React.FC = () => (
+  <div style={{position: 'absolute', right: 30, top: 1384, fontFamily: LETTERING, fontSize: 24, letterSpacing: 1.5,
+    color: '#ffffff', WebkitTextStroke: `4px ${INK}`, paintOrder: 'stroke fill', opacity: 0.92}}>
+    ILLUSTRATED RECONSTRUCTION · COMIC SPY
+  </div>
+);
+
 /** Where the current entry's fact comes from (comic issue and year, or film/show and year): a small white comic
  *  caption that slaps in when the entry starts and stays while it plays (owner, 2026-12-03). */
 const SOURCE_ICON = {comic: '📖', movie: '🎬', tv: '📺'} as const;
@@ -112,12 +157,31 @@ export const Ranking: React.FC<RankingProps> = (p) => {
   const t = frame / fps;
   const f = (s: number) => Math.round(s * fps);
   const lines = [{start: 0.05, end: p.intro_seconds, text: p.intro},
-    ...p.entries.map((e) => ({start: e.start + e.voice_at, end: e.start + e.voice_at + e.voice_seconds, text: e.line}))];
+    ...p.entries.map((e) => ({start: e.start + e.voice_at, end: e.start + e.voice_at + e.voice_seconds, text: e.line})),
+    ...(p.close?.line ? [{start: p.close.start, end: p.close.start + (p.close.voice_seconds ?? 0), text: p.close.line}] : [])];
   const chunks = captionChunks(lines, 6);
+  const firstEntry = p.entries.length ? p.entries[0].start : 0;
+  const inEntries = t >= firstEntry && (!p.close || t < p.close.start);
+  const winner = p.entries.find((e) => e.rank === 1);
   // a quick white flash on every entry change, like a hard cut on a punchline
-  const cut = p.entries.find((e) => t >= e.start && t < e.start + 2 / fps && e.start > 0);
+  const cuts = [...p.entries.map((e) => e.start), ...(p.close ? [p.close.start] : [])].filter((x) => x > 0);
+  const cut = cuts.find((c) => t >= c && t < c + 2 / fps);
+  const kristen = (part: KristenPart | undefined) => part ? (
+    <Sequence from={f(part.start)} durationInFrames={f(part.duration)} name={`Kristen ${part.id}`}>
+      <AbsoluteFill>
+        <Poses m={part.manifest} dir={part.dir} comic />
+        <ComicFX fx={part.manifest.fx ?? []} w={1080} h={1920} id={part.id} />
+      </AbsoluteFill>
+      {part === p.close ? <Audio src={asset(`${p.dir}/sfx_whoosh.wav`)} volume={0.35} /> : null}
+      {part === p.close && (part.voice_seconds ?? 0) > 0 ? <Audio src={asset(`${p.dir}/voice/close.wav`)} /> : null}
+    </Sequence>
+  ) : null;
+  const inHook = p.hook && t < p.hook.start + p.hook.duration;
+  const inClose = p.close && t >= p.close.start;
+  const critK = inHook ? clamp((t - 0.35) / 0.25, 0, 1) : inClose ? clamp((t - p.close!.start - 0.2) / 0.25, 0, 1) : 0;
   return (
     <AbsoluteFill style={{background: '#111'}}>
+      {kristen(p.hook)}
       {p.entries.map((e) => (
         <Sequence key={e.id} from={f(e.start)} durationInFrames={f(e.duration)} name={`#${e.rank} ${e.label}`}>
           <AbsoluteFill>
@@ -131,19 +195,26 @@ export const Ranking: React.FC<RankingProps> = (p) => {
             </Sequence>
           ))}
           <Audio src={asset(`${p.dir}/sfx_whoosh.wav`)} volume={0.35} />
+          {e.rank === 1 && p.hook ? <Audio src={asset(`${p.dir}/sfx_impact.wav`)} volume={0.6} /> : null}
           {e.voice_seconds > 0 ? (
             <Sequence from={f(e.voice_at)}><Audio src={asset(`${p.dir}/voice/${e.id}.wav`)} /></Sequence>
           ) : null}
         </Sequence>
       ))}
+      {kristen(p.close)}
       <Audio src={asset(`${p.dir}/voice/intro.wav`)} />
       {/* a soft dark band behind the leaderboard so labels read over any drawing */}
-      <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(0,0,0,0.38) 0px, rgba(0,0,0,0.18) 380px, rgba(0,0,0,0) 560px)'}} />
-      <Leaderboard entries={p.entries} slots={p.slots} t={t} />
+      {(!p.hook || t >= firstEntry) ? (
+        <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(0,0,0,0.38) 0px, rgba(0,0,0,0.18) 380px, rgba(0,0,0,0) 560px)'}} />
+      ) : null}
+      {(!p.hook || t >= firstEntry) ? <Leaderboard entries={p.entries} slots={p.slots} t={t} /> : null}
       <TitleBox text={p.title} />
-      <SourceTag entries={p.entries} t={t} />
+      {p.criterion && critK > 0 ? <Criterion text={p.criterion} k={critK} /> : null}
+      {inEntries ? <SourceTag entries={p.entries} t={t} /> : null}
+      {inEntries && p.hook ? <Reconstruction /> : null}
+      {winner && p.hook ? <NumberOne e={winner} t={t} /> : null}
       <Captions chunks={chunks} y={() => 1500} />
-      {cut ? <AbsoluteFill style={{background: '#fffbe8', opacity: interpolate(t - cut.start, [0, 2 / fps], [0.6, 0])}} /> : null}
+      {cut !== undefined ? <AbsoluteFill style={{background: '#fffbe8', opacity: interpolate(t - cut, [0, 2 / fps], [0.6, 0])}} /> : null}
     </AbsoluteFill>
   );
 };

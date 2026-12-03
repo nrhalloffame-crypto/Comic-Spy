@@ -1,0 +1,23 @@
+# CS-005 hook: Kristen beside the countdown title and criterion (Content Formatting Guide: front-facing introduction).
+episode: CS-005
+panel: E6
+sequence: hook
+refs:
+  - {name: Kristen, file: assets/kristen/v2/sheet.png}
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A comic-book New York skyline at dusk, rooftops and water towers, the upper third of the picture open sky.
+      Kristen walks in from the right side of the frame, standing on a rooftop in the lower right half, smiling at the
+      viewer.
+  - at: 1.2
+    pose: >-
+      Kristen stops in the lower right half, faces the viewer and raises one open hand toward the empty left side of
+      the frame, presenting it, with a curious, excited smile.
+  - at: 2.4
+    pose: >-
+      Kristen holds the presenting pose and gives a quick knowing wink to the viewer.

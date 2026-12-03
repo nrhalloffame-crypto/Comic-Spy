@@ -1,0 +1,25 @@
+# CS-005 rank #2 · Spider-Man 2 (2004): with his powers gone, Peter runs into a burning apartment building as himself
+# and saves a little girl (Wikipedia; clip: youtube.com/watch?v=nIzFnKqx_OE).
+episode: CS-005
+panel: E4
+sequence: fire
+cast: [peter_parker]
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A smoky hallway of a burning apartment building, flames along the walls. Young adult Peter Parker in ordinary
+      clothes (brown jacket, jeans), coughing, shields his face with his arm as he pushes forward.
+  - at: 1.2
+    pose: >-
+      Peter finds a small frightened girl hiding in a corner behind fallen furniture and kneels to lift her up into
+      his arms.
+  - at: 2.4
+    pose: >-
+      Peter carries the girl, wrapped in a blanket, through the smoke toward a bright doorway, his face sooty and
+      determined.
+fx:
+  - {kind: burst, at: 0.15, dur: 0.9, x: 790, y: 420, r: 135, text: "CRACKLE!", rot: 7}

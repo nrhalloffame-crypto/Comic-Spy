@@ -1,0 +1,25 @@
+# CS-005 rank #4 · The Amazing Spider-Man (2012): on the Williamsburg Bridge a boy is trapped in a burning car hanging
+# over the river; Peter takes off his mask and gives it to the boy so he will climb out, then catches him with a web
+# (Wikipedia; clip: youtube.com/watch?v=1ROaKQ1yCB0). Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
+episode: CS-005
+panel: E2
+sequence: bridgecar
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Night on a big suspension bridge over a river. A car hangs nose-down over the edge from a few white web strands,
+      smoke and small flames coming from its hood. A scared little boy in a striped shirt clings inside it. Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
+  - at: 1.2
+    pose: >-
+      The boy, now brave and determined, climbs up out of the car's window toward the bridge; the flames grow.
+  - at: 2.4
+    pose: >-
+      The car falls away into the river below; the boy swings safely upward on a single white web strand, holding on
+      tight, toward his waiting father at the railing.
+fx:
+  - {kind: burst, at: 2.45, dur: 0.9, x: 780, y: 430, r: 140, text: "FWOOSH!", rot: 7}

@@ -1,0 +1,26 @@
+# CS-005 rank #3 · Spider-Man (2002): the Green Goblin drops Mary Jane and a Roosevelt Island tram car full of
+# children from the Queensboro Bridge at once; Peter saves both and lowers them to a barge while under attack
+# (Wikipedia; clip: youtube.com/watch?v=gv2HMRw0BzM). The Goblin is not drawn. Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
+episode: CS-005
+panel: E3
+sequence: tram
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Night under a huge steel bridge over a river. A red aerial tram car full of frightened children dangles from
+      one cable; above it a young red-haired woman hangs from a single white web strand. Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
+  - at: 1.2
+    pose: >-
+      The red-haired woman climbs carefully down the web strand toward the tram car's roof; the children press
+      against the windows watching her.
+  - at: 2.4
+    pose: >-
+      The tram car is lowered gently onto a barge on the river; the woman and the children are safe on deck,
+      cheering, while people on the bridge above wave.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 135, text: "HOLD ON!", rot: -6}

@@ -22,6 +22,9 @@ GAP = 0.12            # seconds between one line ending and the next starting
 TAIL = 0.45           # hold after an entry's line, so the punchline lands
 MIN_ENTRY = 3.4       # seconds an entry stays on screen at least
 SOURCE_KINDS = ("comic", "movie", "tv")   # the icon on the on-screen source tag
+HOOK_MIN = 3.0       # the hook: Kristen beside the title and the ranking criterion, while she says the intro
+SPLASH_HOLD = 0.8    # the number 1 entry gets extra time to land (Content Formatting Guide, 2026-12-03)
+CLOSE_HOLD = 1.4     # the close: the full top five beside Kristen, held after her question
 LAST_HOLD = 0.9       # extra hold on the last entry before the cut back to the start
 
 
@@ -46,24 +49,44 @@ def load_spec(path: Path) -> dict:
             raise RankingError(f"{path.name}: {e['id']} source_kind must be one of {', '.join(SOURCE_KINDS)}")
         if not 1 <= len(e["label"]) <= 14:
             raise RankingError(f"{path.name}: label {e['label']!r} must be 1-14 characters to fit the leaderboard")
+    if spec.get("hook_pose") or spec.get("close"):   # the guide's countdown: 5 to 1 in order, with a close
+        if [e["rank"] for e in spec["entries"]] != list(range(spec["slots"], 0, -1)):
+            raise RankingError(f"{path.name}: entries must count down from {spec['slots']} to 1 in play order")
+        if not spec.get("criterion"):
+            raise RankingError(f"{path.name}: state the ranking criterion (e.g. 'Ranked by Peter's personal risk')")
     return spec
 
 
 def plan(spec: dict, seconds: dict[str, float]) -> dict:
-    """Times for the render: the intro plays over the first entry; each entry lasts its line plus a tail."""
-    t = 0.0
+    """Times for the render. With a hook (spec `hook_pose`), Kristen opens on screen with the title and criterion
+    while she says the intro, the entries count down after it, and a close (spec `close` + `close_pose`) shows the full
+    ranking beside her. Without one (the first pilots), the intro plays over the first entry."""
     intro = seconds["intro"]
+    hooked = bool(spec.get("hook_pose"))
+    t = max(HOOK_MIN, intro + TAIL) if hooked else 0.0
+    out = {"code": spec["code"], "title": spec["title"], "slots": spec["slots"], "intro": spec["intro"],
+           "intro_seconds": round(intro, 3), "criterion": spec.get("criterion", "")}
+    if hooked:
+        out["hook"] = {"id": spec["hook_pose"], "start": 0.0, "duration": round(t, 3)}
     entries = []
     for i, e in enumerate(spec["entries"]):
-        voice_at = (intro + GAP) if i == 0 else 0.0
+        voice_at = (intro + GAP) if (i == 0 and not hooked) else 0.0
         length = max(MIN_ENTRY, voice_at + seconds[e["id"]] + TAIL)
-        if i == len(spec["entries"]) - 1:
+        if e["rank"] == 1 and hooked:
+            length += SPLASH_HOLD
+        if i == len(spec["entries"]) - 1 and not spec.get("close"):
             length += LAST_HOLD
         entries.append({**e, "start": round(t, 3), "duration": round(length, 3), "voice_at": round(voice_at, 3),
                         "voice_seconds": round(seconds[e["id"]], 3)})
         t += length
-    return {"code": spec["code"], "title": spec["title"], "slots": spec["slots"], "intro": spec["intro"],
-            "intro_seconds": round(intro, 3), "duration": round(t, 3), "entries": entries}
+    out["entries"] = entries
+    if spec.get("close"):
+        length = seconds["close"] + CLOSE_HOLD
+        out["close"] = {"id": spec.get("close_pose"), "line": spec["close"], "start": round(t, 3),
+                        "duration": round(length, 3), "voice_seconds": round(seconds["close"], 3)}
+        t += length
+    out["duration"] = round(t, 3)
+    return out
 
 
 def voice_lines(conn, gemini, spec: dict, out_dir: Path, *, prices, spend_limit: float, store, env: str,
@@ -80,6 +103,8 @@ def voice_lines(conn, gemini, spec: dict, out_dir: Path, *, prices, spend_limit:
     out_dir.mkdir(parents=True, exist_ok=True)
     speed = float(spec.get("voice_speed", VOICE_SPEED))
     lines = {"intro": spec["intro"], **{e["id"]: e["line"] for e in spec["entries"]}}
+    if spec.get("close"):
+        lines["close"] = spec["close"]
     seconds: dict[str, float] = {}
     for key, text in lines.items():
         digest = hashlib.sha256(f"{voice['model']}\n{voice['voice']}\n{voice['style']}\n{text}".encode()).hexdigest()[:10]

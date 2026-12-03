@@ -69,3 +69,26 @@ def test_every_entry_needs_a_source_with_its_year(tmp_path):
     spec["entries"][0]["source_kind"] = "movie"
     bad.write_text(yaml.safe_dump(spec), encoding="utf-8")
     assert load_spec(bad)["entries"][0]["source_kind"] == "movie"
+
+
+def test_guide_countdown_has_a_hook_a_splash_and_a_close():
+    from app.control.ranking import CLOSE_HOLD, HOOK_MIN, SPLASH_HOLD
+    spec = load_spec(SPEC.parent / "CS-005.yaml")
+    assert [e["rank"] for e in spec["entries"]] == [5, 4, 3, 2, 1] and spec["criterion"]
+    p = plan(spec, {"intro": 3.3, "close": 2.4, **{e["id"]: 4.0 for e in spec["entries"]}})
+    assert p["hook"]["duration"] >= HOOK_MIN and p["entries"][0]["start"] == p["hook"]["duration"]
+    assert all(e["voice_at"] == 0 for e in p["entries"])                      # the intro plays in the hook
+    one = p["entries"][-1]
+    assert one["rank"] == 1 and one["duration"] == pytest.approx(p["entries"][0]["duration"] + SPLASH_HOLD)
+    assert p["close"]["start"] == pytest.approx(one["start"] + one["duration"])
+    assert p["duration"] == pytest.approx(p["close"]["start"] + 2.4 + CLOSE_HOLD)
+
+
+def test_guide_countdown_must_run_five_to_one(tmp_path):
+    import yaml
+    spec = yaml.safe_load((SPEC.parent / "CS-005.yaml").read_text(encoding="utf-8"))
+    spec["entries"][0], spec["entries"][1] = spec["entries"][1], spec["entries"][0]
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump(spec, allow_unicode=True), encoding="utf-8")
+    with pytest.raises(Exception, match="count down"):
+        load_spec(bad)

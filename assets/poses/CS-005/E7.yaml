@@ -1,0 +1,23 @@
+# CS-005 close: Kristen beside the full ranking, inviting viewers to name the rescue they would move higher (listening
+# pose from her reference sheet).
+episode: CS-005
+panel: E7
+sequence: close
+refs:
+  - {name: Kristen, file: assets/kristen/v2/sheet.png}
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      The same comic-book New York rooftop at dusk, the upper third open sky, the left half of the frame empty.
+      Kristen stands in the lower right half, facing the viewer with a warm smile.
+  - at: 1.2
+    pose: >-
+      Kristen leans toward the viewer and cups one hand behind her ear, listening, eyebrows raised in a playful
+      question.
+  - at: 2.4
+    pose: >-
+      Kristen smiles and points at the viewer with a friendly grin.

@@ -1,0 +1,23 @@
+# Release 001 · Topic 001 · Peter Parker playlist slot 01 (screen) · Content Formatting Guide (owner, 2026-12-03).
+# Ranked by Peter's personal risk: the danger he takes on and what it costs him in the scene. Facts, clips and sources
+# in each pose file (assets/poses/CS-005/E*.yaml). Gemini won't draw the Spider-Man suit: the rescues are drawn
+# without it (owner's choice, 2026-12-03). Kristen on screen in the hook (E6) and the close (E7).
+code: CS-005
+title: "TOP 5 SPIDER-MAN MOVIE RESCUES"
+criterion: "Ranked by Peter's personal risk"
+intro: "We're ranking Spider-Man's movie rescues by how much Peter risks to save someone."
+hook_pose: E6
+close_pose: E7
+close: "Which rescue would you move higher? Tell me in the comments."
+slots: 5
+entries:   # counts down 5 to 1
+  - {id: E1, rank: 5, label: "Monument", emoji: "🛗", source: "Spider-Man: Homecoming (2017)", source_kind: movie,
+     line: "Number five. His friends are trapped in a falling elevator, so he climbs the Washington Monument to catch it."}
+  - {id: E2, rank: 4, label: "Car", emoji: "🚗", source: "The Amazing Spider-Man (2012)", source_kind: movie,
+     line: "Four. A boy is stuck in a burning car. To get him out, Peter takes off his mask and shows a stranger his face."}
+  - {id: E3, rank: 3, label: "Tram", emoji: "🚡", source: "Spider-Man (2002)", source_kind: movie,
+     line: "Three. The Goblin drops Mary Jane and a tram full of kids at once. Peter holds both, while he's under attack."}
+  - {id: E4, rank: 2, label: "Fire", emoji: "🔥", source: "Spider-Man 2 (2004)", source_kind: movie,
+     line: "Two. His powers are gone, and he runs into a burning building anyway, as plain Peter Parker."}
+  - {id: E5, rank: 1, label: "Train", emoji: "🚆", source: "Spider-Man 2 (2004)", source_kind: movie,
+     line: "And number one. He stops a runaway train with his own body, until he collapses. The people he saved carry him."}
