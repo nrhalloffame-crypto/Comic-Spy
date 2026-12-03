@@ -1,1076 +1,521 @@
-Comic Spy makes character-led YouTube Shorts comparing screen moments
-with comic stories. Kristen narrates each comparison through original
-illustrated panels.
+Comic Spy makes character-led YouTube Shorts ranking comic book moments, movie and television moments, and interesting character facts. Kristen narrates every countdown through original illustrated panels.
 
-## Publishing structure
+Publishing structure
 
-Round 1 covers Shorts 001--125 across five character playlists. Each
-playlist has 25 topics.
+Round 1 contains 125 ranked Shorts across five character playlists, with 25 videos per character. Each playlist contains 10 screen rankings, 10 comic rankings and 5 ranked character-fact videos.
 
-Finish each character playlist before moving to the next publisher in
-this order: Marvel, DC Comics, Image Comics, IDW Publishing, and Dark
-Horse Comics.
+Release one video from each character in rotation: Peter Parker, Bruce Wayne, Mark Grayson, Leonardo, then Hellboy. Repeat the rotation 25 times. Track release number separately from playlist position and topic ID.
 
-## What belongs in a playlist
+What belongs in a playlist
 
-Start with a scene from the Movieclips YouTube channel. Choose an
-action, decision, or reveal that supports one distinct comic comparison.
+Every video is a ranked list, including character facts. Use the approved Top 5 working topics below. Choose one clear ranking criterion and explain why each entry earns its position.
 
-Group topics by source clip so research can verify a clip once, then
-identify a different moment and payoff for each Short.
+Research each entry separately. Reuse verified sources where useful, while giving each video a distinct theme and ranking rationale. Screen lists and comic lists can stand alone; a comparison is needed only when the topic calls for it.
 
-# Kristen Narrator Reference
+Kristen Narrator Reference
 
-Kristen is Comic Spy's narrator. Keep her natural four-legged cat
-proportions, short white fur, angular ears, amber eyes, round dark
-glasses, dimpled smile, and warm brown belted trench coat. Use bold
-comic outlines and cool noir shadows.
+Kristen is Comic Spy’s illustrated teenage girl narrator. Match the supplied reference sheet: dark brown skin, dark braided hair gathered into two low curly puffs, round gold glasses, small gold hoop earrings, a brown jacket over a muted green hoodie, dark trousers and cream sneakers. Keep her face, hairstyle, proportions, clothing and comic illustration style consistent across scenes.
 
-![Kristen, a white cat in round glasses and a brown trench coat.
-Reference portrait.](media/image1.png){width="2.7017465004374452in"
-height="2.85in"}
+[Kristen teenage girl narrator reference sheet showing six poses]
 
-**Reference portrait.** Use this seated portrait as the primary
-reference for Kristen's face, silhouette, and costume.
+Primary character reference showing six poses for narration, walking, reading, listening and presenting.
 
-![Kristen, a white cat in round glasses and a brown trench coat. Walking
-toward camera.](media/image2.png){width="2.6996511373578302in"
-height="2.85in"}
+Comic Spy Content Creation Strategy
 
-**Walking toward camera.** Use for an entrance or an opening line.
+Make each Short a comic page that comes to life. Kristen introduces the ranking premise, counts down five verified entries from number 5 to number 1, and explains why the winner earns its place. The topic slate supplies the stories and Kristen’s references supply her visual design.
 
-# Kristen Investigation Poses
+How the Comic Page Becomes a Video
 
-![Kristen, a white cat in round glasses and a brown trench coat.
-Inspecting a clue.](media/image3.png){width="4.8in" height="3.2in"}
+Steve Ellis’s Clip Studio guide uses panel size, framing, and gutters to control attention and pace. The Lerner article shows how composition guides the reader’s eye, how a new row can signal a shift in time or place, and how repeating an image can make a moment linger.
 
-**Inspecting a clue.** Use when Kristen directs attention to a detail.
+Thumbnail the full countdown before making finished art. Give each entry a clear number, source label and reason for its placement. Give the number 1 reveal enough space and time to land.
 
-![Kristen, a white cat in round glasses and a brown trench coat. Looking
-over her shoulder.](media/image4.png){width="4.8in" height="3.2in"}
+  -----------------------------------------------------------------------------------------------------------------------------------------
+  Comic technique   How Comic Spy uses it
+  ----------------- -----------------------------------------------------------------------------------------------------------------------
+  Panel             Give each panel one ranked entry or one evidence detail. Keep the rank number and the reason for its position clear.
 
-**Looking over her shoulder.** Use for a reaction or a transition to the
-next detail.
+  Tier              Group storyboard panels into the hook, countdown and number 1 payoff. Reveal each group in a clear vertical sequence.
 
-# Kristen Resting and Action Poses
+  Inset             Show the full context, then isolate the detail supporting that entry or fact.
 
-![Kristen, a white cat in round glasses and a brown trench coat. Resting
-with crossed paws.](media/image5.png){width="4.8in" height="3.2in"}
+  Gutter            Use pauses between ranks and holds for evidence. Keep the countdown moving without rushing source labels.
 
-**Resting with crossed paws.** Use for calm narration or a closing line.
+  Repeated panel    Replay a verified detail when the ranking rationale needs a second look.
 
-![Kristen, a white cat in round glasses and a brown trench coat. Leaping
-between rooftops.](media/image6.png){width="4.8in" height="3.2in"}
+  Splash panel      Give the number 1 entry the full frame. Use a screen and comic comparison only when the topic requires it.
+  -----------------------------------------------------------------------------------------------------------------------------------------
 
-**Leaping between rooftops.** Use for a brief action transition.
+Source Articles
 
-# Kristen Glasses and Comic Poses
+Art Rocket · Steve Ellis’s guide to comic layout and flow · https://www.clipstudio.net/how-to-draw/archives/160963
 
-![Kristen, a white cat in round glasses and a brown trench coat.
-Adjusting her glasses.](media/image7.png){width="3.031186570428696in"
-height="3.2in"}
+The Lerner Blog · Architecture of The Comics Page · https://lernerbooks.blog/2011/08/architecture-of-the-comics-page.html
 
-**Adjusting her glasses.** Use when Kristen questions or reconsiders a
-clue.
+Kristen and the Production Workflow
 
-![Kristen, a white cat in round glasses and a brown trench coat. Reading
-a comic.](media/image8.png){width="3.031186570428696in" height="3.2in"}
+Kristen’s Role in the Story
 
-**Reading a comic.** Use when introducing the comic comparison.
+Kristen sounds curious, informed and conversational. Introduce the criterion directly, for example: “We’re ranking Spider-Man’s movie rescues by how much Peter risks to save someone.” Explain the evidence behind each position.
 
-# Comic Spy Content Creation Strategy
+Use the reference sheet’s front-facing pose for introductions, open-hand gestures for ranking explanations, walking pose for transitions, comic-reading pose for comic sources, listening pose for audience prompts and smiling presentation pose for the closing. Keep countdown numbers visible and avoid covering the evidence.
 
-**Make each Short a comic page that comes to life.** Kristen opens with
-a question about a specific screen moment, guides viewers through the
-scene and the comic evidence, then explains what the comparison reveals
-about the character. The topic slate supplies the stories. Kristen's
-narrator reference supplies her visual design.
+Kristen can stay in voiceover while each ranked moment fills the frame. Label films, episodes, comic issues and continuities. Use original illustrations and clearly label reconstructions. Present the order as Comic Spy’s editorial judgment unless a measurable criterion determines it.
 
-## How the Comic Page Becomes a Video
+Production Workflow for the Agents
 
-Steve Ellis's Clip Studio guide uses panel size, framing, and gutters to
-control attention and pace. The Lerner article shows how composition
-guides the reader's eye, how a new row can signal a shift in time or
-place, and how repeating an image can make a moment linger.
+  -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Step                          What the agent does                                                                                                                                                                                            What the next agent receives
+  ----------------------------- -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------
+  1. Research the ranking       Verify all five candidate entries, their sources and the ranking criterion. Record film or episode timestamps or comic issue and panel references. For facts, verify each claim and identify its continuity.   A five-entry evidence brief with URLs, precise references, proposed order and reasons.
 
-**Thumbnail the whole story before making finished art.** Give the most
-space and time to the evidence that answers Kristen's question.
+  2. Write and thumbnail        Write the hook, entries 5 through 1 and a short closing prompt. Give every entry a distinct reason for its place. Mark source labels, rank graphics and Kristen’s poses.                                       A numbered countdown storyboard with narration, evidence and pose references.
 
-  -----------------------------------------------------------------------
-  **Comic        **How Comic Spy uses it**
-  technique**    
-  -------------- --------------------------------------------------------
-  **Panel**      Give each panel one job. Introduce the question,
-                 establish the scene, isolate a clue, show the comic
-                 evidence, or explain what it means.
-
-  **Tier**       Group panels into three storyboard rows for setup, comic
-                 comparison, and payoff. Reveal each group in sequence in
-                 the vertical video.
-
-  **Inset**      Show the wider frame first, then isolate the hand,
-                 expression, prop, or line that carries the comparison.
-
-  **Gutter**     Translate the space between panels into editing rhythm.
-                 Cut quickly through connected actions. Hold when viewers
-                 need time to read or notice a change.
-
-  **Repeated     Return to the same frame after revealing the comic
-  panel**        evidence. Viewers get a second look with new
-                 information.
-
-  **Splash       Give the decisive reveal the full frame. Stack Screen
-  panel**        and Comic panels when seeing both versions together
-                 answers the question faster.
-  -----------------------------------------------------------------------
-
-## Source Articles
-
-Art Rocket · Steve Ellis's guide to comic layout and flow ·
-[[https://www.clipstudio.net/how-to-draw/archives/160963]{.underline}](https://www.clipstudio.net/how-to-draw/archives/160963)
-
-The Lerner Blog · Architecture of The Comics Page ·
-[[https://lernerbooks.blog/2011/08/architecture-of-the-comics-page.html]{.underline}](https://lernerbooks.blog/2011/08/architecture-of-the-comics-page.html)
-
-# Kristen and the Production Workflow
-
-## Kristen's Role in the Story
-
-Kristen should sound like someone who spotted a detail on a rewatch and
-knows exactly where to point. Give her concrete lines such as "Watch
-what Peter does when the thief runs past him" or "Here's where the comic
-handles it differently."
-
-Use her existing poses as storytelling cues. Walking toward camera works
-for an opening question. Inspecting a clue directs attention to a
-detail. Reading a comic can introduce the source. Adjusting her glasses
-fits a moment of reconsideration.
-
-During the evidence beat, Kristen can stay in voiceover so the
-illustrations have room. Bring her back for the payoff when her
-expression or delivery adds to the conclusion. Label the film and comic
-issue at their first appearance. Show both versions as original
-illustrations and label reconstructions clearly.
-
-## Production Workflow for the Agents
-
-  ------------------------------------------------------------------------
-  **Step**       **What the agent does**           **What the next agent
-                                                   receives**
-  -------------- --------------------------------- -----------------------
-  **1. Research  Start with one topic. Check its   A source brief with the
-  the            linked Movieclips lead and        clip URL, timestamp,
-  comparison**   confirm the relevant screen       comic reference, and
-                 detail and timestamp. Verify the  one defensible claim.
-                 comic issue, panel, and detail    
-                 behind the claim.                 
-
-  **2. Write and Write Kristen's opening question  A numbered storyboard
-  thumbnail**    and the answer first. Sketch      with Kristen's lines,
-                 equally sized panels, then        pose references, source
-                 enlarge the reveal. Mark the eye  labels, and each
-                 path, Kristen's appearances, and  panel's purpose.
-                 pauses.                           
-
-  **3. Build the Assemble original panels in       A vertical cut with
-  vertical       reading order. Use an eye shift,  narration, captions,
-  Short**        head tilt, or push-in to direct   illustrated
-                 attention. Hold the proof long    comparisons, and timed
-                 enough to inspect it.             transitions.
-
-  **4. Review    Watch muted to check order and    A cut ready for
-  the story**    labels. Watch with sound to match approval or a revision
-                 narration to the illustrations.   note with the exact
-                 Confirm the final line answers    panel or timestamp.
-                 the opening question.             
-  ------------------------------------------------------------------------
-
-# Example Storyboard and Production Test
-
-## Spider-Man Illustrated Storyboard Example
-
-Story question --- How did Spider-Man (2002) change the events leading
-to Uncle Ben's death? This example illustrates the format. Short 001 in
-the current slate covers Peter's first dodge in the Flash scene.
-
-  ---------------------------------------------------------------------------
-  **Panel**    **What viewers see**            **What Kristen does**
-  ------------ ------------------------------- ------------------------------
-  **1. Hook**  Kristen walks toward camera,    "Why does Peter let the thief
-               then the frame cuts to an       go? The movie gives him a
-               original illustration of Peter  reason the comic handles
-               at the wrestling venue.         differently."
-
-  **2. Screen  Illustrated recap of the payout Gives viewers enough context
-  setup**      dispute, then the thief passing to understand Peter's choice.
-               Peter.                          
-
-  **3. Comic   Original illustrations of the   Points out what motivates
-  evidence**   sequence from Amazing Fantasy   Peter in this version.
-               #15, with a close-up of Peter's 
-               decision.                       
-
-  **4.         Stack the illustrated screen    Pauses long enough for viewers
-  Reveal**     and comic moments vertically.   to see the difference.
-               Highlight the relevant details  
-               one at a time.                  
-
-  **5.         The illustrated comparison      "The movie makes his choice
-  Payoff**     stays visible through the final about payback. Both versions
-               line.                           make him live with what
-                                               happens after he lets the
-                                               thief pass."
-  ---------------------------------------------------------------------------
-
-## First Production Test
-
-Make a rough five-panel animatic for the current Short 001. Use the
-linked Peter vs. Flash clip to verify Peter's first dodge, then use the
-same storyboard structure with original illustrations and temporary
-narration. Check on a phone that the viewer's eye moves from Kristen to
-the illustrated scene to the comic comparison in order. Once the
-sequence reads clearly, reuse the storyboard as a template for later
-Shorts.
-
-# Round 1 Character Playlists
-
-  ----------------------------------------------------------------------------
-  **Shorts**   **Publisher**   **Character**   **Source status**
-  ------------ --------------- --------------- -------------------------------
-  001--025     Marvel          Peter Parker    Movieclips uploads matched
-
-  026--050     DC Comics       Bruce Wayne     Movieclips uploads matched
-
-  051--075     Image Comics    Mark Grayson    Hold · Prime Video leads found
-
-  076--100     IDW Publishing  Leonardo        Movieclips uploads matched
-
-  101--125     Dark Horse      Hellboy         Movieclips uploads matched
-               Comics                          
-  ----------------------------------------------------------------------------
-
-## How to Use the Clip References
-
-Start screen research on [the Movieclips YouTube
-channel](https://www.youtube.com/@MOVIECLIPS/featured). Each linked clip
-provides a starting point for five episode angles. The moment to check
-and the suggested comic anchor appear in each row. Select any Short
-number to open its source clip.
-
-Before scripting, confirm the exact segment in the linked upload and the
-comic issue and panel. Narrow or replace an angle if the clip omits the
-key moment or two ideas rely on the same detail and payoff.
-
-Use the clip as a research reference. Kristen narrates the finished
-Short over original illustrations of the screen and comic versions.
-Identify Mirage and IDW separately for Leonardo.
-
-Mark Grayson stays in the slate as requested. The links in his section
-are Prime Video research leads. Hold those topics pending a matching
-Movieclips upload or approval to use Prime Video as an exception.
-
-# Character Playlists by Round
-
-Round 1 contains the active slate of 125 Shorts. Rounds 2--8 show the
-planned characters in publisher order.
-
-  -------------------------------------------------------------------------------
-  **Round**   **Marvel**   **DC         **Image      **IDW          **Dark Horse
-                           Comics**     Comics**     Publishing**   Comics**
-  ----------- ------------ ------------ ------------ -------------- -------------
-  1           Spider-Man   Batman       Invincible   Leonardo       Hellboy
-              (Peter       (Bruce       (Mark                       
-              Parker)      Wayne)       Grayson)                    
-
-  2           Wolverine    Superman     Spawn (Al    Sonic the      The Mask
-              (Logan)      (Clark Kent) Simmons)     Hedgehog       (Stanley
-                                                                    Ipkiss)
-
-  3           Captain      Wonder Woman Rick Grimes  Raphael        Number Five
-              America      (Diana)                                  
-              (Steve                                                
-              Rogers)                                               
-
-  4           Iron Man     Harley Quinn Omni-Man     Godzilla       Marv
-              (Tony Stark)              (Nolan                      
-                                        Grayson)                    
-
-  5           Deadpool     The Flash    Michonne     Shredder       Abe Sapien
-              (Wade        (Barry                    (Oroku Saki)   
-              Wilson)      Allen)                                   
-
-  6           Hulk (Bruce  Aquaman      Witchblade   Knuckles the   Viktor
-              Banner)      (Arthur      (Sara        Echidna        Hargreeves
-                           Curry)       Pezzini)                    
-
-  7           Thor         Green Arrow  Negan        Michelangelo   Liz Sherman
-                           (Oliver                                  
-                           Queen)                                   
-
-  8           Daredevil    The Joker    Atom Eve     Shadow the     Klaus
-              (Matt                     (Samantha    Hedgehog       Hargreeves
-              Murdock)                  Wilkins)                    
-  -------------------------------------------------------------------------------
-
-Confirm clip coverage before assigning future topics.
-
-# Marvel • Peter Parker
-
-[Spider-Man (2002) --- Peter vs.
-Flash](https://www.youtube.com/watch?v=jM7Eou4bV-Q) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[001]{.underline}](https://www.youtube.com/watch?v=jM7Eou4bV-Q)   What Peter's first dodge Opening exchanges Amazing Fantasy #15,
-                                                                     tells him about his new  with Flash        Peter discovers his
-                                                                     reflexes                                   reflexes
-
-  [[002]{.underline}](https://www.youtube.com/watch?v=jM7Eou4bV-Q)   Why Peter's first fight  Students react to Amazing Fantasy #15,
-                                                                     happens in front of his  the fight         early school scenes
-                                                                     classmates                                 
-
-  [[003]{.underline}](https://www.youtube.com/watch?v=jM7Eou4bV-Q)   How the movie makes      Flash challenges  Amazing Fantasy #15,
-                                                                     Flash the first person   Peter             Flash's early role
-                                                                     to test Peter's powers                     
-
-  [[004]{.underline}](https://www.youtube.com/watch?v=jM7Eou4bV-Q)   What Peter learns about  Peter ends the    Amazing Fantasy #15,
-                                                                     his strength when he     fight             Peter tests his strength
-                                                                     hits back                                  
-
-  [[005]{.underline}](https://www.youtube.com/watch?v=jM7Eou4bV-Q)   What changes when MJ     MJ and the school Amazing Fantasy #15 and
-                                                                     watches Peter fight back crowd             Amazing Spider-Man #42,
-                                                                                                                MJ's introduction
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-[Spider-Man (2002) --- Bone Saw vs.
-Spider-Man](https://www.youtube.com/watch?v=UDSfJaVC0KY) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[006]{.underline}](https://www.youtube.com/watch?v=UDSfJaVC0KY)   Why Peter enters the     Peter takes the   Amazing Fantasy #15, the
-                                                                     wrestling ring before    match             wrestling challenge
-                                                                     fighting crime                             
-
-  [[007]{.underline}](https://www.youtube.com/watch?v=UDSfJaVC0KY)   How the announcer gives  Peter's ring      Amazing Fantasy #15,
-                                                                     Peter his name           introduction      Peter adopts his stage
-                                                                                                                identity
-
-  [[008]{.underline}](https://www.youtube.com/watch?v=UDSfJaVC0KY)   What a makeshift costume Peter's ring      Amazing Fantasy #15,
-                                                                     tells us about Peter's   outfit            wrestling disguise and
-                                                                     plan                                       later stage costume
-
-  [[009]{.underline}](https://www.youtube.com/watch?v=UDSfJaVC0KY)   How a cage changes the   Peter evades Bone Amazing Fantasy #15, the
-                                                                     way Peter uses the walls Saw               Crusher Hogan match
-
-  [[010]{.underline}](https://www.youtube.com/watch?v=UDSfJaVC0KY)   How the crowd changes    The audience      Amazing Fantasy #15, the
-                                                                     the stakes of Peter's    around the ring   wrestling audience
-                                                                     first public performance                   
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# Marvel • Peter Parker
-
-[Spider-Man (2002) --- Green Goblin's
-Demise](https://www.youtube.com/watch?v=TvoWGxM8TU8) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[011]{.underline}](https://www.youtube.com/watch?v=TvoWGxM8TU8)   What changes when Norman Norman pleads     Amazing Spider-Man #122,
-                                                                     tries to appeal to Peter with Peter        Peter confronts Norman
-                                                                     personally                                 
-
-  [[012]{.underline}](https://www.youtube.com/watch?v=TvoWGxM8TU8)   How the movie uses       Peter evades the  Amazing Spider-Man #122,
-                                                                     Peter's reflexes in      glider            the glider attack
-                                                                     Norman's last attack                       
-
-  [[013]{.underline}](https://www.youtube.com/watch?v=TvoWGxM8TU8)   Why Norman's glider      The glider        Amazing Spider-Man #122,
-                                                                     becomes the danger he    reverses the      Norman's last move
-                                                                     fails to account for     confrontation     
-
-  [[014]{.underline}](https://www.youtube.com/watch?v=TvoWGxM8TU8)   What Norman's final      Norman speaks     Amazing Spider-Man #122
-                                                                     request asks Peter to    after the impact  and #136--137, Harry's
-                                                                     keep from Harry                            understanding of
-                                                                                                                Norman's death
-
-  [[015]{.underline}](https://www.youtube.com/watch?v=TvoWGxM8TU8)   How the scene shifts     The quiet after   Amazing Spider-Man #122,
-                                                                     from a fight to a secret the glider strike Peter's response to
-                                                                     Peter has to carry                         Norman's death
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-[Spider-Man 2 --- Bank
-Fight](https://www.youtube.com/watch?v=R4CiWP08yes) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[016]{.underline}](https://www.youtube.com/watch?v=R4CiWP08yes)   How Aunt May makes a     Peter and May     Amazing Spider-Man #3,
-                                                                     bank fight personal for  during the        Peter's first fight with
-                                                                     Peter                    robbery           Doc Ock
-
-  [[017]{.underline}](https://www.youtube.com/watch?v=R4CiWP08yes)   Why Doc Ock uses his     Ock's movement    Amazing Spider-Man #3,
-                                                                     arms to change the       through the bank  how the arms control
-                                                                     fight's geography                          space
-
-  [[018]{.underline}](https://www.youtube.com/watch?v=R4CiWP08yes)   What Peter has to do     Ock takes Aunt    Amazing Spider-Man
-                                                                     when the villain has a   May               #54--56, Doc Ock and
-                                                                     hostage                                    Aunt May
-
-  [[019]{.underline}](https://www.youtube.com/watch?v=R4CiWP08yes)   How being unmasked in    Peter shifts from Amazing Spider-Man #3,
-                                                                     public changes Peter's   civilian to       Peter confronts Ock as
-                                                                     first response           Spider-Man        Spider-Man
-
-  [[020]{.underline}](https://www.youtube.com/watch?v=R4CiWP08yes)   How the bank robbery     Ock's robbery and Amazing Spider-Man #3,
-                                                                     changes Doc Ock's first  Spider-Man's      Ock's early goals
-                                                                     objective against Peter  intervention      
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# Marvel • Peter Parker
-
-[Spider-Man 2 --- Stopping the
-Train](https://www.youtube.com/watch?v=yRhRZB-nqOU) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[021]{.underline}](https://www.youtube.com/watch?v=yRhRZB-nqOU)   Why Peter sets his feet  Peter's first     Amazing Spider-Man #33,
-                                                                     against a moving train   braking attempt   Peter tries to move an
-                                                                                                                impossible weight
-
-  [[022]{.underline}](https://www.youtube.com/watch?v=yRhRZB-nqOU)   How anchoring multiple   Peter webs the    Amazing Spider-Man #33,
-                                                                     webs changes the scale   buildings beside  framing Peter's physical
-                                                                     of Peter's rescue        the track         effort
-
-  [[023]{.underline}](https://www.youtube.com/watch?v=yRhRZB-nqOU)   What the passengers see  Passengers see    Amazing Spider-Man #12,
-                                                                     when Peter has no mask   Peter's face      an early unmasking, and
-                                                                                                                Civil War #2, voluntary
-                                                                                                                disclosure
-
-  [[024]{.underline}](https://www.youtube.com/watch?v=yRhRZB-nqOU)   How the rescued          Passengers catch  Amazing Spider-Man #33,
-                                                                     passengers turn into     and carry Peter   Peter's recovery after a
-                                                                     Peter's protectors                         solitary struggle
-
-  [[025]{.underline}](https://www.youtube.com/watch?v=yRhRZB-nqOU)   What the train's         Passengers stand  Amazing Spider-Man #3,
-                                                                     passengers tell Doc Ock  between Ock and   public reaction to Doc
-                                                                     about Peter's standing   Peter             Ock and Spider-Man
-                                                                     with strangers                             
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# DC Comics • Bruce Wayne
-
-[Batman Begins --- Batman's
-Training](https://www.youtube.com/watch?v=LX32DQX0CpQ) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[026]{.underline}](https://www.youtube.com/watch?v=LX32DQX0CpQ)   Why Bruce has to learn   Ducard's training Batman #404--407, Year
-                                                                     to turn fear into a tool lesson            One
-
-  [[027]{.underline}](https://www.youtube.com/watch?v=LX32DQX0CpQ)   What fighting on ice     Ice training      The Man Who Falls,
-                                                                     reveals about Bruce's    exchange          Bruce's training
-                                                                     impatience                                 
-
-  [[028]{.underline}](https://www.youtube.com/watch?v=LX32DQX0CpQ)   Why Bruce listens to a   Ducard teaches    Batman #232, Bruce's
-                                                                     man whose methods he     Bruce             relationship with Ra's
-                                                                     later rejects                              al Ghul
-
-  [[029]{.underline}](https://www.youtube.com/watch?v=LX32DQX0CpQ)   How Bruce learns to make Training tactics  The Man Who Falls and
-                                                                     an opponent lose track   and misdirection  Year One
-                                                                     of him                                     
-
-  [[030]{.underline}](https://www.youtube.com/watch?v=LX32DQX0CpQ)   What Bruce's training    Ducard's lesson   Batman #404, Bruce
-                                                                     gives him besides combat about intent and  returns to Gotham
-                                                                     skill                    discipline        
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-[Batman Begins --- I'm
-Batman](https://www.youtube.com/watch?v=cJDo2qlwc2I) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[031]{.underline}](https://www.youtube.com/watch?v=cJDo2qlwc2I)   Why Bruce lets the dock  Opening of the    Batman #405, Batman's
-                                                                     workers hear him before  dock ambush       first outings
-                                                                     they see him                               
-
-  [[032]{.underline}](https://www.youtube.com/watch?v=cJDo2qlwc2I)   How the docks turn a     The dock          Batman #405--406, Batman
-                                                                     smuggling operation into operation and     interrupts Gotham's
-                                                                     Batman's introduction    ambush            organized crime
-
-  [[033]{.underline}](https://www.youtube.com/watch?v=cJDo2qlwc2I)   What the scene gains by  Criminals react   Year One, the diner
-                                                                     showing the gang's point to Batman's       confrontation
-                                                                     of view                  movements         
-
-  [[034]{.underline}](https://www.youtube.com/watch?v=cJDo2qlwc2I)   How Bruce presents       Falcone's         Batman #406, Batman
-                                                                     himself to Falcone       encounter with    confronts the mob
-                                                                     without revealing his    Batman            
-                                                                     identity                                   
-
-  [[035]{.underline}](https://www.youtube.com/watch?v=cJDo2qlwc2I)   What Bruce's answer      Batman identifies Batman #404--407, Bruce
-                                                                     tells Falcone about who  himself           establishes the new
-                                                                     now controls the                           identity
-                                                                     encounter                                  
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# DC Comics • Bruce Wayne
-
-[The Dark Knight --- Good Cop, Bat
-Cop](https://www.youtube.com/watch?v=zJP03SgePDA) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[036]{.underline}](https://www.youtube.com/watch?v=zJP03SgePDA)   Why Bruce lets Gordon    Gordon hands over The Long Halloween,
-                                                                     start the interrogation  the room          Batman and Gordon's
-                                                                                                                alliance
-
-  [[037]{.underline}](https://www.youtube.com/watch?v=zJP03SgePDA)   How Joker turns Batman's The interrogation The Killing Joke, Joker
-                                                                     strength into a          escalates         challenges Batman's
-                                                                     disadvantage                               control
-
-  [[038]{.underline}](https://www.youtube.com/watch?v=zJP03SgePDA)   Why the location reveal  Joker gives the   The Long Halloween #11
-                                                                     makes Bruce choose       two locations     and #13, Batman faces
-                                                                     before he can check the                    Dent's transformation
-                                                                     answer                                     
-
-  [[039]{.underline}](https://www.youtube.com/watch?v=zJP03SgePDA)   What Bruce's reaction    Batman reacts to  Batman: Hush, threats to
-                                                                     exposes about Rachel's   the threat to     Bruce's personal
-                                                                     place in his life        Rachel            attachments
-
-  [[040]{.underline}](https://www.youtube.com/watch?v=zJP03SgePDA)   What changes when Joker  Joker dictates    Batman #1, Joker
-                                                                     is the one controlling   the terms in      controls the timing of
-                                                                     the pace of the          custody           his threats
-                                                                     conversation                               
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-[The Dark Knight Rises --- Bane Breaks the
-Bat](https://www.youtube.com/watch?v=l841Sof4pDc) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[041]{.underline}](https://www.youtube.com/watch?v=l841Sof4pDc)   Why Bane knows exactly   Bane addresses    Knightfall and Batman
-                                                                     how to make Bruce's      Bruce during the  #497
-                                                                     return a mistake         fight             
-
-  [[042]{.underline}](https://www.youtube.com/watch?v=l841Sof4pDc)   How the location changes The underground   Batman #497, Bane
-                                                                     Bruce's first defeat by  confrontation     confronts Bruce in the
-                                                                     Bane                                       Batcave
-
-  [[043]{.underline}](https://www.youtube.com/watch?v=l841Sof4pDc)   What Bruce's punches     Bruce tries to    Batman #497, Bane wears
-                                                                     reveal about the         overpower Bane    down Batman
-                                                                     difference between the                     
-                                                                     fighters                                   
-
-  [[044]{.underline}](https://www.youtube.com/watch?v=l841Sof4pDc)   How the broken mask      Bane damages      Batman #497, visual
-                                                                     changes the image of     Batman's mask     framing of Batman's
-                                                                     Bruce's defeat                             defeat
-
-  [[045]{.underline}](https://www.youtube.com/watch?v=l841Sof4pDc)   What the movie keeps     Bane breaks       Batman #497, the
-                                                                     from the comic's         Bruce's back      climactic panel
-                                                                     defining image                             
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# DC Comics • Bruce Wayne
-
-[The Dark Knight Rises --- Batman
-Returns](https://www.youtube.com/watch?v=NtBS2CmneNQ) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[046]{.underline}](https://www.youtube.com/watch?v=NtBS2CmneNQ)   What Bruce needs Gotham  Batman makes his  The Dark Knight Returns
-                                                                     to see when he returns   presence known    #1--2, Batman returns to
-                                                                                                                public view
-
-  [[047]{.underline}](https://www.youtube.com/watch?v=NtBS2CmneNQ)   Why Bruce signals his    Batman's public   Batman: No Man's Land
-                                                                     return instead of        signal            #1, Batman returns to a
-                                                                     keeping it secret                          cut-off Gotham
-
-  [[048]{.underline}](https://www.youtube.com/watch?v=NtBS2CmneNQ)   How the return changes   Gordon sees       No Man's Land, Batman
-                                                                     Gordon's options         evidence Batman   and Gordon reconnect
-                                                                                              is back           
-
-  [[049]{.underline}](https://www.youtube.com/watch?v=NtBS2CmneNQ)   What the city's          Gotham during     No Man's Land, isolated
-                                                                     isolation changes about  Batman's return   Gotham
-                                                                     what Batman can                            
-                                                                     accomplish                                 
-
-  [[050]{.underline}](https://www.youtube.com/watch?v=NtBS2CmneNQ)   Why taking back the      Bruce returns as  Knightfall, Knightquest
-                                                                     mantle matters after     Batman            and KnightsEnd, Bruce
-                                                                     Bane's victory                             reclaims the mantle
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# Image Comics • Mark Grayson
-
-Hold · Prime Video research leads
-
-[Invincible --- Mark's First
-Fight](https://www.youtube.com/watch?v=f0RDS3VQdrw) · Prime Video
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[051]{.underline}](https://www.youtube.com/watch?v=f0RDS3VQdrw)   What Mark thinks a first Mark enters the   Invincible #1--2, Mark's
-                                                                     fight will prove         encounter         earliest hero work
-
-  [[052]{.underline}](https://www.youtube.com/watch?v=f0RDS3VQdrw)   How the first fight      Mark's first      Invincible #1--2, early
-                                                                     exposes the difference   setback           training and mistakes
-                                                                     between power and                          
-                                                                     experience                                 
-
-  [[053]{.underline}](https://www.youtube.com/watch?v=f0RDS3VQdrw)   How Mark first realizes  Mark uses his     Invincible #1--2, early
-                                                                     what strength can do in  powers during the public heroics
-                                                                     public                   exchange          
-
-  [[054]{.underline}](https://www.youtube.com/watch?v=f0RDS3VQdrw)   What the first villain   The opponent      Invincible #1--2, Mark's
-                                                                     teaches Mark about       catches Mark off  early encounters
-                                                                     reading an opponent      guard             
-
-  [[055]{.underline}](https://www.youtube.com/watch?v=f0RDS3VQdrw)   What Mark looks like     Early appearance  Invincible #1--2, early
-                                                                     before he grows into the and body language costume and identity
-                                                                     Invincible identity                        
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-[Invincible --- Invincible Meets Allen the
-Alien](https://www.youtube.com/watch?v=_6rbebwn-I0) · Prime Video
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[056]{.underline}](https://www.youtube.com/watch?v=_6rbebwn-I0)   Why Mark treats Allen's  Mark approaches   Invincible #5, their
-                                                                     arrival as a threat      Allen             first meeting
-
-  [[057]{.underline}](https://www.youtube.com/watch?v=_6rbebwn-I0)   How the fight changes    Their first       Invincible #5,
-                                                                     when Mark can finally    conversation      communication after the
-                                                                     talk to Allen                              exchange
-
-  [[058]{.underline}](https://www.youtube.com/watch?v=_6rbebwn-I0)   Why the wrong planet     The planetary     Invincible #5, Allen's
-                                                                     matters to Mark's first  mix-up            mistake
-                                                                     space assignment                           
-
-  [[059]{.underline}](https://www.youtube.com/watch?v=_6rbebwn-I0)   What Mark learns about   Mark's assignment Invincible #5, Nolan and
-                                                                     his father's old         and Allen's       Allen's prior encounters
-                                                                     responsibilities         explanation       
-
-  [[060]{.underline}](https://www.youtube.com/watch?v=_6rbebwn-I0)   Why the meeting ends     Allen and Mark    Invincible #5, their
-                                                                     with a connection        part ways         relationship begins
-                                                                     instead of a victory                       
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# Image Comics • Mark Grayson
-
-Hold · Prime Video research leads
-
-[Invincible --- Invincible Learns Who Omni-Man Really
-Is](https://www.youtube.com/watch?v=UTYtYX1CSqA) · Prime Video
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[061]{.underline}](https://www.youtube.com/watch?v=UTYtYX1CSqA)   What Mark hears when     Nolan's account   Invincible #11--12
-                                                                     Nolan describes Viltrum  of Viltrum        
-                                                                     for the first time                         
-                                                                     truthfully                                 
-
-  [[062]{.underline}](https://www.youtube.com/watch?v=UTYtYX1CSqA)   Why Nolan expects Mark   Nolan appeals to  Invincible #11--12
-                                                                     to listen as his son     their shared      
-                                                                                              heritage          
-
-  [[063]{.underline}](https://www.youtube.com/watch?v=UTYtYX1CSqA)   What changes when Mark   Nolan's           Invincible #7 and
-                                                                     learns what happened to  explanation and   #11--12
-                                                                     the Guardians            Mark's reaction   
-
-  [[064]{.underline}](https://www.youtube.com/watch?v=UTYtYX1CSqA)   Why Nolan's account      Nolan describes   Invincible #11--12
-                                                                     makes Mark rethink his   what he expects   
-                                                                     own future               of Mark           
-
-  [[065]{.underline}](https://www.youtube.com/watch?v=UTYtYX1CSqA)   How Mark responds when   Mark answers      Invincible #11--12
-                                                                     Nolan asks him to choose Nolan             
-                                                                     a side                                     
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-[Invincible --- Invincible vs.
-Omni-Man](https://www.youtube.com/watch?v=R7N_dKZyetI) · Prime Video
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[066]{.underline}](https://www.youtube.com/watch?v=R7N_dKZyetI)   What Mark tries to       Mark reacts to    Invincible #12--13
-                                                                     protect as a family      civilians in      
-                                                                     fight becomes public     danger            
-
-  [[067]{.underline}](https://www.youtube.com/watch?v=R7N_dKZyetI)   How the setting puts     The confrontation Invincible #12--13,
-                                                                     Mark's values under a    moves through a   civilian consequences
-                                                                     different kind of        populated area    
-                                                                     pressure                                   
-
-  [[068]{.underline}](https://www.youtube.com/watch?v=R7N_dKZyetI)   What Nolan's arguments   Father and son    Invincible #12--13
-                                                                     ask Mark to give up      clash over human  
-                                                                                              lives             
-
-  [[069]{.underline}](https://www.youtube.com/watch?v=R7N_dKZyetI)   Why Mark keeps calling   Mark speaks to    Invincible #12--13
-                                                                     on his father during the Nolan amid the    
-                                                                     fight                    confrontation     
-
-  [[070]{.underline}](https://www.youtube.com/watch?v=R7N_dKZyetI)   What Mark can still      The father--son   Invincible #12--13
-                                                                     offer Nolan when he can  exchange near the 
-                                                                     no longer win            confrontation's   
-                                                                                              end               
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# Image Comics • Mark Grayson
-
-Hold · Prime Video research leads
-
-[Invincible --- Invincible Meets
-Conquest](https://www.youtube.com/watch?v=fZMHKkjvMdg) · Prime Video
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[071]{.underline}](https://www.youtube.com/watch?v=fZMHKkjvMdg)   What Conquest assumes    Conquest greets   Invincible #61, Conquest
-                                                                     Mark has been doing on   Mark              arrives
-                                                                     Earth                                      
-
-  [[072]{.underline}](https://www.youtube.com/watch?v=fZMHKkjvMdg)   Why meeting Conquest     Mark reacts to    Invincible #61
-                                                                     tests what Mark thinks   the new           
-                                                                     Earth expects of him     Viltrumite        
-
-  [[073]{.underline}](https://www.youtube.com/watch?v=fZMHKkjvMdg)   How Conquest's tone      Conquest explains Invincible #61, their
-                                                                     changes the danger of    why he came       first exchange
-                                                                     the meeting                                
-
-  [[074]{.underline}](https://www.youtube.com/watch?v=fZMHKkjvMdg)   What Mark has to decide  Mark answers the  Invincible #61
-                                                                     before either of them    challenge         
-                                                                     throws a punch                             
-
-  [[075]{.underline}](https://www.youtube.com/watch?v=fZMHKkjvMdg)   How Conquest changes the Mark faces a new  Invincible #11--12 and
-                                                                     meaning of Nolan's       representative of #61
-                                                                     earlier warning          Viltrum           
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# IDW Publishing • Leonardo
-
-[Teenage Mutant Ninja Turtles (1990) --- The Ninja Turtles' Origin
-Story](https://www.youtube.com/watch?v=KkVJ-hBNGcw) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[076]{.underline}](https://www.youtube.com/watch?v=KkVJ-hBNGcw)   What Leonardo learns     Splinter explains Mirage TMNT #1 and IDW
-                                                                     about his family from    the turtles'      TMNT #5, distinct family
-                                                                     Splinter's account       origin            origins
-
-  [[077]{.underline}](https://www.youtube.com/watch?v=KkVJ-hBNGcw)   How the movie frames Leo The brothers'     Mirage TMNT #1 and IDW
-                                                                     as one of four brothers  shared upbringing TMNT #1--5
-                                                                     before making him a                        
-                                                                     leader                                     
-
-  [[078]{.underline}](https://www.youtube.com/watch?v=KkVJ-hBNGcw)   What changes when        Splinter's own    Mirage TMNT #1 and IDW
-                                                                     Splinter is a rat before origin            TMNT #5, Splinter's
-                                                                     the mutation                               former life
-
-  [[079]{.underline}](https://www.youtube.com/watch?v=KkVJ-hBNGcw)   How the origin gives Leo Splinter links    Mirage TMNT #1 and IDW
-                                                                     a connection to human    the past to the   Leonardo Micro-Series #4
-                                                                     martial arts             turtles' training 
-
-  [[080]{.underline}](https://www.youtube.com/watch?v=KkVJ-hBNGcw)   Why the ooze matters to  Splinter          IDW TMNT #1--5 and
-                                                                     Leo's identity in two    describes the     #11--12, science and
-                                                                     continuities             mutation          reincarnation
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-[Teenage Mutant Ninja Turtles (1990) --- The Turtles vs.
-Shredder](https://www.youtube.com/watch?v=XgkwdoEvirM) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[081]{.underline}](https://www.youtube.com/watch?v=XgkwdoEvirM)   How Leo reacts to        Leo faces         Mirage TMNT #1, the
-                                                                     meeting the enemy        Shredder on the   challenge to Shredder
-                                                                     Splinter told him about  rooftop           
-
-  [[082]{.underline}](https://www.youtube.com/watch?v=XgkwdoEvirM)   What Leo does when the   Leo and the       Mirage TMNT #1, the
-                                                                     brothers' first attacks  others take turns brothers' approach
-                                                                     fail                     against Shredder  
-
-  [[083]{.underline}](https://www.youtube.com/watch?v=XgkwdoEvirM)   How Shredder uses        Shredder mentions Mirage TMNT #1, the
-                                                                     Splinter's fate to       Splinter          reason the brothers
-                                                                     unsettle Leo                               fight
-
-  [[084]{.underline}](https://www.youtube.com/watch?v=XgkwdoEvirM)   What changes when Leo's  Splinter          Mirage TMNT #1, the
-                                                                     family helps finish the  intervenes in the turtles settle the
-                                                                     fight                    rooftop           original fight
-                                                                                              confrontation     
-
-  [[085]{.underline}](https://www.youtube.com/watch?v=XgkwdoEvirM)   Why Leo's swords can't   Leo's sword       IDW TMNT #45--50, the
-                                                                     resolve the family feud  exchanges with    final Saki--Splinter
-                                                                     by themselves            Shredder          confrontation
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# IDW Publishing • Leonardo
-
-[Teenage Mutant Ninja Turtles (2014) --- April Meets the
-Turtles](https://www.youtube.com/watch?v=OLZhL2R4cfg) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[086]{.underline}](https://www.youtube.com/watch?v=OLZhL2R4cfg)   How Leo handles an       Leo addresses     Mirage TMNT #2 and IDW
-                                                                     eyewitness who now knows April             TMNT #1--5, early April
-                                                                     the team exists                            encounters
-
-  [[087]{.underline}](https://www.youtube.com/watch?v=OLZhL2R4cfg)   Why Leo sets the rules   The turtles       IDW Leonardo
-                                                                     about what April can     address secrecy   Micro-Series #4,
-                                                                     tell others                                responsibility for the
-                                                                                                                team
-
-  [[088]{.underline}](https://www.youtube.com/watch?v=OLZhL2R4cfg)   How the setting changes  First             Mirage TMNT #2, April
-                                                                     Leo's first exchange     conversation on   meets the turtles under
-                                                                     with April               the rooftop       different circumstances
-
-  [[089]{.underline}](https://www.youtube.com/watch?v=OLZhL2R4cfg)   What Leo's brothers      The group         IDW TMNT #1--5,
-                                                                     reveal before he can     interacts with    different early dynamics
-                                                                     manage the introduction  April             around April
-
-  [[090]{.underline}](https://www.youtube.com/watch?v=OLZhL2R4cfg)   How Leo's reaction shows Leo and April     Mirage TMNT #2 and IDW
-                                                                     the difference between   size each other   TMNT #1--5
-                                                                     rescuing someone and     up                
-                                                                     trusting them                              
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-[Teenage Mutant Ninja Turtles (2014) --- Elevator
-Freestyle](https://www.youtube.com/watch?v=9v-2_YOVxGw) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[091]{.underline}](https://www.youtube.com/watch?v=9v-2_YOVxGw)   What Leo's response to   Elevator rhythm   Mirage TMNT #1, the
-                                                                     the beat says about the  builds            brothers approach a
-                                                                     brothers before a fight                    confrontation
-
-  [[092]{.underline}](https://www.youtube.com/watch?v=9v-2_YOVxGw)   How the scene uses a     The group waits   IDW TMNT #29--32,
-                                                                     quiet transition to show in the elevator   downtime with the family
-                                                                     Leo as a brother                           
-
-  [[093]{.underline}](https://www.youtube.com/watch?v=9v-2_YOVxGw)   How Leonardo and         Compare the       IDW Michelangelo
-                                                                     Michelangelo handle the  brothers'         Micro-Series #2 and
-                                                                     wait differently         responses to the  Leonardo Micro-Series #4
-                                                                                              rhythm            
-
-  [[094]{.underline}](https://www.youtube.com/watch?v=9v-2_YOVxGw)   Why a short break in     The elevator      Mirage Leonardo #1,
-                                                                     tension changes how      pause before the  pacing a confrontation
-                                                                     Leo's next action reads  next encounter    
-
-  [[095]{.underline}](https://www.youtube.com/watch?v=9v-2_YOVxGw)   What a shared rhythm     Brothers build    IDW TMNT #1--4, the
-                                                                     shows about Leo's team   the beat together brothers regroup
-                                                                     without a leadership                       
-                                                                     speech                                     
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# IDW Publishing • Leonardo
-
-[Teenage Mutant Ninja Turtles 2 (2016) --- Fighting
-Krang](https://www.youtube.com/watch?v=npkzgnKAgXU) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[096]{.underline}](https://www.youtube.com/watch?v=npkzgnKAgXU)   What Leo changes when a  The team          IDW TMNT #41--44, Attack
-                                                                     fight needs all four     coordinates       on Technodrome
-                                                                     brothers                 against Krang     
-
-  [[097]{.underline}](https://www.youtube.com/watch?v=npkzgnKAgXU)   How the machine around   Leo fights aboard IDW TMNT #41--44, the
-                                                                     Krang changes Leo's      the Technodrome   machine as a strategic
-                                                                     choices                                    target
-
-  [[098]{.underline}](https://www.youtube.com/watch?v=npkzgnKAgXU)   How Leo responds when    Leo and his       IDW TMNT #17--20, Krang
-                                                                     the threat is bigger     brothers face     War
-                                                                     than the Foot            Krang             
-
-  [[099]{.underline}](https://www.youtube.com/watch?v=npkzgnKAgXU)   What teamwork lets Leo   Team attacks      IDW TMNT #41--44,
-                                                                     accomplish against a     during the Krang  coordinated opposition
-                                                                     stronger opponent        encounter         to Krang
-
-  [[100]{.underline}](https://www.youtube.com/watch?v=npkzgnKAgXU)   How the Technodrome      The fight unfolds IDW TMNT #41--44, stakes
-                                                                     changes the scale of     above New York    of activating the
-                                                                     Leo's responsibilities                     machine
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# Dark Horse Comics • Hellboy
-
-[Hellboy (2019) --- Lobster Johnson vs. the
-Nazis](https://www.youtube.com/watch?v=zZ2Gk-B-IpQ) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[101]{.underline}](https://www.youtube.com/watch?v=zZ2Gk-B-IpQ)   How the film introduces  The wartime       Hellboy: Seed of
-                                                                     Hellboy through the      ritual            Destruction #1
-                                                                     mission that summons him                   
-
-  [[102]{.underline}](https://www.youtube.com/watch?v=zZ2Gk-B-IpQ)   What adding Lobster      Lobster Johnson   Seed of Destruction #1
-                                                                     Johnson does to          interrupts the    and Lobster Johnson: The
-                                                                     Hellboy's entrance       ritual            Iron Prometheus #1--5
-
-  [[103]{.underline}](https://www.youtube.com/watch?v=zZ2Gk-B-IpQ)   Who is present when      The team responds Seed of Destruction #1,
-                                                                     Hellboy first arrives on after the ritual  the original witnesses
-                                                                     Earth                                      
-
-  [[104]{.underline}](https://www.youtube.com/watch?v=zZ2Gk-B-IpQ)   Why the summoning tells  The ritual's      Seed of Destruction #1,
-                                                                     us something about       purpose and       what Rasputin hopes to
-                                                                     Hellboy before he speaks result            summon
-
-  [[105]{.underline}](https://www.youtube.com/watch?v=zZ2Gk-B-IpQ)   How the opening sets up  The ritual and    Seed of Destruction #1
-                                                                     the difference between   the team's        and The Right Hand of
-                                                                     Hellboy's origin and his response          Doom
-                                                                     allegiance                                 
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-[Hellboy II: The Golden Army --- The Forest God
-Unleashed](https://www.youtube.com/watch?v=yAvJkoCNthU) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[106]{.underline}](https://www.youtube.com/watch?v=yAvJkoCNthU)   How the film gives       The creature      Hellboy: The Nature of
-                                                                     Hellboy a monster to     emerges into the  the Beast, a monster
-                                                                     face in public           city              hunt with different
-                                                                                                                witnesses
-
-  [[107]{.underline}](https://www.youtube.com/watch?v=yAvJkoCNthU)   What Hellboy has to      The forest god    Seed of Destruction
-                                                                     notice when a            moves through the #2--4, a contained
-                                                                     supernatural threat      street            supernatural encounter
-                                                                     appears among civilians                    
-
-  [[108]{.underline}](https://www.youtube.com/watch?v=yAvJkoCNthU)   Why Nuada's choice       Nuada unleashes   Hellboy: The Wild Hunt
-                                                                     matters to Hellboy       the forest god    #1--2, the motives
-                                                                     before the fight begins                    behind a monster
-                                                                                                                encounter
-
-  [[109]{.underline}](https://www.youtube.com/watch?v=yAvJkoCNthU)   How the creature's size  The forest god    Hellboy: The Wild Hunt
-                                                                     changes Hellboy's first  towers over the   #1--2, the giants
-                                                                     response                 street            
-
-  [[110]{.underline}](https://www.youtube.com/watch?v=yAvJkoCNthU)   How a city setting       The creature      Hellboy: The Troll
-                                                                     changes what Hellboy can disrupts the      Witch, danger in a
-                                                                     protect                  surrounding       smaller community
-                                                                                              streets           
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# Dark Horse Comics • Hellboy
-
-[Hellboy II: The Golden Army --- Killing the Forest
-God](https://www.youtube.com/watch?v=wEUwtFg7PeI) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[111]{.underline}](https://www.youtube.com/watch?v=wEUwtFg7PeI)   Why Hellboy hesitates    Nuada appeals to  Hellboy: The Nature of
-                                                                     before finishing the     Hellboy over the  the Beast, Hellboy's
-                                                                     forest god               creature          relationship to the
-                                                                                                                creature he hunts
-
-  [[112]{.underline}](https://www.youtube.com/watch?v=wEUwtFg7PeI)   What the aftermath lets  The dying         Hellboy: The Nature of
-                                                                     Hellboy see once the     creature changes  the Beast, aftermath of
-                                                                     fighting stops           the street        the hunt
-
-  [[113]{.underline}](https://www.youtube.com/watch?v=wEUwtFg7PeI)   How a threatened child   Hellboy protects  Hellboy: The Corpse,
-                                                                     changes Hellboy's        a child during    protecting a child
-                                                                     options in the fight     the encounter     through a supernatural
-                                                                                                                case
-
-  [[114]{.underline}](https://www.youtube.com/watch?v=wEUwtFg7PeI)   Why saving people        The public        Hellboy: Conqueror Worm
-                                                                     doesn't settle what they responds after    #4, Hellboy questions
-                                                                     think of Hellboy         the fight         his place in the Bureau
-
-  [[115]{.underline}](https://www.youtube.com/watch?v=wEUwtFg7PeI)   What Nuada asks Hellboy  Nuada challenges  Hellboy: Wake the Devil,
-                                                                     to admit about being a   Hellboy during    Hellboy resists a role
-                                                                     monster                  the showdown      defined by his origins
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-[Hellboy (2019) --- Baba
-Yaga](https://www.youtube.com/watch?v=xou1F4GBGBg) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[116]{.underline}](https://www.youtube.com/watch?v=xou1F4GBGBg)   How entering Baba Yaga's Hellboy enters    Hellboy: The Baba Yaga,
-                                                                     house changes who        her domain        the setting of their
-                                                                     controls the encounter                     earlier encounter
-
-  [[117]{.underline}](https://www.youtube.com/watch?v=xou1F4GBGBg)   What the house reveals   Hellboy sees the  Hellboy: The Baba Yaga
-                                                                     before Baba Yaga makes   interior          and Darkness Calls
-                                                                     her demand                                 
-
-  [[118]{.underline}](https://www.youtube.com/watch?v=xou1F4GBGBg)   Why Baba Yaga asks       The bargain and   Hellboy: The Wild Hunt,
-                                                                     Hellboy for a personal   her demand        the price of Baba Yaga's
-                                                                     price                                      aid
-
-  [[119]{.underline}](https://www.youtube.com/watch?v=xou1F4GBGBg)   How Baba Yaga turns an   The confrontation Hellboy: The Baba Yaga,
-                                                                     old injury into leverage invokes her       the origin of the grudge
-                                                                                              missing eye       
-
-  [[120]{.underline}](https://www.youtube.com/watch?v=xou1F4GBGBg)   What Hellboy's response  Hellboy answers   Hellboy: The Wild Hunt,
-                                                                     to the bargain says      Baba Yaga         how Hellboy deals with
-                                                                     about accepting help                       the bargain
-  --------------------------------------------------------------------------------------------------------------------------------------
-
-# Dark Horse Comics • Hellboy
-
-[Hellboy (2019) --- Demonic
-Apocalypse](https://www.youtube.com/watch?v=tVeQKzqE_fY) · Movieclips
-
-  --------------------------------------------------------------------------------------------------------------------------------------
-  **Short**                                                          **Video topic**          **Moment to       **Comic comparison
-                                                                                              verify**          lead**
-  ------------------------------------------------------------------ ------------------------ ----------------- ------------------------
-  [[121]{.underline}](https://www.youtube.com/watch?v=tVeQKzqE_fY)   Why drawing Excalibur    The sword and     Hellboy: The Wild Hunt
-                                                                     changes what Hellboy can transformation    and The Storm and the
-                                                                     become                                     Fury
-
-  [[122]{.underline}](https://www.youtube.com/watch?v=tVeQKzqE_fY)   How the film makes       Hellboy's         Hellboy: Wake the Devil
-                                                                     Hellboy's horns the      transformed       and The Right Hand of
-                                                                     center of the reveal     silhouette        Doom
-
-  [[123]{.underline}](https://www.youtube.com/watch?v=tVeQKzqE_fY)   How the apocalypse makes The city faces    Hellboy: The Storm and
-                                                                     Hellboy see the cost of  the consequences  the Fury #1--3
-                                                                     accepting his destiny    of the            
-                                                                                              transformation    
-
-  [[124]{.underline}](https://www.youtube.com/watch?v=tVeQKzqE_fY)   What the film asks       Broom's role in   Hellboy: Seed of
-                                                                     Hellboy to remember      the climactic     Destruction #1--2 and
-                                                                     about Broom              choice            The Storm and the Fury
-                                                                                                                #1--3
-
-  [[125]{.underline}](https://www.youtube.com/watch?v=tVeQKzqE_fY)   How rejecting a crown    Hellboy's         Hellboy: The Wild Hunt
-                                                                     changes what Hellboy can decision in the   and The Storm and the
-                                                                     do next                  apocalypse        Fury
-                                                                                              sequence          
-  --------------------------------------------------------------------------------------------------------------------------------------
+  3. Build the vertical Short   Animate original panels in countdown order. Time captions, rank numbers and narration together. Keep the supporting detail visible.                                                                            A vertical ranking cut with clear numbers, source labels and timed evidence.
+
+  4. Review the ranking         Verify all five entries, factual claims, continuity labels and the stated criterion. Check the countdown order and readability with sound on and off.                                                          A pass, revise or hold decision with the exact entry or timestamp and next owner.
+  -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Example Ranking Storyboard and Production Test
+
+Spider Man Movie Rescues Ranking Example
+
+Working topic for Short 001: Top 5 Spider-Man Movie Rescues. Rank by Peter’s personal risk, considering the danger and cost shown in each scene. Research must establish the five entries and their order before final narration.
+
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Panel              What viewers see                                                      What Kristen does
+  ------------------ --------------------------------------------------------------------- ------------------------------------------------------------------------------------------
+  1. Hook            Kristen enters beside the countdown title and criterion.              Introduces the Top 5 movie rescues and explains that personal risk determines the order.
+
+  2. Ranks 5 and 4   Original illustrations of two verified rescues with film labels.      Names each rescue and gives one evidence-based reason for its placement.
+
+  3. Ranks 3 and 2   The next verified rescues, each with a clear number and key detail.   Explains what makes each rescue rank higher under the same criterion.
+
+  4. Rank 1          The winning rescue fills the frame with its source label.             Explains why this rescue earns number 1 using the verified scene.
+
+  5. Close           The full five-entry ranking appears beside Kristen.                   Invites viewers to name the rescue they would move higher.
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+First Production Test
+
+Make a rough countdown animatic for Short 001 with temporary narration and simple original illustrations. Include the hook, entries 5 through 1 and the closing question. Check that rank numbers, source labels and reasons are readable on a phone. Do not invent final entries or scene citations before research.
+
+Round 1 Ranked Video Schedule
+
+All 125 topics below replace the previous scene-by-scene comparison slate. Topic IDs remain grouped by character for reference. Release numbers follow the five-character rotation; playlist slots run from 01 to 25 for each character.
+
+  -------------------------------------------------------------------------
+  Order             Publisher           Character         Topic IDs
+  ----------------- ------------------- ----------------- -----------------
+  1                 Marvel              Peter Parker      001–025
+
+  2                 DC Comics           Bruce Wayne       026–050
+
+  3                 Image Comics        Mark Grayson      051–075
+
+  4                 IDW Publishing      Leonardo          076–100
+
+  5                 Dark Horse Comics   Hellboy           101–125
+  -------------------------------------------------------------------------
+
+Release number = (playlist slot − 1) × 5 + character order. Releases 1–5 contain slot 01 for all five characters; releases 6–10 contain slot 02. Continue through release 125. Publishing frequency is independent of this order.
+
+Ranking Research Notes
+
+Topics are working titles rather than verified rankings. Confirm five eligible entries before scripting. State the scope, ranking criterion and spoiler coverage. Distinguish documented facts from editorial judgment. Avoid duplicate entries or overlapping claims across topics.
+
+Use Movieclips as the starting point for movie research: https://www.youtube.com/@MOVIECLIPS/featured . Record exact upload URLs and timestamps when entries are selected. A broad Top 5 topic is not source-cleared because an earlier single-scene topic had a link. For Mark Grayson, use authorized show sources and verify availability; hold an entry when its source is missing. For comic research, record series, issue, continuity and page or panel. For Leonardo, distinguish IDW from Mirage and compare the movie and IDW versions without implying direct adaptation.
+
+Character Playlists by Round
+
+Round 1 is the active ranking slate. Rounds 2–8 retain the future character plan; future topics have not been assigned. This character table intentionally contains no links.
+
+  -------------------------------------------------------------------------------------------------------------------------------------------------------
+  Round   Marvel                           DC Comics                    Image Comics                  IDW Publishing          Dark Horse Comics
+  ------- -------------------------------- ---------------------------- ----------------------------- ----------------------- ---------------------------
+  1       Spider-Man (Peter Parker)        Batman (Bruce Wayne)         Invincible (Mark Grayson)     Leonardo                Hellboy
+
+  2       Wolverine (Logan)                Superman (Clark Kent)        Spawn (Al Simmons)            Sonic the Hedgehog      The Mask (Stanley Ipkiss)
+
+  3       Captain America (Steve Rogers)   Wonder Woman (Diana)         Rick Grimes                   Raphael                 Number Five
+
+  4       Iron Man (Tony Stark)            Harley Quinn                 Omni-Man (Nolan Grayson)      Godzilla                Marv
+
+  5       Deadpool (Wade Wilson)           The Flash (Barry Allen)      Michonne                      Shredder (Oroku Saki)   Abe Sapien
+
+  6       Hulk (Bruce Banner)              Aquaman (Arthur Curry)       Witchblade (Sara Pezzini)     Knuckles the Echidna    Viktor Hargreeves
+
+  7       Thor                             Green Arrow (Oliver Queen)   Negan                         Michelangelo            Liz Sherman
+
+  8       Daredevil (Matt Murdock)         The Joker                    Atom Eve (Samantha Wilkins)   Shadow the Hedgehog     Klaus Hargreeves
+  -------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Marvel Peter Parker
+
+Spider-Man Ranked — Movies and Comics
+
+Playlist slots 01–10 rank screen moments; 11–20 rank comic moments; 21–25 rank character facts. All videos count down from 5 to 1.
+
+Screen Rankings
+
+  ---------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ -----------------------------------------------------
+  001        001       01     Top 5 Spider-Man Movie Rescues
+
+  002        006       02     Top 5 Spider-Man Movie Fights
+
+  003        011       03     Top 5 Peter Parker Movie Identity Reveals
+
+  004        016       04     Top 5 Funniest Spider-Man Movie Moments
+
+  005        021       05     Top 5 Most Emotional Peter Parker Movie Moments
+
+  006        026       06     Top 5 Spider-Man Movie Suit Debuts
+
+  007        031       07     Top 5 Smartest Peter Parker Movie Decisions
+
+  008        036       08     Top 5 Biggest Peter Parker Movie Mistakes
+
+  009        041       09     Top 5 Spider-Man Movie Team-Ups
+
+  010        046       10     Top 5 Movie Moments That Define Peter Parker
+  ---------------------------------------------------------------------------------
+
+Comic Rankings
+
+  ----------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ ------------------------------------------------------
+  011        051       11     Top 5 Spider-Man Comic Book Rescues
+
+  012        056       12     Top 5 Spider-Man Comic Book Fights
+
+  013        061       13     Top 5 Peter Parker Comic Book Sacrifices
+
+  014        066       14     Top 5 Spider-Man Comic Book Identity Reveals
+
+  015        071       15     Top 5 Peter Parker Comic Book Comebacks
+
+  016        076       16     Top 5 Spider-Man Comic Book Suit Debuts
+
+  017        081       17     Top 5 Peter Parker Comic Book Inventions
+
+  018        086       18     Top 5 Spider-Man Comic Book Team-Ups
+
+  019        091       19     Top 5 Most Emotional Peter Parker Comic Book Moments
+
+  020        096       20     Top 5 Comic Book Moments That Define Peter Parker
+  ----------------------------------------------------------------------------------
+
+Ranked Character Facts
+
+  ----------------------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ ------------------------------------------------------------------
+  021        101       21     Top 5 Most Surprising Facts About Peter Parker’s Powers
+
+  022        106       22     Top 5 Spider-Man Movie Details With Comic Book Connections
+
+  023        111       23     Top 5 Biggest Changes to Peter Parker From Comics to Movies
+
+  024        116       24     Top 5 Lesser-Known Facts About Peter Parker’s Web-Shooters
+
+  025        121       25     Top 5 Most Surprising Facts About Peter Parker’s Secret Identity
+  ----------------------------------------------------------------------------------------------
+
+DC Comics Bruce Wayne
+
+Batman Ranked — Movies and Comics
+
+Playlist slots 01–10 rank screen moments; 11–20 rank comic moments; 21–25 rank character facts. All videos count down from 5 to 1.
+
+Screen Rankings
+
+  ---------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ -----------------------------------------------------
+  026        002       01     Top 5 Batman Movie Entrances
+
+  027        007       02     Top 5 Batman Movie Fights
+
+  028        012       03     Top 5 Batman Movie Detective Moments
+
+  029        017       04     Top 5 Batman Movie Rescues
+
+  030        022       05     Top 5 Most Intimidating Batman Movie Moments
+
+  031        027       06     Top 5 Bruce Wayne Movie Sacrifices
+
+  032        032       07     Top 5 Batman Movie Gadget Uses
+
+  033        037       08     Top 5 Bruce Wayne and Alfred Movie Moments
+
+  034        042       09     Top 5 Biggest Bruce Wayne Movie Mistakes
+
+  035        047       10     Top 5 Movie Moments That Define Bruce Wayne
+  ---------------------------------------------------------------------------------
+
+Comic Rankings
+
+  ---------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ -----------------------------------------------------
+  036        052       11     Top 5 Batman Comic Book Detective Moments
+
+  037        057       12     Top 5 Batman Comic Book Fights
+
+  038        062       13     Top 5 Batman Comic Book Rescues
+
+  039        067       14     Top 5 Bruce Wayne Comic Book Sacrifices
+
+  040        072       15     Top 5 Batman Comic Book Contingency Plans
+
+  041        077       16     Top 5 Batman Comic Book Comebacks
+
+  042        082       17     Top 5 Bruce Wayne and Alfred Comic Book Moments
+
+  043        087       18     Top 5 Batman Comic Book Gadget Uses
+
+  044        092       19     Top 5 Bruce Wayne Comic Book Mentoring Moments
+
+  045        097       20     Top 5 Comic Book Moments That Define Bruce Wayne
+  ---------------------------------------------------------------------------------
+
+Ranked Character Facts
+
+  --------------------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ ----------------------------------------------------------------
+  046        102       21     Top 5 Most Surprising Facts About Bruce Wayne’s Training
+
+  047        107       22     Top 5 Batman Movie Details With Comic Book Connections
+
+  048        112       23     Top 5 Biggest Changes to Bruce Wayne From Comics to Movies
+
+  049        117       24     Top 5 Lesser-Known Facts About Batman’s Equipment
+
+  050        122       25     Top 5 Most Surprising Facts About Bruce Wayne’s Public Persona
+  --------------------------------------------------------------------------------------------
+
+Image Comics Mark Grayson
+
+Invincible Ranked — Show and Comics
+
+Playlist slots 01–10 rank screen moments; 11–20 rank comic moments; 21–25 rank character facts. All videos count down from 5 to 1.
+
+Screen Rankings
+
+  ----------------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ ------------------------------------------------------------
+  051        003       01     Top 5 Mark Grayson Fights in the Show
+
+  052        008       02     Top 5 Mark Grayson Rescues in the Show
+
+  053        013       03     Top 5 Most Emotional Mark Grayson Moments in the Show
+
+  054        018       04     Top 5 Mark Grayson Power Displays in the Show
+
+  055        023       05     Top 5 Mark Grayson Comebacks in the Show
+
+  056        028       06     Top 5 Biggest Mark Grayson Mistakes in the Show
+
+  057        033       07     Top 5 Mark Grayson and Omni-Man Confrontations in the Show
+
+  058        038       08     Top 5 Mark Grayson Team-Ups in the Show
+
+  059        043       09     Top 5 Hardest Choices Mark Grayson Faces in the Show
+
+  060        048       10     Top 5 Show Moments That Define Mark Grayson
+  ----------------------------------------------------------------------------------------
+
+Comic Rankings
+
+  ---------------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ -----------------------------------------------------------
+  061        053       11     Top 5 Mark Grayson Comic Book Fights
+
+  062        058       12     Top 5 Mark Grayson Comic Book Rescues
+
+  063        063       13     Top 5 Mark Grayson Comic Book Sacrifices
+
+  064        068       14     Top 5 Mark Grayson Comic Book Power Displays
+
+  065        073       15     Top 5 Mark Grayson Comic Book Comebacks
+
+  066        078       16     Top 5 Biggest Mark Grayson Comic Book Mistakes
+
+  067        083       17     Top 5 Mark Grayson and Omni-Man Comic Book Confrontations
+
+  068        088       18     Top 5 Mark Grayson Comic Book Team-Ups
+
+  069        093       19     Top 5 Hardest Choices Mark Grayson Faces in the Comics
+
+  070        098       20     Top 5 Comic Book Moments That Define Mark Grayson
+  ---------------------------------------------------------------------------------------
+
+Ranked Character Facts
+
+  --------------------------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ ----------------------------------------------------------------------
+  071        103       21     Top 5 Most Surprising Facts About Mark Grayson’s Powers
+
+  072        108       22     Top 5 Invincible Show Details With Comic Book Connections
+
+  073        113       23     Top 5 Biggest Changes to Mark Grayson From Comics to the Show
+
+  074        118       24     Top 5 Most Surprising Facts About Mark Grayson’s Viltrumite Heritage
+
+  075        123       25     Top 5 Lesser-Known Facts About Mark Grayson’s Suit and Identity
+  --------------------------------------------------------------------------------------------------
+
+IDW Publishing Leonardo
+
+Leonardo Ranked — Movies and Comics
+
+Playlist slots 01–10 rank screen moments; 11–20 rank comic moments; 21–25 rank character facts. All videos count down from 5 to 1.
+
+Screen Rankings
+
+  ---------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ -----------------------------------------------------
+  076        004       01     Top 5 Leonardo Movie Fights
+
+  077        009       02     Top 5 Leonardo Movie Leadership Moments
+
+  078        014       03     Top 5 Leonardo Movie Rescues
+
+  079        019       04     Top 5 Leonardo Movie Swordsmanship Moments
+
+  080        024       05     Top 5 Leonardo and Raphael Movie Conflicts
+
+  081        029       06     Top 5 Leonardo Movie Teamwork Moments
+
+  082        034       07     Top 5 Biggest Leonardo Movie Mistakes
+
+  083        039       08     Top 5 Leonardo and Splinter Movie Moments
+
+  084        044       09     Top 5 Most Emotional Leonardo Movie Moments
+
+  085        049       10     Top 5 Movie Moments That Define Leonardo
+  ---------------------------------------------------------------------------------
+
+Comic Rankings
+
+  ---------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ -----------------------------------------------------
+  086        054       11     Top 5 Leonardo Fights in IDW Comics
+
+  087        059       12     Top 5 Leonardo Leadership Moments in IDW Comics
+
+  088        064       13     Top 5 Leonardo Rescues in IDW Comics
+
+  089        069       14     Top 5 Leonardo Swordsmanship Moments in IDW Comics
+
+  090        074       15     Top 5 Leonardo and Raphael Conflicts in IDW Comics
+
+  091        079       16     Top 5 Leonardo Teamwork Moments in IDW Comics
+
+  092        084       17     Top 5 Biggest Leonardo Mistakes in IDW Comics
+
+  093        089       18     Top 5 Leonardo and Splinter Moments in IDW Comics
+
+  094        094       19     Top 5 Leonardo Comebacks in IDW Comics
+
+  095        099       20     Top 5 IDW Comic Book Moments That Define Leonardo
+  ---------------------------------------------------------------------------------
+
+Ranked Character Facts
+
+  --------------------------------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ ----------------------------------------------------------------------------
+  096        104       21     Top 5 Most Surprising Facts About Leonardo’s Training
+
+  097        109       22     Top 5 Most Interesting Differences Between Movie Leonardo and IDW Leonardo
+
+  098        114       23     Top 5 Most Surprising Facts About Leonardo’s Origin Across Versions
+
+  099        119       24     Top 5 Lesser-Known Facts About Leonardo’s Weapons Across Versions
+
+  100        124       25     Top 5 Most Interesting Facts About Leonardo’s Role Among His Brothers
+  --------------------------------------------------------------------------------------------------------
+
+Dark Horse Comics Hellboy
+
+Hellboy Ranked — Movies and Comics
+
+Playlist slots 01–10 rank screen moments; 11–20 rank comic moments; 21–25 rank character facts. All videos count down from 5 to 1.
+
+Screen Rankings
+
+  ---------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ -----------------------------------------------------
+  101        005       01     Top 5 Hellboy Movie Fights
+
+  102        010       02     Top 5 Hellboy Movie Creature Encounters
+
+  103        015       03     Top 5 Funniest Hellboy Movie Moments
+
+  104        020       04     Top 5 Hellboy Movie Rescues
+
+  105        025       05     Top 5 Hellboy Movie Displays of Strength
+
+  106        030       06     Top 5 Most Emotional Hellboy Movie Moments
+
+  107        035       07     Top 5 Hellboy Movie Acts of Defiance
+
+  108        040       08     Top 5 Hellboy Movie Teamwork Moments
+
+  109        045       09     Top 5 Hellboy Movie Supernatural Investigations
+
+  110        050       10     Top 5 Movie Moments That Define Hellboy
+  ---------------------------------------------------------------------------------
+
+Comic Rankings
+
+  ----------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ ------------------------------------------------------
+  111        055       11     Top 5 Hellboy Comic Book Fights
+
+  112        060       12     Top 5 Hellboy Comic Book Creature Encounters
+
+  113        065       13     Top 5 Funniest Hellboy Comic Book Moments
+
+  114        070       14     Top 5 Hellboy Comic Book Rescues
+
+  115        075       15     Top 5 Hellboy Comic Book Displays of Strength
+
+  116        080       16     Top 5 Most Emotional Hellboy Comic Book Moments
+
+  117        085       17     Top 5 Hellboy Comic Book Acts of Defiance
+
+  118        090       18     Top 5 Hellboy Comic Book Team-Ups
+
+  119        095       19     Top 5 Hellboy Comic Book Supernatural Investigations
+
+  120        100       20     Top 5 Comic Book Moments That Define Hellboy
+  ----------------------------------------------------------------------------------
+
+Ranked Character Facts
+
+  --------------------------------------------------------------------------------------------
+  Topic ID   Release   Slot   Working topic
+  ---------- --------- ------ ----------------------------------------------------------------
+  121        105       21     Top 5 Most Surprising Facts About Hellboy’s Origin
+
+  122        110       22     Top 5 Hellboy Movie Details With Comic Book Connections
+
+  123        115       23     Top 5 Biggest Changes to Hellboy From Comics to Movies
+
+  124        120       24     Top 5 Most Surprising Facts About Hellboy’s Right Hand of Doom
+
+  125        125       25     Top 5 Lesser-Known Facts About Hellboy’s Supernatural Heritage
+  --------------------------------------------------------------------------------------------

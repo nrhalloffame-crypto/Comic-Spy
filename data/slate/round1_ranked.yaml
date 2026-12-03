@@ -1,0 +1,1012 @@
+# Round 1, 125 ranked Shorts in release order, from the updated Content Formatting Guide (docs/plan/content_formatting_guide.md).
+# Every video counts down 5 to 1. Topics are working titles: research confirms five entries and their order first.
+slate: round-1-ranked
+source_document: Comic Spy Content Formatting Guide (updated, owner 2026-12-03)
+rule: 'Release N is episode CS-(004+N): CS-005 is release 001 (owner, 2026-12-03). Release = (slot-1)*5 + character order.'
+rotation:
+- Peter Parker
+- Bruce Wayne
+- Mark Grayson
+- Leonardo
+- Hellboy
+topics:
+- topic: '001'
+  release: 1
+  episode: CS-005
+  character: Peter Parker
+  publisher: Marvel
+  slot: 1
+  kind: screen
+  title: Top 5 Spider-Man Movie Rescues
+- topic: '026'
+  release: 2
+  episode: CS-006
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 1
+  kind: screen
+  title: Top 5 Batman Movie Entrances
+- topic: '051'
+  release: 3
+  episode: CS-007
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 1
+  kind: screen
+  title: Top 5 Mark Grayson Fights in the Show
+- topic: '076'
+  release: 4
+  episode: CS-008
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 1
+  kind: screen
+  title: Top 5 Leonardo Movie Fights
+- topic: '101'
+  release: 5
+  episode: CS-009
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 1
+  kind: screen
+  title: Top 5 Hellboy Movie Fights
+- topic: '002'
+  release: 6
+  episode: CS-010
+  character: Peter Parker
+  publisher: Marvel
+  slot: 2
+  kind: screen
+  title: Top 5 Spider-Man Movie Fights
+- topic: '027'
+  release: 7
+  episode: CS-011
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 2
+  kind: screen
+  title: Top 5 Batman Movie Fights
+- topic: '052'
+  release: 8
+  episode: CS-012
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 2
+  kind: screen
+  title: Top 5 Mark Grayson Rescues in the Show
+- topic: '077'
+  release: 9
+  episode: CS-013
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 2
+  kind: screen
+  title: Top 5 Leonardo Movie Leadership Moments
+- topic: '102'
+  release: 10
+  episode: CS-014
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 2
+  kind: screen
+  title: Top 5 Hellboy Movie Creature Encounters
+- topic: '003'
+  release: 11
+  episode: CS-015
+  character: Peter Parker
+  publisher: Marvel
+  slot: 3
+  kind: screen
+  title: Top 5 Peter Parker Movie Identity Reveals
+- topic: 028
+  release: 12
+  episode: CS-016
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 3
+  kind: screen
+  title: Top 5 Batman Movie Detective Moments
+- topic: '053'
+  release: 13
+  episode: CS-017
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 3
+  kind: screen
+  title: Top 5 Most Emotional Mark Grayson Moments in the Show
+- topic: 078
+  release: 14
+  episode: CS-018
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 3
+  kind: screen
+  title: Top 5 Leonardo Movie Rescues
+- topic: '103'
+  release: 15
+  episode: CS-019
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 3
+  kind: screen
+  title: Top 5 Funniest Hellboy Movie Moments
+- topic: '004'
+  release: 16
+  episode: CS-020
+  character: Peter Parker
+  publisher: Marvel
+  slot: 4
+  kind: screen
+  title: Top 5 Funniest Spider-Man Movie Moments
+- topic: 029
+  release: 17
+  episode: CS-021
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 4
+  kind: screen
+  title: Top 5 Batman Movie Rescues
+- topic: '054'
+  release: 18
+  episode: CS-022
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 4
+  kind: screen
+  title: Top 5 Mark Grayson Power Displays in the Show
+- topic: 079
+  release: 19
+  episode: CS-023
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 4
+  kind: screen
+  title: Top 5 Leonardo Movie Swordsmanship Moments
+- topic: '104'
+  release: 20
+  episode: CS-024
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 4
+  kind: screen
+  title: Top 5 Hellboy Movie Rescues
+- topic: '005'
+  release: 21
+  episode: CS-025
+  character: Peter Parker
+  publisher: Marvel
+  slot: 5
+  kind: screen
+  title: Top 5 Most Emotional Peter Parker Movie Moments
+- topic: '030'
+  release: 22
+  episode: CS-026
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 5
+  kind: screen
+  title: Top 5 Most Intimidating Batman Movie Moments
+- topic: '055'
+  release: 23
+  episode: CS-027
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 5
+  kind: screen
+  title: Top 5 Mark Grayson Comebacks in the Show
+- topic: 080
+  release: 24
+  episode: CS-028
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 5
+  kind: screen
+  title: Top 5 Leonardo and Raphael Movie Conflicts
+- topic: '105'
+  release: 25
+  episode: CS-029
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 5
+  kind: screen
+  title: Top 5 Hellboy Movie Displays of Strength
+- topic: '006'
+  release: 26
+  episode: CS-030
+  character: Peter Parker
+  publisher: Marvel
+  slot: 6
+  kind: screen
+  title: Top 5 Spider-Man Movie Suit Debuts
+- topic: '031'
+  release: 27
+  episode: CS-031
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 6
+  kind: screen
+  title: Top 5 Bruce Wayne Movie Sacrifices
+- topic: '056'
+  release: 28
+  episode: CS-032
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 6
+  kind: screen
+  title: Top 5 Biggest Mark Grayson Mistakes in the Show
+- topic: 081
+  release: 29
+  episode: CS-033
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 6
+  kind: screen
+  title: Top 5 Leonardo Movie Teamwork Moments
+- topic: '106'
+  release: 30
+  episode: CS-034
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 6
+  kind: screen
+  title: Top 5 Most Emotional Hellboy Movie Moments
+- topic: '007'
+  release: 31
+  episode: CS-035
+  character: Peter Parker
+  publisher: Marvel
+  slot: 7
+  kind: screen
+  title: Top 5 Smartest Peter Parker Movie Decisions
+- topic: '032'
+  release: 32
+  episode: CS-036
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 7
+  kind: screen
+  title: Top 5 Batman Movie Gadget Uses
+- topic: '057'
+  release: 33
+  episode: CS-037
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 7
+  kind: screen
+  title: Top 5 Mark Grayson and Omni-Man Confrontations in the Show
+- topic: 082
+  release: 34
+  episode: CS-038
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 7
+  kind: screen
+  title: Top 5 Biggest Leonardo Movie Mistakes
+- topic: '107'
+  release: 35
+  episode: CS-039
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 7
+  kind: screen
+  title: Top 5 Hellboy Movie Acts of Defiance
+- topic: 008
+  release: 36
+  episode: CS-040
+  character: Peter Parker
+  publisher: Marvel
+  slot: 8
+  kind: screen
+  title: Top 5 Biggest Peter Parker Movie Mistakes
+- topic: '033'
+  release: 37
+  episode: CS-041
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 8
+  kind: screen
+  title: Top 5 Bruce Wayne and Alfred Movie Moments
+- topic: 058
+  release: 38
+  episode: CS-042
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 8
+  kind: screen
+  title: Top 5 Mark Grayson Team-Ups in the Show
+- topic: 083
+  release: 39
+  episode: CS-043
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 8
+  kind: screen
+  title: Top 5 Leonardo and Splinter Movie Moments
+- topic: '108'
+  release: 40
+  episode: CS-044
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 8
+  kind: screen
+  title: Top 5 Hellboy Movie Teamwork Moments
+- topic: 009
+  release: 41
+  episode: CS-045
+  character: Peter Parker
+  publisher: Marvel
+  slot: 9
+  kind: screen
+  title: Top 5 Spider-Man Movie Team-Ups
+- topic: '034'
+  release: 42
+  episode: CS-046
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 9
+  kind: screen
+  title: Top 5 Biggest Bruce Wayne Movie Mistakes
+- topic: 059
+  release: 43
+  episode: CS-047
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 9
+  kind: screen
+  title: Top 5 Hardest Choices Mark Grayson Faces in the Show
+- topic: 084
+  release: 44
+  episode: CS-048
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 9
+  kind: screen
+  title: Top 5 Most Emotional Leonardo Movie Moments
+- topic: '109'
+  release: 45
+  episode: CS-049
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 9
+  kind: screen
+  title: Top 5 Hellboy Movie Supernatural Investigations
+- topic: '010'
+  release: 46
+  episode: CS-050
+  character: Peter Parker
+  publisher: Marvel
+  slot: 10
+  kind: screen
+  title: Top 5 Movie Moments That Define Peter Parker
+- topic: '035'
+  release: 47
+  episode: CS-051
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 10
+  kind: screen
+  title: Top 5 Movie Moments That Define Bruce Wayne
+- topic: '060'
+  release: 48
+  episode: CS-052
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 10
+  kind: screen
+  title: Top 5 Show Moments That Define Mark Grayson
+- topic: 085
+  release: 49
+  episode: CS-053
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 10
+  kind: screen
+  title: Top 5 Movie Moments That Define Leonardo
+- topic: '110'
+  release: 50
+  episode: CS-054
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 10
+  kind: screen
+  title: Top 5 Movie Moments That Define Hellboy
+- topic: '011'
+  release: 51
+  episode: CS-055
+  character: Peter Parker
+  publisher: Marvel
+  slot: 11
+  kind: comic
+  title: Top 5 Spider-Man Comic Book Rescues
+- topic: '036'
+  release: 52
+  episode: CS-056
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 11
+  kind: comic
+  title: Top 5 Batman Comic Book Detective Moments
+- topic: '061'
+  release: 53
+  episode: CS-057
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 11
+  kind: comic
+  title: Top 5 Mark Grayson Comic Book Fights
+- topic: 086
+  release: 54
+  episode: CS-058
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 11
+  kind: comic
+  title: Top 5 Leonardo Fights in IDW Comics
+- topic: '111'
+  release: 55
+  episode: CS-059
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 11
+  kind: comic
+  title: Top 5 Hellboy Comic Book Fights
+- topic: '012'
+  release: 56
+  episode: CS-060
+  character: Peter Parker
+  publisher: Marvel
+  slot: 12
+  kind: comic
+  title: Top 5 Spider-Man Comic Book Fights
+- topic: '037'
+  release: 57
+  episode: CS-061
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 12
+  kind: comic
+  title: Top 5 Batman Comic Book Fights
+- topic: '062'
+  release: 58
+  episode: CS-062
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 12
+  kind: comic
+  title: Top 5 Mark Grayson Comic Book Rescues
+- topic: 087
+  release: 59
+  episode: CS-063
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 12
+  kind: comic
+  title: Top 5 Leonardo Leadership Moments in IDW Comics
+- topic: '112'
+  release: 60
+  episode: CS-064
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 12
+  kind: comic
+  title: Top 5 Hellboy Comic Book Creature Encounters
+- topic: '013'
+  release: 61
+  episode: CS-065
+  character: Peter Parker
+  publisher: Marvel
+  slot: 13
+  kind: comic
+  title: Top 5 Peter Parker Comic Book Sacrifices
+- topic: 038
+  release: 62
+  episode: CS-066
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 13
+  kind: comic
+  title: Top 5 Batman Comic Book Rescues
+- topic: '063'
+  release: 63
+  episode: CS-067
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 13
+  kind: comic
+  title: Top 5 Mark Grayson Comic Book Sacrifices
+- topic: 088
+  release: 64
+  episode: CS-068
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 13
+  kind: comic
+  title: Top 5 Leonardo Rescues in IDW Comics
+- topic: '113'
+  release: 65
+  episode: CS-069
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 13
+  kind: comic
+  title: Top 5 Funniest Hellboy Comic Book Moments
+- topic: '014'
+  release: 66
+  episode: CS-070
+  character: Peter Parker
+  publisher: Marvel
+  slot: 14
+  kind: comic
+  title: Top 5 Spider-Man Comic Book Identity Reveals
+- topic: 039
+  release: 67
+  episode: CS-071
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 14
+  kind: comic
+  title: Top 5 Bruce Wayne Comic Book Sacrifices
+- topic: '064'
+  release: 68
+  episode: CS-072
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 14
+  kind: comic
+  title: Top 5 Mark Grayson Comic Book Power Displays
+- topic: 089
+  release: 69
+  episode: CS-073
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 14
+  kind: comic
+  title: Top 5 Leonardo Swordsmanship Moments in IDW Comics
+- topic: '114'
+  release: 70
+  episode: CS-074
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 14
+  kind: comic
+  title: Top 5 Hellboy Comic Book Rescues
+- topic: '015'
+  release: 71
+  episode: CS-075
+  character: Peter Parker
+  publisher: Marvel
+  slot: 15
+  kind: comic
+  title: Top 5 Peter Parker Comic Book Comebacks
+- topic: '040'
+  release: 72
+  episode: CS-076
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 15
+  kind: comic
+  title: Top 5 Batman Comic Book Contingency Plans
+- topic: '065'
+  release: 73
+  episode: CS-077
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 15
+  kind: comic
+  title: Top 5 Mark Grayson Comic Book Comebacks
+- topic: 090
+  release: 74
+  episode: CS-078
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 15
+  kind: comic
+  title: Top 5 Leonardo and Raphael Conflicts in IDW Comics
+- topic: '115'
+  release: 75
+  episode: CS-079
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 15
+  kind: comic
+  title: Top 5 Hellboy Comic Book Displays of Strength
+- topic: '016'
+  release: 76
+  episode: CS-080
+  character: Peter Parker
+  publisher: Marvel
+  slot: 16
+  kind: comic
+  title: Top 5 Spider-Man Comic Book Suit Debuts
+- topic: '041'
+  release: 77
+  episode: CS-081
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 16
+  kind: comic
+  title: Top 5 Batman Comic Book Comebacks
+- topic: '066'
+  release: 78
+  episode: CS-082
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 16
+  kind: comic
+  title: Top 5 Biggest Mark Grayson Comic Book Mistakes
+- topic: 091
+  release: 79
+  episode: CS-083
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 16
+  kind: comic
+  title: Top 5 Leonardo Teamwork Moments in IDW Comics
+- topic: '116'
+  release: 80
+  episode: CS-084
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 16
+  kind: comic
+  title: Top 5 Most Emotional Hellboy Comic Book Moments
+- topic: '017'
+  release: 81
+  episode: CS-085
+  character: Peter Parker
+  publisher: Marvel
+  slot: 17
+  kind: comic
+  title: Top 5 Peter Parker Comic Book Inventions
+- topic: '042'
+  release: 82
+  episode: CS-086
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 17
+  kind: comic
+  title: Top 5 Bruce Wayne and Alfred Comic Book Moments
+- topic: '067'
+  release: 83
+  episode: CS-087
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 17
+  kind: comic
+  title: Top 5 Mark Grayson and Omni-Man Comic Book Confrontations
+- topic: 092
+  release: 84
+  episode: CS-088
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 17
+  kind: comic
+  title: Top 5 Biggest Leonardo Mistakes in IDW Comics
+- topic: '117'
+  release: 85
+  episode: CS-089
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 17
+  kind: comic
+  title: Top 5 Hellboy Comic Book Acts of Defiance
+- topic: 018
+  release: 86
+  episode: CS-090
+  character: Peter Parker
+  publisher: Marvel
+  slot: 18
+  kind: comic
+  title: Top 5 Spider-Man Comic Book Team-Ups
+- topic: '043'
+  release: 87
+  episode: CS-091
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 18
+  kind: comic
+  title: Top 5 Batman Comic Book Gadget Uses
+- topic: 068
+  release: 88
+  episode: CS-092
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 18
+  kind: comic
+  title: Top 5 Mark Grayson Comic Book Team-Ups
+- topic: 093
+  release: 89
+  episode: CS-093
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 18
+  kind: comic
+  title: Top 5 Leonardo and Splinter Moments in IDW Comics
+- topic: '118'
+  release: 90
+  episode: CS-094
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 18
+  kind: comic
+  title: Top 5 Hellboy Comic Book Team-Ups
+- topic: 019
+  release: 91
+  episode: CS-095
+  character: Peter Parker
+  publisher: Marvel
+  slot: 19
+  kind: comic
+  title: Top 5 Most Emotional Peter Parker Comic Book Moments
+- topic: '044'
+  release: 92
+  episode: CS-096
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 19
+  kind: comic
+  title: Top 5 Bruce Wayne Comic Book Mentoring Moments
+- topic: 069
+  release: 93
+  episode: CS-097
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 19
+  kind: comic
+  title: Top 5 Hardest Choices Mark Grayson Faces in the Comics
+- topic: 094
+  release: 94
+  episode: CS-098
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 19
+  kind: comic
+  title: Top 5 Leonardo Comebacks in IDW Comics
+- topic: '119'
+  release: 95
+  episode: CS-099
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 19
+  kind: comic
+  title: Top 5 Hellboy Comic Book Supernatural Investigations
+- topic: '020'
+  release: 96
+  episode: CS-100
+  character: Peter Parker
+  publisher: Marvel
+  slot: 20
+  kind: comic
+  title: Top 5 Comic Book Moments That Define Peter Parker
+- topic: '045'
+  release: 97
+  episode: CS-101
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 20
+  kind: comic
+  title: Top 5 Comic Book Moments That Define Bruce Wayne
+- topic: '070'
+  release: 98
+  episode: CS-102
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 20
+  kind: comic
+  title: Top 5 Comic Book Moments That Define Mark Grayson
+- topic: 095
+  release: 99
+  episode: CS-103
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 20
+  kind: comic
+  title: Top 5 IDW Comic Book Moments That Define Leonardo
+- topic: '120'
+  release: 100
+  episode: CS-104
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 20
+  kind: comic
+  title: Top 5 Comic Book Moments That Define Hellboy
+- topic: '021'
+  release: 101
+  episode: CS-105
+  character: Peter Parker
+  publisher: Marvel
+  slot: 21
+  kind: facts
+  title: Top 5 Most Surprising Facts About Peter Parker's Powers
+- topic: '046'
+  release: 102
+  episode: CS-106
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 21
+  kind: facts
+  title: Top 5 Most Surprising Facts About Bruce Wayne's Training
+- topic: '071'
+  release: 103
+  episode: CS-107
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 21
+  kind: facts
+  title: Top 5 Most Surprising Facts About Mark Grayson's Powers
+- topic: 096
+  release: 104
+  episode: CS-108
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 21
+  kind: facts
+  title: Top 5 Most Surprising Facts About Leonardo's Training
+- topic: '121'
+  release: 105
+  episode: CS-109
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 21
+  kind: facts
+  title: Top 5 Most Surprising Facts About Hellboy's Origin
+- topic: '022'
+  release: 106
+  episode: CS-110
+  character: Peter Parker
+  publisher: Marvel
+  slot: 22
+  kind: facts
+  title: Top 5 Spider-Man Movie Details With Comic Book Connections
+- topic: '047'
+  release: 107
+  episode: CS-111
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 22
+  kind: facts
+  title: Top 5 Batman Movie Details With Comic Book Connections
+- topic: '072'
+  release: 108
+  episode: CS-112
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 22
+  kind: facts
+  title: Top 5 Invincible Show Details With Comic Book Connections
+- topic: 097
+  release: 109
+  episode: CS-113
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 22
+  kind: facts
+  title: Top 5 Most Interesting Differences Between Movie Leonardo and IDW Leonardo
+- topic: '122'
+  release: 110
+  episode: CS-114
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 22
+  kind: facts
+  title: Top 5 Hellboy Movie Details With Comic Book Connections
+- topic: '023'
+  release: 111
+  episode: CS-115
+  character: Peter Parker
+  publisher: Marvel
+  slot: 23
+  kind: facts
+  title: Top 5 Biggest Changes to Peter Parker From Comics to Movies
+- topic: 048
+  release: 112
+  episode: CS-116
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 23
+  kind: facts
+  title: Top 5 Biggest Changes to Bruce Wayne From Comics to Movies
+- topic: '073'
+  release: 113
+  episode: CS-117
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 23
+  kind: facts
+  title: Top 5 Biggest Changes to Mark Grayson From Comics to the Show
+- topic: 098
+  release: 114
+  episode: CS-118
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 23
+  kind: facts
+  title: Top 5 Most Surprising Facts About Leonardo's Origin Across Versions
+- topic: '123'
+  release: 115
+  episode: CS-119
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 23
+  kind: facts
+  title: Top 5 Biggest Changes to Hellboy From Comics to Movies
+- topic: '024'
+  release: 116
+  episode: CS-120
+  character: Peter Parker
+  publisher: Marvel
+  slot: 24
+  kind: facts
+  title: Top 5 Lesser-Known Facts About Peter Parker's Web-Shooters
+- topic: 049
+  release: 117
+  episode: CS-121
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 24
+  kind: facts
+  title: Top 5 Lesser-Known Facts About Batman's Equipment
+- topic: '074'
+  release: 118
+  episode: CS-122
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 24
+  kind: facts
+  title: Top 5 Most Surprising Facts About Mark Grayson's Viltrumite Heritage
+- topic: 099
+  release: 119
+  episode: CS-123
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 24
+  kind: facts
+  title: Top 5 Lesser-Known Facts About Leonardo's Weapons Across Versions
+- topic: '124'
+  release: 120
+  episode: CS-124
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 24
+  kind: facts
+  title: Top 5 Most Surprising Facts About Hellboy's Right Hand of Doom
+- topic: '025'
+  release: 121
+  episode: CS-125
+  character: Peter Parker
+  publisher: Marvel
+  slot: 25
+  kind: facts
+  title: Top 5 Most Surprising Facts About Peter Parker's Secret Identity
+- topic: '050'
+  release: 122
+  episode: CS-126
+  character: Bruce Wayne
+  publisher: DC Comics
+  slot: 25
+  kind: facts
+  title: Top 5 Most Surprising Facts About Bruce Wayne's Public Persona
+- topic: '075'
+  release: 123
+  episode: CS-127
+  character: Mark Grayson
+  publisher: Image Comics
+  slot: 25
+  kind: facts
+  title: Top 5 Lesser-Known Facts About Mark Grayson's Suit and Identity
+- topic: '100'
+  release: 124
+  episode: CS-128
+  character: Leonardo
+  publisher: IDW Publishing
+  slot: 25
+  kind: facts
+  title: Top 5 Most Interesting Facts About Leonardo's Role Among His Brothers
+- topic: '125'
+  release: 125
+  episode: CS-129
+  character: Hellboy
+  publisher: Dark Horse Comics
+  slot: 25
+  kind: facts
+  title: Top 5 Lesser-Known Facts About Hellboy's Supernatural Heritage

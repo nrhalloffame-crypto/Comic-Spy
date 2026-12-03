@@ -3,7 +3,7 @@
 # Step: put the on-screen source tags (owner, 2026-12-03: every fact shows its comic/movie and year) on the videos
 # already made: CS-004 (Jameson) and CS-003 (Flash, spec RK-001). No drawing and no new speech (stored clips, 1.25x).
 # Output: build/render3d/cs004/cs004_sources.mp4 and build/render3d/rk001/rk001_sources.mp4 (+ contact sheets, QC).
-# Docker's disk filled up twice (build cache): the cache is cleared first.
+# Also: CS-005 research, Gemini watches the five candidate rescue clips. Docker's disk filled up twice (build cache): the cache is cleared first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -53,6 +53,14 @@ PY
     "$OUT/${name}_sources_contact.png"
   scripts/qc.sh "$OUT/${name}_sources.mp4" --script "$OUT/script.txt" --fix-loudness || true
 }
+
+# 0. CS-005 research check: Gemini watches each candidate clip and records what happens, with timestamps.
+scripts/director_study.sh --fps 1 \
+  https://www.youtube.com/watch?v=yRhRZB-nqOU \
+  https://www.youtube.com/watch?v=nIzFnKqx_OE \
+  https://www.youtube.com/watch?v=gv2HMRw0BzM \
+  https://www.youtube.com/watch?v=1ROaKQ1yCB0 \
+  https://www.youtube.com/watch?v=0_29ZrCHe4Q || echo "clip study failed"
 
 render_one CS-004 cs004 "E1:robots E2:faints E3:mayor E4:auntmay E5:ally"
 render_one RK-001 rk001 "E1:boxing E2:fanclub E3:framed E4:roommates E5:bestman"
