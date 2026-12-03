@@ -26,7 +26,7 @@ from app.adapters.vertex import AUDIO_TOKENS_PER_SECOND, SpeechPrices
 from app.contracts.handoffs import Storyboard
 
 # Prebuilt Gemini-TTS voices (Google's labels). A mix of warm, bright and youthful voices to start from.
-VOICE_SPEED = 1.25   # owner, 2026-12-02: Kristen's recorded lines play 1.25x faster (pitch kept) in every Short
+VOICE_SPEED = 1.5    # owner, 2026-12-03: Kristen's recorded lines play 1.5x faster (pitch kept) in every Short (was 1.25x)
 
 
 def speed_up(wav: bytes, factor: float = VOICE_SPEED) -> bytes:

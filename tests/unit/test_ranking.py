@@ -49,8 +49,8 @@ def test_voice_speed_plays_lines_faster_with_the_same_pitch():
         w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / rate)))
                                for i in range(int(rate * secs))))
     wav = buf.getvalue()
-    assert VOICE_SPEED == 1.25
-    assert abs(wav_seconds(speed_up(wav)) - secs / 1.25) < 0.05
+    assert VOICE_SPEED == 1.5
+    assert abs(wav_seconds(speed_up(wav)) - secs / 1.5) < 0.05
     assert speed_up(wav, 1.0) == wav
 
 

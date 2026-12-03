@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-005 (owner, 2026-12-03): Train (#1) first frames redrawn on the scene's own wide shot so every frame matches;
-# Monument (#5) back to the first rendering's flow (web catches the elevator, students climb out of the hatch) with
-# Peter pulling them out, in his own outfit in every frame. Then re-render.
+# Step: CS-005 re-render with Kristen's voice at 1.5x (owner, 2026-12-03; was 1.25x). No drawing, no new speech (the
+# stored clips are sped up). → build/render3d/cs005/cs005.mp4
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -16,11 +15,7 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# 1. Drawings: the Train's "webs" key (refused twice last run, reworded) and the in-betweens around it; the Monument is
-# redrawn (Peter was also drawn inside the elevator as a student).
-scripts/poses.sh assets/poses/CS-005/E5.yaml --redo 'k1!' --redo 't0_1!' --redo 't0_2!' --redo 't1_1!' --redo 't1_2!' \
-  || scripts/poses.sh assets/poses/CS-005/E5.yaml || true
-scripts/poses.sh assets/poses/CS-005/E1.yaml --redo k0 || scripts/poses.sh assets/poses/CS-005/E1.yaml || FAILED_POSES=1
+# 1. No drawing.
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
   local code=$1 name=$2 seqs=$3 suffix=${4:-}
