@@ -15,13 +15,16 @@ keys:
   - at: 0.0
     pose: >-
       Outside, in daylight: the front of a speeding elevated subway train high above New York streets. Peter Parker
-      (unmasked, messy brown hair, a plain torn dark grey long-sleeved top and dark trousers) stands on the front
-      bumper of the lead car facing it, back to the track, feet braced on the rails, sparks spraying from his shoes;
-      terrified passengers press against the front window behind him. Only one Peter. Never draw a superhero costume
+      (unmasked, messy brown hair, a plain torn dark grey long-sleeved top and dark trousers) stands on the track
+      in front of the lead car with his BACK pressed against the front of the train and his face, chest and the front
+      of his body toward the viewer (shirt and trousers seen from the front, belt buckle at the front, knees bent
+      forward), feet braced on the rails ahead of him, sparks spraying from his shoes; terrified passengers press
+      against the front window behind him. Only one Peter. Never draw a superhero costume
       or mask.
   - at: 1.2
     pose: >-
-      Peter spreads both arms wide, holding dozens of thick white web lines that fan out to the brick buildings on
+      Peter, still with his back against the train and his body facing the viewer, spreads both arms wide, holding
+      dozens of thick white web lines that fan out to the brick buildings on
       both sides of the track, straining with his whole body, face twisted in effort, the train still pushing him.
   - at: 2.4
     pose: >-

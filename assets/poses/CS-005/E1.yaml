@@ -1,10 +1,10 @@
 # CS-005 rank #5 · Spider-Man: Homecoming (2017): the Chitauri core explodes inside the Washington Monument, trapping
 # Ned and their classmates in the elevator; Peter climbs the monument and catches the falling elevator (Wikipedia;
-# clip: youtube.com/watch?v=0_29ZrCHe4Q). Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
+# clip: youtube.com/watch?v=0_29ZrCHe4Q). Restaged so Peter is clearly the rescuer (owner, 2026-12-03). Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
 episode: CS-005
 panel: E1
 sequence: monument
-cast: []
+cast: [peter_parker]
 style_only: true
 base: assets/kristen/v2/sheet.png    # house-style anchor only
 duration: 3.6
@@ -13,13 +13,16 @@ keys:
   - at: 0.0
     pose: >-
       Inside the top of the Washington Monument: a damaged elevator car hangs crooked in the dark shaft, its cable
-      snapping, sparks flying. Frightened high-school students hold on to each other inside it. Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
+      snapping, sparks flying, frightened high-school students holding on to each other inside it. Above it, Peter
+      Parker (unmasked, messy brown hair, a plain dark grey long-sleeved top) clings to the shaft wall, shooting a web
+      line down at the elevator. Only one Peter. Never draw a superhero costume or mask.
   - at: 1.2
     pose: >-
-      The elevator car drops a few feet and jerks to a stop: thick white web strands from above have caught it and
-      stretch taut over the roof hatch. The students look up in amazement.
+      The elevator car drops and jerks to a stop: Peter, braced against the shaft wall, holds the taut white web line
+      with both hands, straining, the car hanging from it. The students look up at him in amazement.
   - at: 2.4
     pose: >-
-      The roof hatch is open and the students climb up and out toward the light one by one, helping each other.
+      Peter, crouched on the edge of the open roof hatch, reaches down and pulls the students up out of the elevator one
+      by one by their hands; they climb out toward the light. Peter is the one doing the rescuing.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 140, text: "THWIP!", rot: -6}
