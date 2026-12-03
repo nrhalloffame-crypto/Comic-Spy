@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: the narrator's voice is now Orus (owner, 2026-12-03: "Orus 1.5 is the way to go moving forward"), played at
-# 1.5x. Approve Orus's sample, re-voice CS-006 with him (~1 cent) and re-render. No drawing.
-# → build/render3d/cs006/cs006.mp4
+# Step: CS-006 opens by asking the viewer (owner, 2026-12-03): "Are you fan enough for these Batman entrances?"
+# Orus voices the new line (~a fraction of a cent; the other lines are reused), then re-render. No drawing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -15,11 +14,6 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 "${C[@]}" build
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
-
-# 1. Orus becomes the voice (his newest sample, read on CS-006's lines).
-ME="postgresql://${OPERATOR_LOGIN}:${OPERATOR_PASSWORD}@db:5432/comicspy"
-"${C[@]}" run --rm -T -e DATABASE_URL="$ME" cli voice approve Orus
-"${C[@]}" run --rm -T -e DATABASE_URL="$ME" cli voice list | head -2
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
   local code=$1 name=$2 seqs=$3 suffix=${4:-}
