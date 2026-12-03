@@ -70,7 +70,7 @@ FAST_ENTRY_MIN = 2.8
 FAST_TAIL = 0.22
 FAST_ONE_EXTRA = 0.5     # the number 1 lands a beat longer
 FAST_MAX_WORDS = 12      # per spoken line
-FAST_TEASE_WORDS = 10    # the opening question (owner, 2026-12-03: "Are you fan enough to know these Batman entrances?")
+FAST_TEASE_WORDS = 10    # the opening question (owner, 2026-12-03: "Are you fan enough to know these iconic Batman entrances?")
 
 
 def _check_fast(path: Path, spec: dict) -> None:
