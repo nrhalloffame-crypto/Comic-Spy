@@ -4,7 +4,7 @@
 episode: CS-005
 panel: E5
 sequence: train
-cast: [peter_parker]
+cast: []   # with his reference attached Gemini drew Peter twice (a passenger too)
 style_only: true
 base: assets/kristen/v2/sheet.png    # house-style anchor only
 duration: 3.6
@@ -20,7 +20,8 @@ keys:
       the passengers stare out in shock.
   - at: 2.4
     pose: >-
-      Inside the train, grateful passengers gently lift an exhausted, unconscious, unmasked Peter Parker above their
-      heads, seen only from the shoulders up, a passenger's coat draped over him.
+      Inside the train, grateful passengers gently lift an exhausted, unconscious young man (messy brown hair) above
+      their heads, seen only from the shoulders up, a passenger's coat draped over him. He is the only young man with
+      messy brown hair in the car.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 145, text: "SCREECH!", rot: -6}
