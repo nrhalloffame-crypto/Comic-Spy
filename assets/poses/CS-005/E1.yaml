@@ -22,7 +22,8 @@ keys:
       with both hands, straining, the car hanging from it. The students look up at him in amazement.
   - at: 2.4
     pose: >-
-      Peter, crouched on the edge of the open roof hatch, reaches down and pulls the students up out of the elevator one
-      by one by their hands; they climb out toward the light. Peter is the one doing the rescuing.
+      Peter, still clinging to the shaft wall in the same place, pulls the web line up hand over hand, hauling the
+      elevator car up toward a bright open doorway at the top of the shaft; the students inside cheer and wave up at
+      him. Nobody else is outside the elevator: Peter is the only rescuer.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 140, text: "THWIP!", rot: -6}

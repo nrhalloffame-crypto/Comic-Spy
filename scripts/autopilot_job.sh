@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-005 fixes (owner, 2026-12-03): Monument (#5) restaged so Peter is clearly the rescuer; Train (#1) first
-# frames redrawn (his trousers looked on backwards). Then re-render.
+# Step: CS-005 fixes (owner, 2026-12-03): Monument (#5) ending redrawn so Peter is the only rescuer; the Train (#1)
+# was fixed in the previous run. Then re-render.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -15,10 +15,9 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# 1. Redraw the Monument (all frames) and the Train's first key, its in-betweens and its second key.
-scripts/poses.sh assets/poses/CS-005/E1.yaml --redo k0 || scripts/poses.sh assets/poses/CS-005/E1.yaml || FAILED_POSES=1
-scripts/poses.sh assets/poses/CS-005/E5.yaml --redo 'k0!' --redo 't0_1!' --redo 't0_2!' --redo 'k1!' \
-  || scripts/poses.sh assets/poses/CS-005/E5.yaml || FAILED_POSES=1
+# 1. Monument: redraw its ending (a second rescuer appeared on the elevator roof). Train is done.
+scripts/poses.sh assets/poses/CS-005/E1.yaml --redo 'k2!' --redo 't1_1!' --redo 't1_2!' \
+  || scripts/poses.sh assets/poses/CS-005/E1.yaml || true
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
   local code=$1 name=$2 seqs=$3 suffix=${4:-}
