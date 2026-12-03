@@ -1,0 +1,27 @@
+# CS-006 rank #5 · The Dark Knight (2008): Scarecrow sells his drug to the Chechen's mob in a parking garage; Batman
+# imitators crash it, then the Batmobile (the Tumbler) smashes in and Batman takes them down; to an imitator: "I'm not
+# wearing hockey pads." (gradesaver study guide; IMDb quotes)
+episode: CS-006
+panel: E1
+sequence: garage
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Night, a concrete parking garage lit by orange lights: a gang of mobsters and a man in a burlap sack mask stand
+      around a van doing a deal, guns out, a few fake vigilantes in homemade bat costumes with hockey pads charging in.
+      No real actor likenesses: original faces.
+  - at: 1.2
+    pose: >-
+      A massive black armored military-style Batmobile (the Tumbler) smashes through the concrete wall in an explosion
+      of dust and debris; the mobsters dive away in panic.
+  - at: 2.4
+    pose: >-
+      Batman (Batman Begins-era black armored Batsuit, black bat emblem on the chest, cowl and cape) stands in front of
+      the smoking Batmobile glaring down at a fake vigilante in hockey pads, who shrinks back. No real actor likenesses: original faces.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 780, y: 520, r: 150, text: "CRASH!", rot: -6}

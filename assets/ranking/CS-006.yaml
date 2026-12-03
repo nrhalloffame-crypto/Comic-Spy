@@ -1,0 +1,22 @@
+# Release 002 · Topic 026 · Bruce Wayne playlist slot 01 (screen). The first Short in the fast format (owner,
+# 2026-12-03, after the retention research): the number 1 moment first, ~22 s, one short line each, loop ending.
+# Batman's suit is drawn (Gemini draws it; Decision 0002 allows emblems inside Shorts). Facts and sources in each pose
+# file (assets/poses/CS-006/E*.yaml).
+code: CS-006
+format: fast
+title: "TOP 5 BATMAN MOVIE ENTRANCES"
+criterion: "Ranked by how scared the bad guys get"
+tease: {from: E5, line: "Batman's scariest entrance froze a whole gang."}
+comment: "Which one is your #1?"
+slots: 5
+entries:   # counts down 5 to 1
+  - {id: E1, rank: 5, label: "Garage", emoji: "🚗", source: "The Dark Knight (2008)", source_kind: movie,
+     line: "Five. He drives through the wall. Hockey pads, not invited."}
+  - {id: E2, rank: 4, label: "Ceiling", emoji: "🦇", source: "Batman v Superman (2016)", source_kind: movie,
+     line: "Four. The cops look up. He's on the ceiling."}
+  - {id: E3, rank: 3, label: "Rooftop", emoji: "🌫️", source: "Batman (1989)", source_kind: movie,
+     line: "Three. He dangles a mugger off a roof: I'm Batman."}
+  - {id: E4, rank: 2, label: "Docks", emoji: "⚓", source: "Batman Begins (2005)", source_kind: movie,
+     line: "Two. Falcone's men vanish into the dark, one by one."}
+  - {id: E5, rank: 1, label: "Subway", emoji: "🚇", source: "The Batman (2022)", source_kind: movie,
+     line: "One. He steps out of the shadows: I'm vengeance."}

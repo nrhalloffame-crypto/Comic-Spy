@@ -92,3 +92,25 @@ def test_guide_countdown_must_run_five_to_one(tmp_path):
     bad.write_text(yaml.safe_dump(spec, allow_unicode=True), encoding="utf-8")
     with pytest.raises(Exception, match="count down"):
         load_spec(bad)
+
+
+def test_fast_format_opens_on_number_one_and_stays_short():
+    from app.control.ranking import FAST_ONE_EXTRA, FAST_TAIL
+    spec = load_spec(SPEC.parent / "CS-006.yaml")
+    assert spec["format"] == "fast" and spec["intro"] == spec["tease"]["line"]
+    assert len(spec["tease"]["line"].split()) <= 8
+    p = plan(spec, {"intro": 2.0, **{e["id"]: 2.6 for e in spec["entries"]}})
+    assert p["fast"] and p["tease"]["id"] == "E5" and p["tease"]["start"] == 0
+    assert p["entries"][0]["start"] == p["tease"]["duration"] and [e["rank"] for e in p["entries"]] == [5, 4, 3, 2, 1]
+    assert p["entries"][-1]["duration"] == pytest.approx(2.6 + FAST_TAIL + FAST_ONE_EXTRA)
+    assert "close" not in p and p["duration"] < 25
+
+
+def test_fast_format_rejects_long_lines(tmp_path):
+    import yaml
+    spec = yaml.safe_load((SPEC.parent / "CS-006.yaml").read_text(encoding="utf-8"))
+    spec["tease"]["line"] = "This is a very long opening line that nobody waits for"
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump(spec, allow_unicode=True), encoding="utf-8")
+    with pytest.raises(Exception, match="8 words"):
+        load_spec(bad)

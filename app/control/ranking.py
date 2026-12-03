@@ -34,6 +34,8 @@ class RankingError(RuntimeError):
 
 def load_spec(path: Path) -> dict:
     spec = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if spec.get("format") == "fast" and "intro" not in spec and (spec.get("tease") or {}).get("line"):
+        spec["intro"] = spec["tease"]["line"]   # the fast format's opening line is its tease
     for key in ("code", "title", "intro", "slots", "entries"):
         if key not in spec:
             raise RankingError(f"{path.name}: missing {key!r}")
@@ -49,7 +51,9 @@ def load_spec(path: Path) -> dict:
             raise RankingError(f"{path.name}: {e['id']} source_kind must be one of {', '.join(SOURCE_KINDS)}")
         if not 1 <= len(e["label"]) <= 14:
             raise RankingError(f"{path.name}: label {e['label']!r} must be 1-14 characters to fit the leaderboard")
-    if spec.get("hook_pose") or spec.get("close"):   # the guide's countdown: 5 to 1 in order, with a close
+    if spec.get("format") == "fast":
+        _check_fast(path, spec)
+    if spec.get("hook_pose") or spec.get("close") or spec.get("format") == "fast":   # the guide's countdown: 5 to 1 in order, with a close
         if [e["rank"] for e in spec["entries"]] != list(range(spec["slots"], 0, -1)):
             raise RankingError(f"{path.name}: entries must count down from {spec['slots']} to 1 in play order")
         if not spec.get("criterion"):
@@ -57,10 +61,53 @@ def load_spec(path: Path) -> dict:
     return spec
 
 
+# The fast format (owner, 2026-12-03, from the retention research and Studio data: viewers give us ~16 s, half swipe in
+# the first second, the big drop is at 3-8 s): open on the #1 moment with a 3-8 word line, count 5 to 1 with one short
+# line per entry, no leaderboard sidebar, end on a loop (the last line runs into the first), comment prompt on screen
+# only. Target 20-25 s.
+FAST_TEASE_MIN = 1.6
+FAST_ENTRY_MIN = 2.8
+FAST_TAIL = 0.22
+FAST_ONE_EXTRA = 0.5     # the number 1 lands a beat longer
+FAST_MAX_WORDS = 12      # per spoken line (the tease: 8)
+
+
+def _check_fast(path: Path, spec: dict) -> None:
+    tease = spec.get("tease") or {}
+    if not tease.get("line") or tease.get("from") not in {e["id"] for e in spec["entries"]}:
+        raise RankingError(f"{path.name}: the fast format opens on the number 1 moment: tease: {{from: <entry id>, line: ...}}")
+    if len(tease["line"].split()) > 8:
+        raise RankingError(f"{path.name}: the tease line must be 8 words or fewer (it plays in the first 2 seconds)")
+    for e in spec["entries"]:
+        if len(e["line"].split()) > FAST_MAX_WORDS:
+            raise RankingError(f"{path.name}: {e['id']} line is {len(e['line'].split())} words; the fast format allows "
+                               f"{FAST_MAX_WORDS}")
+
+
+def plan_fast(spec: dict, seconds: dict[str, float]) -> dict:
+    tease = spec["tease"]
+    t = max(FAST_TEASE_MIN, seconds["intro"] + FAST_TAIL)
+    out = {"code": spec["code"], "title": spec["title"], "slots": spec["slots"], "intro": tease["line"],
+           "intro_seconds": round(seconds["intro"], 3), "criterion": spec.get("criterion", ""), "fast": True,
+           "comment": spec.get("comment", "WHICH ONE IS YOUR #1?"),
+           "tease": {"id": tease["from"], "start": 0.0, "duration": round(t, 3)}}
+    entries = []
+    for e in spec["entries"]:
+        length = max(FAST_ENTRY_MIN, seconds[e["id"]] + FAST_TAIL) + (FAST_ONE_EXTRA if e["rank"] == 1 else 0.0)
+        entries.append({**e, "start": round(t, 3), "duration": round(length, 3), "voice_at": 0.0,
+                        "voice_seconds": round(seconds[e["id"]], 3)})
+        t += length
+    out["entries"] = entries
+    out["duration"] = round(t, 3)
+    return out
+
+
 def plan(spec: dict, seconds: dict[str, float]) -> dict:
     """Times for the render. With a hook (spec `hook_pose`), Kristen opens on screen with the title and criterion
     while she says the intro, the entries count down after it, and a close (spec `close` + `close_pose`) shows the full
     ranking beside her. Without one (the first pilots), the intro plays over the first entry."""
+    if spec.get("format") == "fast":
+        return plan_fast(spec, seconds)
     intro = seconds["intro"]
     hooked = bool(spec.get("hook_pose"))
     t = max(HOOK_MIN, intro + TAIL) if hooked else 0.0
@@ -103,6 +150,8 @@ def voice_lines(conn, gemini, spec: dict, out_dir: Path, *, prices, spend_limit:
     out_dir.mkdir(parents=True, exist_ok=True)
     speed = float(spec.get("voice_speed", VOICE_SPEED))
     lines = {"intro": spec["intro"], **{e["id"]: e["line"] for e in spec["entries"]}}
+    if spec.get("format") == "fast":
+        lines = {"intro": spec["tease"]["line"], **{e["id"]: e["line"] for e in spec["entries"]}}  # the tease is the opening line
     if spec.get("close"):
         lines["close"] = spec["close"]
     seconds: dict[str, float] = {}

@@ -1,0 +1,26 @@
+# CS-006 rank #3 · Batman (1989): two muggers split their loot on a rooftop; Batman descends behind them, takes one
+# down, dangles the other over the edge and tells him to spread the word. "What are you?" "I'm Batman." (Fortress of
+# Solitude; Batman Wiki)
+episode: CS-006
+panel: E3
+sequence: rooftop
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A Gotham rooftop at night in thick fog, gothic towers behind: two nervous muggers in cheap jackets count stolen
+      money; behind them a huge dark winged shape drops silently out of the fog. No real actor likenesses: original faces.
+  - at: 1.2
+    pose: >-
+      Batman (classic 1989-style black Batsuit with the black bat in a yellow oval on the chest, black cowl with short
+      ears, long scalloped cape) knocks one mugger flat and grabs the other by the collar. No real actor likenesses: original faces.
+  - at: 2.4
+    pose: >-
+      Batman dangles the terrified mugger over the edge of the roof by his collar, leaning in close to his face, the
+      city far below.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 780, y: 520, r: 140, text: "WHAM!", rot: -6}

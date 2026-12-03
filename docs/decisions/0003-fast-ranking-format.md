@@ -1,0 +1,20 @@
+# 0003: The fast Ranking format (owner, 2026-12-03)
+
+## Why
+Studio data for CS-001 and CS-002: about 48-50% stayed to watch (half swiped away in the first second), the retention
+graph holds about 3 s, then falls to about 45% by second 8, then leaks to about 10% by the end; average view duration
+16-17 s on 40-44 s Shorts (40-42% viewed). The youtube-video-skills research (yt_research.py, 2026-12-03) found the
+Spider-Man Shorts that win this month mostly run 5-30 s; the biggest outlier, a ranking, ran 26 s (about 5 s an entry).
+ScriptForge's channel data: openings that set a scene before the viewer is in it keep 35-37%; openings in the moment
+keep 65-76%.
+
+## The format (assets/ranking/<CODE>.yaml with `format: fast`)
+- Second 0: the number 1 moment's peak frame and a line of 8 words or fewer that confirms the title (`tease`).
+- Count down 5 to 1, one line of 12 words or fewer per entry, about 3 s each; number 1 holds half a second longer.
+- A big rank badge per entry instead of the leaderboard sidebar; the source tag (title and year) and the
+  reconstruction label stay; captions stay.
+- No closing segment: the comment prompt is on-screen text only in the last 1.6 s, and the video ends on number 1's
+  last frame, which is the tease frame, so the replay loops.
+- Kristen is voice only (1.5x). Target length 20-25 s.
+
+Measured against: stayed-to-watch above 50% and average percentage viewed above 60% (check in Studio a day after).

@@ -1,0 +1,27 @@
+# CS-006 rank #4 · Batman v Superman: Dawn of Justice (2016): Batman's first appearance, braced silently in the corner of
+# a ceiling above a victim while the police search the house, then dodging their bullets and vanishing; played like a
+# horror movie (We Got This Covered; ComicBook.com; Screen Rant).
+episode: CS-006
+panel: E2
+sequence: ceiling
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A dark, run-down house at night: two police officers with flashlights step carefully into a room, beams sweeping
+      the walls. The top corner of the ceiling is in deep shadow. No real actor likenesses: original faces.
+  - at: 1.2
+    pose: >-
+      One officer points his flashlight up: in the top corner of the ceiling, Batman (bulky grey Batsuit with a large
+      black bat emblem, black cowl and cape) is braced spread-eagle like a bat, perfectly still, white eyes staring
+      down. The officers freeze in terror. No real actor likenesses: original faces.
+  - at: 2.4
+    pose: >-
+      Batman drops from the ceiling and crashes out through the window in a shower of glass, cape spreading, as the
+      officers stumble backward.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 560, r: 140, text: "GASP!", rot: 6}

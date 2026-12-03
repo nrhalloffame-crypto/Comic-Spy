@@ -28,6 +28,11 @@ export type RankingProps = {
   criterion?: string;    // "Ranked by Peter's personal risk": shown in the hook and the close
   hook?: KristenPart;
   close?: KristenPart;
+  // The fast format (owner, 2026-12-03, retention): open on the number 1 moment, a big rank badge per entry instead of
+  // the leaderboard, the comment prompt on screen only, and a loop (the last frame is the first frame).
+  fast?: boolean;
+  tease?: {id: string; start: number; duration: number};
+  comment?: string;
 };
 
 export const RANKING_DEFAULT: RankingProps = {
@@ -47,12 +52,12 @@ const fit = (m: PoseManifest, span: number): PoseManifest => {
 const outBack = (k: number) => 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2);
 
 /** The title, as a tilted yellow comic caption box with an off-register red plate. */
-const TitleBox: React.FC<{text: string}> = ({text}) => (
+const TitleBox: React.FC<{text: string; size?: number}> = ({text, size = 58}) => (
   <div style={{position: 'absolute', left: 40, right: 40, top: 46, display: 'flex', justifyContent: 'center'}}>
     <div style={{position: 'relative', transform: 'rotate(-1.5deg)'}}>
       <div style={{position: 'absolute', inset: 0, background: RED, transform: 'translate(9px, 8px)'}} />
       <div style={{position: 'relative', background: YEL, border: `6px solid ${INK}`, padding: '10px 26px 6px',
-        fontFamily: LETTERING, fontSize: 58, lineHeight: 1.02, color: INK, textAlign: 'center', letterSpacing: 1.5}}>
+        fontFamily: LETTERING, fontSize: size, lineHeight: 1.02, color: INK, textAlign: 'center', letterSpacing: 1.5}}>
         {text}
       </div>
     </div>
@@ -128,6 +133,37 @@ const NumberOne: React.FC<{e: RankEntry; t: number}> = ({e, t}) => {
   );
 };
 
+/** Fast format: a big "#5" badge that slams in at the start of each entry and stays, top left under the title. */
+const BigRank: React.FC<{e: RankEntry; t: number}> = ({e, t}) => {
+  const since = t - e.start;
+  const k = clamp(since / 0.16, 0, 1);
+  const s = 1.6 - 0.6 * outBack(k);
+  const one = e.rank === 1;
+  return (
+    <div style={{position: 'absolute', left: 34, top: 168, transform: `rotate(-6deg) scale(${s})`, transformOrigin: 'left top',
+      fontFamily: LETTERING, fontSize: one ? 190 : 160, lineHeight: 1, color: one ? YEL : '#ffffff',
+      WebkitTextStroke: `14px ${INK}`, paintOrder: 'stroke fill', textShadow: '0 10px 0 rgba(0,0,0,0.45)'}}>
+      #{e.rank}
+    </div>
+  );
+};
+
+/** Fast format: the comment prompt as on-screen text only, in the last 1.6 s (the audio loops instead). */
+const CommentCard: React.FC<{text: string; t: number; end: number}> = ({text, t, end}) => {
+  const since = t - (end - 1.6);
+  if (since < 0) return null;
+  const k = clamp(since / 0.18, 0, 1);
+  return (
+    <div style={{position: 'absolute', left: 0, right: 0, top: 1230, display: 'flex', justifyContent: 'center',
+      transform: `scale(${0.7 + 0.3 * outBack(k)})`, opacity: k}}>
+      <div style={{background: YEL, border: `5px solid ${INK}`, padding: '8px 22px 4px', transform: 'rotate(-1.5deg)',
+        fontFamily: LETTERING, fontSize: 46, color: INK, letterSpacing: 1, whiteSpace: 'nowrap'}}>
+        💬 {text.toUpperCase()}
+      </div>
+    </div>
+  );
+};
+
 /** Original illustrations of film and comic moments are labelled as reconstructions (the guide). */
 const Reconstruction: React.FC = () => (
   <div style={{position: 'absolute', right: 30, top: 1384, fontFamily: LETTERING, fontSize: 24, letterSpacing: 1.5,
@@ -189,12 +225,24 @@ export const Ranking: React.FC<RankingProps> = (p) => {
     </Sequence>
     );
   };
+  const teaseEntry = p.tease ? p.entries.find((e) => e.id === p.tease!.id) : undefined;
+  const teaseManifest = teaseEntry ? (() => {
+    const last = teaseEntry.manifest.frames[teaseEntry.manifest.frames.length - 1];
+    return {...teaseEntry.manifest, duration: p.tease!.duration, frames: [{...last, at: 0}], fx: []};
+  })() : undefined;
+  const current = p.entries.find((e) => t >= e.start && t < e.start + e.duration);
   const inHook = p.hook && t < p.hook.start + p.hook.duration;
   const inClose = p.close && t >= p.close.start;
   const critK = inHook ? clamp((t - 0.35) / 0.25, 0, 1) : inClose ? clamp((t - p.close!.start - 0.2) / 0.25, 0, 1) : 0;
   return (
     <AbsoluteFill style={{background: '#111'}}>
       {kristen(p.hook)}
+      {p.tease && teaseEntry && teaseManifest ? (
+        <Sequence from={0} durationInFrames={f(p.tease.duration)} name="Tease (#1)">
+          <AbsoluteFill><Poses m={teaseManifest} dir={teaseEntry.dir} comic /></AbsoluteFill>
+          <Audio src={asset(`${p.dir}/sfx_impact.wav`)} volume={0.55} />
+        </Sequence>
+      ) : null}
       {p.entries.map((e0) => ({...e0, manifest: fit(e0.manifest, e0.duration)})).map((e) => (
         <Sequence key={e.id} from={f(e.start)} durationInFrames={f(e.duration)} name={`#${e.rank} ${e.label}`}>
           <AbsoluteFill>
@@ -217,14 +265,16 @@ export const Ranking: React.FC<RankingProps> = (p) => {
       {kristen(p.close)}
       <Audio src={asset(`${p.dir}/voice/intro.wav`)} />
       {/* a soft dark band behind the leaderboard so labels read over any drawing */}
-      {(!p.hook || t >= firstEntry) ? (
+      {!p.fast && (!p.hook || t >= firstEntry) ? (
         <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(0,0,0,0.38) 0px, rgba(0,0,0,0.18) 380px, rgba(0,0,0,0) 560px)'}} />
       ) : null}
-      {(!p.hook || t >= firstEntry) ? <Leaderboard entries={p.entries} slots={p.slots} t={t} /> : null}
-      <TitleBox text={p.title} />
+      {!p.fast && (!p.hook || t >= firstEntry) ? <Leaderboard entries={p.entries} slots={p.slots} t={t} /> : null}
+      <TitleBox text={p.title} size={p.fast ? 46 : 58} />
+      {p.fast && current ? <BigRank e={current} t={t} /> : null}
+      {p.fast ? <CommentCard text={p.comment ?? 'Which one is your #1?'} t={t} end={p.duration} /> : null}
       {p.criterion && critK > 0 ? <Criterion text={p.criterion} k={critK} /> : null}
       {inEntries ? <SourceTag entries={p.entries} t={t} /> : null}
-      {inEntries && p.hook ? <Reconstruction /> : null}
+      {inEntries && (p.hook || p.fast) ? <Reconstruction /> : null}
       {winner && p.hook ? <NumberOne e={winner} t={t} /> : null}
       <Captions chunks={chunks} y={() => 1500} />
       {cut !== undefined ? <AbsoluteFill style={{background: '#fffbe8', opacity: interpolate(t - cut, [0, 2 / fps], [0.6, 0])}} /> : null}

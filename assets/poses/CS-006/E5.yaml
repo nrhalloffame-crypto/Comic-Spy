@@ -1,0 +1,27 @@
+# CS-006 rank #1 · The Batman (2022): on Halloween a subway gang in skeleton face paint corners a man on a platform;
+# footsteps echo, Batman steps out of the shadows, beats the gang down and tells their leader "I'm vengeance."
+# (Batman Universe Wiki; Den of Geek; Looper). Played as a tease at second 0 (its last frame) and as the loop's last frame.
+episode: CS-006
+panel: E5
+sequence: subway
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A dim, graffiti-covered subway platform at night: a gang of thugs with white-and-black skeleton face paint
+      surround a frightened man in a suit. Down the platform, out of a pitch-black tunnel shadow, two red eyes of light
+      and the outline of armored boots appear. No real actor likenesses: original faces.
+  - at: 1.2
+    pose: >-
+      The gang turns, startled: Batman (dark armored Batsuit with a large matte bat emblem made of metal on the chest,
+      heavy cowl, long cape) steps out of the shadows into the flickering light, fists clenched. No real actor likenesses: original faces.
+  - at: 2.4
+    pose: >-
+      Batman stands over the gang, who lie beaten on the platform, and leans close to their leader's painted face; the
+      lights flicker red. No real actor likenesses: original faces.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 560, r: 140, text: "STOMP", rot: -6}
