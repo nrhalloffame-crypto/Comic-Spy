@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-006 "Top 5 Batman Movie Entrances" (release 002), the first Short in the fast format (owner, 2026-12-03):
-# draw the five entrances, voice (1.5x), render, contact sheet, QC → build/render3d/cs006/cs006.mp4
+# Step: CS-006 "Top 5 Batman Movie Entrances" (release 002), fast format: Rooftop ending redrawn, voice (1.5x), render, contact sheet, QC → build/render3d/cs006/cs006.mp4
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -15,12 +14,11 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# 1. Drawings. A refused sequence is retried once; the run stops if one still fails.
-rm -rf build/poses/CS-006/E12_suittest
-for e in E1 E2 E3 E4 E5; do
-  echo "== poses $e"
-  scripts/poses.sh "assets/poses/CS-006/$e.yaml" || scripts/poses.sh "assets/poses/CS-006/$e.yaml" || FAILED_POSES=1
-done
+# 1. Drawings: the Rooftop's ending redrawn (the knocked-down mugger appeared twice; the dangle was missing); the
+# other entries are kept.
+scripts/poses.sh assets/poses/CS-006/E3.yaml --redo 'k2!' --redo 't1_1!' --redo 't1_2!' \
+  || scripts/poses.sh assets/poses/CS-006/E3.yaml || FAILED_POSES=1
+for e in E1 E2 E4 E5; do scripts/poses.sh "assets/poses/CS-006/$e.yaml" || FAILED_POSES=1; done
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
   local code=$1 name=$2 seqs=$3 suffix=${4:-}

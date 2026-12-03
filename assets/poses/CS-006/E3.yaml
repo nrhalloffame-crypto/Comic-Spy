@@ -20,7 +20,8 @@ keys:
       ears, long scalloped cape) knocks one mugger flat and grabs the other by the collar. No real actor likenesses: original faces.
   - at: 2.4
     pose: >-
-      Batman dangles the terrified mugger over the edge of the roof by his collar, leaning in close to his face, the
-      city far below.
+      Batman stands at the very edge of the roof holding the mugger in the green jacket out over the drop by his
+      collar, the man's feet dangling above the street far below, Batman leaning in close to his terrified face. The
+      other mugger (brown jacket) still lies knocked out on the roof; there are only these two muggers, nobody else.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 780, y: 520, r: 140, text: "WHAM!", rot: -6}
