@@ -7,8 +7,8 @@ title: "RANKING FLASH THOMPSON'S WILDEST COMIC BOOK MOMENTS"
 intro: "Ranking Flash Thompson's wildest comic book moments."
 slots: 5
 entries:   # in the order they play
-  - {id: E1, rank: 5, label: "Boxing", emoji: "🥊", line: "Number five. He boxes Puny Parker, and can't land a single punch."}
-  - {id: E2, rank: 3, label: "Fan club", emoji: "🤡", line: "Three. He starts a Spider-Man fan club. The Green Goblin crashes it."}
-  - {id: E3, rank: 4, label: "Framed", emoji: "😳", line: "Four. The Hobgoblin frames him as the Hobgoblin."}
-  - {id: E4, rank: 2, label: "Roommates", emoji: "🏠", line: "Two. When everyone turns Peter away, Flash lets him move in."}
-  - {id: E5, rank: 1, label: "Best man", emoji: "🥹", line: "And number one. The bully becomes Peter's best man."}
+  - {id: E1, rank: 5, label: "Boxing", emoji: "🥊", line: "Number five. He boxes Puny Parker, and can't land a single punch.", source: "The Amazing Spider-Man #8 (1964)"}
+  - {id: E2, rank: 3, label: "Fan club", emoji: "🤡", line: "Three. He starts a Spider-Man fan club. The Green Goblin crashes it.", source: "The Amazing Spider-Man #17 (1964)"}
+  - {id: E3, rank: 4, label: "Framed", emoji: "😳", line: "Four. The Hobgoblin frames him as the Hobgoblin.", source: "The Amazing Spider-Man #276 (1986)"}
+  - {id: E4, rank: 2, label: "Roommates", emoji: "🏠", line: "Two. When everyone turns Peter away, Flash lets him move in.", source: "The Amazing Spider-Man #138 (1974)"}
+  - {id: E5, rank: 1, label: "Best man", emoji: "🥹", line: "And number one. The bully becomes Peter's best man.", source: "The Amazing Spider-Man Annual #21 (1987)"}

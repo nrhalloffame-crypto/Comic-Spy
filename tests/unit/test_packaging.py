@@ -21,8 +21,8 @@ def test_cards_file_is_complete_and_approved():
     data = yaml.safe_load(packaging.CARDS.read_text())
     assert data["status"] == "approved" and data["max_title_chars"] == 55     # editor, 2026-11-24
     ids = [c["id"] for c in data["cards"]]
-    assert ids == [f"PK-{i:02d}" for i in range(1, 13)]
-    assert [c["id"] for c in packaging.cards()] == ids  # PK-08..12 approved by the owner, 2026-12-02
+    assert ids == [f"PK-{i:02d}" for i in range(1, 14)]
+    assert [c["id"] for c in packaging.cards()] == ids  # PK-08..12 approved 2026-12-02, PK-13 2026-12-03 (owner)
     for c in data["cards"]:
         assert all(c[k] for k in ("title", "principle", "agent2", "agent4", "done_wrong", "sources"))
 

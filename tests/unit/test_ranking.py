@@ -1,3 +1,4 @@
+import re
 """Ranking Shorts (app/control/ranking.py): spec checks and timing, no network."""
 from pathlib import Path
 
@@ -51,3 +52,20 @@ def test_voice_speed_plays_lines_faster_with_the_same_pitch():
     assert VOICE_SPEED == 1.25
     assert abs(wav_seconds(speed_up(wav)) - secs / 1.25) < 0.05
     assert speed_up(wav, 1.0) == wav
+
+
+def test_every_entry_needs_a_source_with_its_year(tmp_path):
+    import pytest, yaml
+    from app.control.ranking import RankingError
+    spec = yaml.safe_load(SPEC.read_text(encoding="utf-8"))
+    for e in spec["entries"]:
+        assert re.search(r"(19|20)\d{2}", e["source"])
+    spec["entries"][0]["source"] = "The Amazing Spider-Man #25"   # no year
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump(spec), encoding="utf-8")
+    with pytest.raises(RankingError, match="source with its year"):
+        load_spec(bad)
+    spec["entries"][0]["source"] = "Spider-Man (2002)"
+    spec["entries"][0]["source_kind"] = "movie"
+    bad.write_text(yaml.safe_dump(spec), encoding="utf-8")
+    assert load_spec(bad)["entries"][0]["source_kind"] == "movie"

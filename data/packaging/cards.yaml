@@ -102,3 +102,11 @@ cards:
     agent4: "The description's first two lines name the character, the film and the comic issue."
     done_wrong: "A description that opens with 'Thanks for watching!'"
     sources: "bright-kit ScriptForge (search check, after yt-seo's query test)"
+  - id: PK-13
+    status: approved   # owner, 2026-12-03
+    title: "Every fact names its source and year"
+    principle: "Fans check and argue; a fact that shows where it comes from (the comic issue and year, or the movie or show and its release year) is trusted, easy to look up, and invites 'I remember that issue!' comments."
+    agent2: "For every fact in the script, give its source with the year: comic title and issue with the publication year (The Amazing Spider-Man #25 (1965)), or the movie or show title with its release year (Spider-Man (2002)). It is shown on screen while that fact plays, and the description lists the facts with their sources."
+    agent4: "Each fact on screen carries its source and year, and the source matches the research brief; the description lists them."
+    done_wrong: "A ranking entry that says 'he becomes mayor' with no issue or year anywhere in the Short or its description."
+    sources: "owner's request, 2026-12-03"

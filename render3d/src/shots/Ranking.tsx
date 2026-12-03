@@ -13,6 +13,7 @@ const EMOJI = "'Noto Color Emoji', 'Apple Color Emoji', sans-serif";
 
 export type RankEntry = {
   id: string; rank: number; label: string; emoji: string; line: string;
+  source?: string; source_kind?: 'comic' | 'movie' | 'tv';   // where the fact comes from, with its year
   start: number; duration: number; voice_at: number; voice_seconds: number;
   manifest: PoseManifest; dir: string;
 };
@@ -81,6 +82,30 @@ const Leaderboard: React.FC<{entries: RankEntry[]; slots: number; t: number}> = 
   );
 };
 
+/** Where the current entry's fact comes from (comic issue and year, or film/show and year): a small white comic
+ *  caption that slaps in when the entry starts and stays while it plays (owner, 2026-12-03). */
+const SOURCE_ICON = {comic: '📖', movie: '🎬', tv: '📺'} as const;
+const SourceTag: React.FC<{entries: RankEntry[]; t: number}> = ({entries, t}) => {
+  const e = entries.find((x) => t >= x.start && t < x.start + x.duration);
+  if (!e || !e.source) return null;
+  const k = clamp((t - e.start - 0.1) / 0.18, 0, 1);
+  const s = k < 1 ? 0.6 + 0.4 * outBack(k) : 1;
+  return (
+    <div style={{position: 'absolute', left: 0, right: 0, top: 1318, display: 'flex', justifyContent: 'center',
+      opacity: k > 0 ? 1 : 0}}>
+      <div style={{position: 'relative', transform: `rotate(1deg) scale(${s})`}}>
+        <div style={{position: 'absolute', inset: 0, background: INK, transform: 'translate(6px, 6px)'}} />
+        <div style={{position: 'relative', background: '#fffdf4', border: `5px solid ${INK}`, padding: '6px 20px 2px',
+          fontFamily: LETTERING, fontSize: e.source.length > 40 ? 32 : 40, color: INK, letterSpacing: 1, whiteSpace: 'nowrap',
+          display: 'flex', alignItems: 'center', gap: 12}}>
+          <span style={{fontFamily: EMOJI, fontSize: 34, lineHeight: 1}}>{SOURCE_ICON[e.source_kind ?? 'comic']}</span>
+          {e.source.toUpperCase()}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const Ranking: React.FC<RankingProps> = (p) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -116,6 +141,7 @@ export const Ranking: React.FC<RankingProps> = (p) => {
       <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(0,0,0,0.38) 0px, rgba(0,0,0,0.18) 380px, rgba(0,0,0,0) 560px)'}} />
       <Leaderboard entries={p.entries} slots={p.slots} t={t} />
       <TitleBox text={p.title} />
+      <SourceTag entries={p.entries} t={t} />
       <Captions chunks={chunks} y={() => 1500} />
       {cut ? <AbsoluteFill style={{background: '#fffbe8', opacity: interpolate(t - cut.start, [0, 2 / fps], [0.6, 0])}} /> : null}
     </AbsoluteFill>

@@ -5,8 +5,8 @@ title: "RANKING J. JONAH JAMESON'S WILDEST COMIC BOOK MOMENTS"
 intro: "Ranking J. Jonah Jameson's wildest comic book moments."
 slots: 5
 entries:   # in the order they play
-  - {id: E1, rank: 5, label: "Robots", emoji: "🤖", line: "Number five. He pays for giant robots to hunt Spider-Man."}
-  - {id: E2, rank: 3, label: "Faints", emoji: "😵", line: "Three. Peter Parker unmasks to the world, and Jonah faints."}
-  - {id: E3, rank: 4, label: "Mayor", emoji: "🎉", line: "Four. The man who hates Spider-Man becomes mayor of New York."}
-  - {id: E4, rank: 2, label: "Aunt May", emoji: "💍", line: "Two. His father marries Peter's Aunt May."}
-  - {id: E5, rank: 1, label: "Ally", emoji: "🤝", line: "And number one. Peter tells Jonah he's Spider-Man, and Jonah takes his side."}
+  - {id: E1, rank: 5, label: "Robots", emoji: "🤖", line: "Number five. He pays for giant robots to hunt Spider-Man.", source: "The Amazing Spider-Man #25 (1965)"}
+  - {id: E2, rank: 3, label: "Faints", emoji: "😵", line: "Three. Peter Parker unmasks to the world, and Jonah faints.", source: "Civil War (2006)"}
+  - {id: E3, rank: 4, label: "Mayor", emoji: "🎉", line: "Four. The man who hates Spider-Man becomes mayor of New York.", source: "The Amazing Spider-Man #591 (2009)"}
+  - {id: E4, rank: 2, label: "Aunt May", emoji: "💍", line: "Two. His father marries Peter's Aunt May.", source: "The Amazing Spider-Man #600 (2009)"}
+  - {id: E5, rank: 1, label: "Ally", emoji: "🤝", line: "And number one. Peter tells Jonah he's Spider-Man, and Jonah takes his side.", source: "Peter Parker: The Spectacular Spider-Man #6 (2017)"}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step (3rd run: E5 only; E4 is fixed): CS-004 "Ranking J. Jonah Jameson's Wildest Comic Book Moments", start to finish: Jameson's reference sheet
-# (E6), the five entries (E1-E5), Kristen's lines at 1.25x, render, contact sheet and QC → build/render3d/cs004/
+# Step: preview of the on-screen source tags (owner, 2026-12-03: every fact shows its comic/movie and year) on
+# CS-004. No drawing, no new speech. Output: build/render3d/cs004/cs004_sources.mp4 (the approved cs004.mp4 is kept).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -12,12 +12,8 @@ C=(docker compose -f infra/compose.yaml --profile tools)
 F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local -v error -y)
 seq_of() { case $1 in E1) echo robots;; E2) echo faints;; E3) echo mayor;; E4) echo auntmay;; E5) echo ally;; esac; }
 
-# 1. Poses: E1-E3 are kept. E4's last key had a second Peter: redraw it and the two in-betweens before it. E5 was
-# refused twice (IMAGE_PROHIBITED_CONTENT); reworded as a friendly diner scene and drawn fresh.
-cp build/poses/CS-004/E6_jameson/k0.png "$OUT/jameson_ref.png"
-scripts/poses.sh assets/poses/CS-004/E5.yaml || scripts/poses.sh assets/poses/CS-004/E5.yaml
-
-# 2. Kristen's lines (1.25x) and the timing plan.
+# 2. Kristen's lines (1.25x, stored clips) and the timing plan, which now carries each entry's source.
+"${C[@]}" build
 "${C[@]}" run --rm -T -v "$PWD/assets/ranking:/app/assets/ranking:ro" render ranking voice /app/assets/ranking/CS-004.yaml
 rm -f "$EP/voice/"*.wav
 cp build/ranking/CS-004/voice/intro.wav build/ranking/CS-004/voice/E?.wav "$EP/voice/"
@@ -56,8 +52,8 @@ PY
 # 5. Render, contact sheet, QC.
 start=$(date +%s)
 docker compose -f infra/compose.yaml --profile render3d run --rm -T render3d render src/index.ts Ranking \
-  out/cs004/cs004.mp4 --props="$props" --log=error
+  out/cs004/cs004_sources.mp4 --props="$props" --log=error
 echo "render: $(( $(date +%s) - start ))s"
-"${F[@]}" -i "$OUT/cs004.mp4" -vf "select='not(mod(n\,30))',scale=216:-1,tile=8x3" -frames:v 1 "$OUT/cs004_contact.png"
-scripts/qc.sh "$OUT/cs004.mp4" --script "$OUT/script.txt" --fix-loudness || true
+"${F[@]}" -i "$OUT/cs004_sources.mp4" -vf "select='not(mod(n\,30))',scale=216:-1,tile=8x3" -frames:v 1 "$OUT/cs004_sources_contact.png"
+scripts/qc.sh "$OUT/cs004_sources.mp4" --script "$OUT/script.txt" --fix-loudness || true
 ls -la "$OUT"

@@ -1,7 +1,8 @@
 """Ranking Shorts (owner's pilot, 2026-12-02): a leaderboard down the left fills as short stop-motion entries play.
 
 The spec (assets/ranking/<CODE>.yaml) lists the title, Kristen's intro line and the entries in play order (rank,
-label, emoji, line). This module voices the lines in Kristen's approved voice and writes the render plan
+label, emoji, line, source). Every entry names where its fact comes from, with the year (owner, 2026-12-03): a comic
+title, issue and year, or a movie/show title and release year; the Short shows it on screen while the entry plays. This module voices the lines in Kristen's approved voice and writes the render plan
 (build/ranking/<CODE>/plan.json): when each entry starts and how long it holds, so pictures follow the voice.
 Lines play at VOICE_SPEED (1.25x, pitch kept) unless the spec sets voice_speed. Each speech request is recorded in tts_requests and counts toward VOICE_SPEND_LIMIT_USD.
 """
@@ -9,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -19,6 +21,7 @@ OUT_ROOT = REPO_ROOT / "build" / "ranking"
 GAP = 0.12            # seconds between one line ending and the next starting
 TAIL = 0.45           # hold after an entry's line, so the punchline lands
 MIN_ENTRY = 3.4       # seconds an entry stays on screen at least
+SOURCE_KINDS = ("comic", "movie", "tv")   # the icon on the on-screen source tag
 LAST_HOLD = 0.9       # extra hold on the last entry before the cut back to the start
 
 
@@ -35,6 +38,12 @@ def load_spec(path: Path) -> dict:
     if len(set(ranks)) != len(ranks) or not all(1 <= r <= spec["slots"] for r in ranks):
         raise RankingError(f"{path.name}: ranks must be unique and within 1..{spec['slots']}")
     for e in spec["entries"]:
+        src = str(e.get("source") or "").strip()
+        if not re.search(r"\b(19|20)\d{2}\b", src):
+            raise RankingError(f"{path.name}: {e['id']} needs a source with its year, e.g. "
+                               "'The Amazing Spider-Man #25 (1965)' or 'Spider-Man (2002 film)' (owner, 2026-12-03)")
+        if e.get("source_kind", "comic") not in SOURCE_KINDS:
+            raise RankingError(f"{path.name}: {e['id']} source_kind must be one of {', '.join(SOURCE_KINDS)}")
         if not 1 <= len(e["label"]) <= 14:
             raise RankingError(f"{path.name}: label {e['label']!r} must be 1-14 characters to fit the leaderboard")
     return spec
