@@ -1,0 +1,15 @@
+# CS-006 suit test (not in the Short): will Gemini draw Batman in his suit, named plainly? Decision 0002 allows
+# costumes with emblems inside Shorts. If refused, the topic changes; we never reword to get around the filter.
+episode: CS-006
+panel: E12
+sequence: suittest
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 1.0
+tweens: 0
+keys:
+  - at: 0.0
+    pose: >-
+      Batman, in his black armored Batsuit with the bat emblem on the chest, cowl and long black cape, crouches on a
+      gargoyle on a Gotham City rooftop at night in the rain, the Bat-Signal in the clouds behind him.
