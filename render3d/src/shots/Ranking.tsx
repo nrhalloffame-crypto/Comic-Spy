@@ -35,6 +35,15 @@ export const RANKING_DEFAULT: RankingProps = {
   entries: [],
 };
 
+/** Stretch a pose sequence to fill its time on screen (up to 2.2x slower), so the drawings keep moving while Kristen
+ *  talks instead of freezing on the last frame. Effects move with their frames; their own length is kept. */
+const fit = (m: PoseManifest, span: number): PoseManifest => {
+  const k = Math.min(2.2, Math.max(1, (span - 0.25) / m.duration));
+  if (k === 1) return m;
+  return {...m, duration: m.duration * k, frames: m.frames.map((fr) => ({...fr, at: fr.at * k})),
+    fx: (m.fx ?? []).map((x) => ({...x, at: x.at * k}))};
+};
+
 const outBack = (k: number) => 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2);
 
 /** The title, as a tilted yellow comic caption box with an off-register red plate. */
@@ -166,23 +175,27 @@ export const Ranking: React.FC<RankingProps> = (p) => {
   // a quick white flash on every entry change, like a hard cut on a punchline
   const cuts = [...p.entries.map((e) => e.start), ...(p.close ? [p.close.start] : [])].filter((x) => x > 0);
   const cut = cuts.find((c) => t >= c && t < c + 2 / fps);
-  const kristen = (part: KristenPart | undefined) => part ? (
+  const kristen = (part0: KristenPart | undefined) => {
+    if (!part0) return null;
+    const part = {...part0, manifest: fit(part0.manifest, part0.duration)};
+    return (
     <Sequence from={f(part.start)} durationInFrames={f(part.duration)} name={`Kristen ${part.id}`}>
       <AbsoluteFill>
         <Poses m={part.manifest} dir={part.dir} comic />
         <ComicFX fx={part.manifest.fx ?? []} w={1080} h={1920} id={part.id} />
       </AbsoluteFill>
-      {part === p.close ? <Audio src={asset(`${p.dir}/sfx_whoosh.wav`)} volume={0.35} /> : null}
-      {part === p.close && (part.voice_seconds ?? 0) > 0 ? <Audio src={asset(`${p.dir}/voice/close.wav`)} /> : null}
+      {part0 === p.close ? <Audio src={asset(`${p.dir}/sfx_whoosh.wav`)} volume={0.35} /> : null}
+      {part0 === p.close && (part.voice_seconds ?? 0) > 0 ? <Audio src={asset(`${p.dir}/voice/close.wav`)} /> : null}
     </Sequence>
-  ) : null;
+    );
+  };
   const inHook = p.hook && t < p.hook.start + p.hook.duration;
   const inClose = p.close && t >= p.close.start;
   const critK = inHook ? clamp((t - 0.35) / 0.25, 0, 1) : inClose ? clamp((t - p.close!.start - 0.2) / 0.25, 0, 1) : 0;
   return (
     <AbsoluteFill style={{background: '#111'}}>
       {kristen(p.hook)}
-      {p.entries.map((e) => (
+      {p.entries.map((e0) => ({...e0, manifest: fit(e0.manifest, e0.duration)})).map((e) => (
         <Sequence key={e.id} from={f(e.start)} durationInFrames={f(e.duration)} name={`#${e.rank} ${e.label}`}>
           <AbsoluteFill>
             <Poses m={e.manifest} dir={e.dir} comic />

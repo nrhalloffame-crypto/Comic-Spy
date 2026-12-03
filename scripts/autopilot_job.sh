@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-005 "Top 5 Spider-Man Movie Rescues" (release 001 of the updated Content Formatting Guide), start to finish:
-#   0. research check: Gemini watches the five rescue clips and records what happens, with timestamps;
-#   1. drawings: Kristen's hook (E6) and close (E7), the five rescues (E1-E5);
-#   2. voice (1.25x), render, contact sheet, QC → build/render3d/cs005/cs005.mp4
-# (owner, 2026-12-03: CS-005 only; CS-003/CS-004 are left as they are)
-# Docker's disk filled up twice (build cache): the cache is cleared first.
+# Step: CS-005 re-render (no drawing, no new speech): each entry's drawings now stretch across its time on screen
+# instead of freezing on the last frame while Kristen talks. → build/render3d/cs005/cs005.mp4
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -19,17 +15,7 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# 0. Research check ran in the previous run (train and fire clips confirmed; the other three refused by YouTube).
-
-# 1. Drawings. A sequence Gemini refuses is retried once; the run stops if one still fails.
-failed=()
-# Car (E2) redrawn from its first frame without flames: Gemini refused every frame after a boy in a burning car.
-scripts/poses.sh assets/poses/CS-005/E2.yaml --redo k0 || true
-for e in E1 E2 E3 E4 E5; do
-  echo "== poses $e"
-  scripts/poses.sh "assets/poses/CS-005/$e.yaml" || scripts/poses.sh "assets/poses/CS-005/$e.yaml" || failed+=("$e")
-done
-if (( ${#failed[@]} )); then echo "pose drawing failed for: ${failed[*]}"; FAILED_POSES=1; fi
+# 1. Drawings are done (reviewed). This run only re-renders: each entry's animation now fills its time on screen.
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
   local code=$1 name=$2 seqs=$3 suffix=${4:-}
@@ -87,4 +73,3 @@ if [[ -z "${FAILED_POSES:-}" ]]; then
 fi
 
 ls -la build/render3d/cs005 || true
-[[ -z "${FAILED_POSES:-}" ]]
