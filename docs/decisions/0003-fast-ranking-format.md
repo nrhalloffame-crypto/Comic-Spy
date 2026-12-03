@@ -9,8 +9,8 @@ ScriptForge's channel data: openings that set a scene before the viewer is in it
 keep 65-76%.
 
 ## The format (assets/ranking/<CODE>.yaml with `format: fast`)
-- Second 0: the number 1 moment's peak frame and a line of 8 words or fewer that confirms the title (`tease`).
-  The line asks the viewer a fan challenge (owner, 2026-12-03), e.g. "Are you fan enough for these Batman entrances?"
+- Second 0: the number 1 moment's peak frame and a line of 10 words or fewer that confirms the title (`tease`).
+  The line asks the viewer a fan challenge (owner, 2026-12-03), e.g. "Are you fan enough to know these Batman entrances?"
 - Count down 5 to 1, one line of 12 words or fewer per entry, about 3 s each; number 1 holds half a second longer.
 - A big rank badge per entry instead of the leaderboard sidebar; the source tag (title and year) and the
   reconstruction label stay; captions stay.

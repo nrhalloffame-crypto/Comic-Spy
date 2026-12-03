@@ -6,7 +6,7 @@ code: CS-006
 format: fast
 title: "TOP 5 BATMAN MOVIE ENTRANCES"
 criterion: "Ranked by how scared the bad guys get"
-tease: {from: E5, line: "Are you fan enough for these Batman entrances?"}   # owner, 2026-12-03: open by asking the viewer
+tease: {from: E5, line: "Are you fan enough to know these Batman entrances?"}   # owner, 2026-12-03: open by asking the viewer
 comment: "Which one is your #1?"
 slots: 5
 entries:   # counts down 5 to 1

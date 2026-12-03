@@ -69,15 +69,17 @@ FAST_TEASE_MIN = 1.6
 FAST_ENTRY_MIN = 2.8
 FAST_TAIL = 0.22
 FAST_ONE_EXTRA = 0.5     # the number 1 lands a beat longer
-FAST_MAX_WORDS = 12      # per spoken line (the tease: 8)
+FAST_MAX_WORDS = 12      # per spoken line
+FAST_TEASE_WORDS = 10    # the opening question (owner, 2026-12-03: "Are you fan enough to know these Batman entrances?")
 
 
 def _check_fast(path: Path, spec: dict) -> None:
     tease = spec.get("tease") or {}
     if not tease.get("line") or tease.get("from") not in {e["id"] for e in spec["entries"]}:
         raise RankingError(f"{path.name}: the fast format opens on the number 1 moment: tease: {{from: <entry id>, line: ...}}")
-    if len(tease["line"].split()) > 8:
-        raise RankingError(f"{path.name}: the tease line must be 8 words or fewer (it plays in the first 2 seconds)")
+    if len(tease["line"].split()) > FAST_TEASE_WORDS:
+        raise RankingError(f"{path.name}: the tease line must be {FAST_TEASE_WORDS} words or fewer (it plays in the "
+                           "first 2-3 seconds)")
     for e in spec["entries"]:
         if len(e["line"].split()) > FAST_MAX_WORDS:
             raise RankingError(f"{path.name}: {e['id']} line is {len(e['line'].split())} words; the fast format allows "
