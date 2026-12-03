@@ -14,8 +14,10 @@ keys:
   - at: 0.0
     pose: >-
       Inside the top of the Washington Monument: a damaged elevator car hangs crooked in the dark shaft, its cable
-      snapping, sparks flying. Frightened high-school students hold on to each other inside it. Nobody is outside the
-      elevator yet. Never draw a superhero costume or mask.
+      snapping, sparks flying. Five frightened high-school classmates hold on to each other inside it: a heavyset boy in
+      a yellow sweater, a girl with a dark braid in a green jacket, a tall girl with curly hair in a red hoodie, a boy
+      with a buzz cut in a blue T-shirt, and a girl with a blonde ponytail. None of them wears glasses or a plaid shirt.
+      Peter Parker is NOT in this frame and NOT inside the elevator. Never draw a superhero costume or mask.
   - at: 1.2
     pose: >-
       The elevator car drops a few feet and jerks to a stop: thick white web strands from above have caught it and
@@ -24,7 +26,7 @@ keys:
     pose: >-
       The roof hatch is open, light pouring down. Peter Parker (in his usual outfit from his official picture: grey
       and blue plaid shirt open over a dark charcoal T-shirt, messy brown hair, black glasses) kneels at the hatch and
-      pulls the students up out of the elevator one by one by their hands. Peter is the only rescuer; the students are
-      the ones being pulled out.
+      pulls the students up out of the elevator one by one by their hands. He is the only person outside the elevator and
+      the only one in plaid and glasses; the five classmates stay as they were, being pulled out.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 140, text: "THWIP!", rot: -6}
