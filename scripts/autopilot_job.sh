@@ -28,6 +28,7 @@ for e in E6 E7; do
   echo "== poses $e (redraw)"
   scripts/poses.sh "assets/poses/CS-005/$e.yaml" --redo k0 || scripts/poses.sh "assets/poses/CS-005/$e.yaml" || failed+=("$e")
 done
+scripts/poses.sh assets/poses/CS-005/E3.yaml --redo 't1_1!' || true   # one in-between had the kids on the tram roof
 for e in E1 E2 E3 E4 E5; do
   echo "== poses $e"
   scripts/poses.sh "assets/poses/CS-005/$e.yaml" || scripts/poses.sh "assets/poses/CS-005/$e.yaml" || failed+=("$e")
