@@ -11,12 +11,7 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 ME="postgresql://${OPERATOR_LOGIN}:${OPERATOR_PASSWORD}@db:5432/comicspy"
 "${C[@]}" build
 "${C[@]}" up -d worker render
-TEXT=$(python3 - <<'PY'
-import yaml
-s = yaml.safe_load(open("assets/ranking/CS-006.yaml"))
-print(" ".join([s["tease"]["line"]] + [e["line"] for e in s["entries"]]))
-PY
-)
+TEXT="Batman's scariest entrance froze a whole gang. Five. He drives through the wall. Hockey pads, not invited. Four. The cops look up. He's on the ceiling. Three. He dangles a mugger off a roof: I'm Batman. Two. Falcone's men vanish into the dark, one by one. One. He steps out of the shadows: I'm vengeance."   # CS-006 lines (the Mac has no PyYAML outside Docker)
 echo "script: $TEXT"
 "${C[@]}" run --rm -T render voice samples --as "$OPERATOR_LOGIN" --text "$TEXT" \
   --voice Puck --voice Fenrir --voice Sadachbia --voice Charon --voice Algenib --voice Orus
