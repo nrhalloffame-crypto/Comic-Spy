@@ -23,13 +23,8 @@ mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
 # 1. Drawings. A sequence Gemini refuses is retried once; the run stops if one still fails.
 failed=()
-# Redrawn: Kristen's hook and close (the first run dressed her for the scene, not in her own outfit) and the Train
-# (Peter was drawn twice).
-for e in E6 E7 E5; do
-  echo "== poses $e (redraw)"
-  scripts/poses.sh "assets/poses/CS-005/$e.yaml" --redo k0 || scripts/poses.sh "assets/poses/CS-005/$e.yaml" || failed+=("$e")
-done
-scripts/poses.sh assets/poses/CS-005/E3.yaml --redo 't1_1!' || true   # one in-between had the kids on the tram roof
+# Car (E2) redrawn from its first frame without flames: Gemini refused every frame after a boy in a burning car.
+scripts/poses.sh assets/poses/CS-005/E2.yaml --redo k0 || true
 for e in E1 E2 E3 E4 E5; do
   echo "== poses $e"
   scripts/poses.sh "assets/poses/CS-005/$e.yaml" || scripts/poses.sh "assets/poses/CS-005/$e.yaml" || failed+=("$e")

@@ -12,8 +12,9 @@ tweens: 2
 keys:
   - at: 0.0
     pose: >-
-      Night on a big suspension bridge over a river. A car hangs nose-down over the edge from a few white web strands,
-      smoke and small flames coming from its hood. A scared little boy in a striped shirt clings inside it. Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
+      Night on a big suspension bridge over a river. A car hangs nose-down below the bridge deck from a few thick
+      white web strands, a little smoke drifting from its hood. A small boy in a striped shirt looks out of the open
+      car window. Never draw a superhero costume or mask.
   - at: 1.2
     pose: >-
       The boy, calm and brave now, reaches up and grabs a thick white web line that hangs down to the car window.
