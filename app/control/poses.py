@@ -128,11 +128,14 @@ SCENE_CLOTHES = ("- Every named character keeps the face, hair and build from th
 
 
 def _rules(seq: dict) -> str:
-    """A new scene (style_only) dresses its characters for the scene; a panel keeps their official clothes."""
-    if not seq.get("style_only"):
-        return RULES
-    if seq.get("official_clothes"):  # e.g. Kristen's hook and close: a new scene, but she wears her own outfit
+    """A new scene (style_only) dresses its characters for the scene; a panel keeps their official clothes.
+    `official_clothes: true` keeps the official outfit in a new scene (Kristen's hook and close, Peter in his own
+    clothes); `scene_clothes: true` lets a panel-based sequence keep the scene's clothes (a redraw anchored on a frame
+    of that scene)."""
+    if seq.get("official_clothes"):
         return RULES.replace("the hallway, ", "the setting, ")
+    if not seq.get("style_only") and not seq.get("scene_clothes"):
+        return RULES
     lines = [ln for ln in RULES.split("\n") if not ln.startswith("- Every named character must match")
              and not ln.startswith("colours in every frame") and not ln.startswith("hoops, open brown jacket")]
     lines = [ln.replace("the hallway, ", "the setting, ") for ln in lines]

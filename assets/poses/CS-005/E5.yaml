@@ -7,8 +7,13 @@ episode: CS-005
 panel: E5
 sequence: train
 cast: [peter_parker]
-style_only: true
-base: assets/kristen/v2/sheet.png    # house-style anchor only
+# Anchored on this scene's own "train stops" frame (the wide shot), copied by the job before drawing, so every frame
+# shares its train, buildings, sky, camera and Peter's clothes (owner, 2026-12-03: one consistent scene).
+base: build/poses/CS-005/E5_train_ref.png
+scene_clothes: true
+anchor: >-
+  Image 1 is a frame of this same scene: keep its elevated train, track, buildings, sky, camera angle and framing,
+  lighting, the passengers, and Peter's look and clothes (plain torn dark grey long-sleeved top, dark trousers) exactly.
 duration: 4.8
 tweens: 2
 keys:

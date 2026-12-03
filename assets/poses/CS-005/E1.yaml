@@ -6,6 +6,7 @@ panel: E1
 sequence: monument
 cast: [peter_parker]
 style_only: true
+official_clothes: true   # Peter in his own outfit in every frame (owner: his clothes must stay consistent)
 base: assets/kristen/v2/sheet.png    # house-style anchor only
 duration: 3.6
 tweens: 2
@@ -13,17 +14,17 @@ keys:
   - at: 0.0
     pose: >-
       Inside the top of the Washington Monument: a damaged elevator car hangs crooked in the dark shaft, its cable
-      snapping, sparks flying, frightened high-school students holding on to each other inside it. Above it, Peter
-      Parker (unmasked, messy brown hair, a plain dark grey long-sleeved top) clings to the shaft wall, shooting a web
-      line down at the elevator. Only one Peter. Never draw a superhero costume or mask.
+      snapping, sparks flying. Frightened high-school students hold on to each other inside it. Nobody is outside the
+      elevator yet. Never draw a superhero costume or mask.
   - at: 1.2
     pose: >-
-      The elevator car drops and jerks to a stop: Peter, braced against the shaft wall, holds the taut white web line
-      with both hands, straining, the car hanging from it. The students look up at him in amazement.
+      The elevator car drops a few feet and jerks to a stop: thick white web strands from above have caught it and
+      stretch taut over the roof hatch. The students look up in amazement.
   - at: 2.4
     pose: >-
-      Peter, still clinging to the shaft wall in the same place, pulls the web line up hand over hand, hauling the
-      elevator car up toward a bright open doorway at the top of the shaft; the students inside cheer and wave up at
-      him. Nobody else is outside the elevator: Peter is the only rescuer.
+      The roof hatch is open, light pouring down. Peter Parker (in his usual outfit from his official picture: grey
+      and blue plaid shirt open over a dark charcoal T-shirt, messy brown hair, black glasses) kneels at the hatch and
+      pulls the students up out of the elevator one by one by their hands. Peter is the only rescuer; the students are
+      the ones being pulled out.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 140, text: "THWIP!", rot: -6}
