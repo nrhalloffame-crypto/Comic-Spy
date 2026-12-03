@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-006 opens by asking the viewer (owner, 2026-12-03): "Are you fan enough to know these iconic Batman entrances?"
-# Orus voices the new line (~a fraction of a cent; the other lines are reused), then re-render. No drawing.
+# Step: narrator at 1.25x (owner, 2026-12-03, latest; was 1.5x). Re-render CS-006 (stored clips, no new speech, no
+# drawing).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a

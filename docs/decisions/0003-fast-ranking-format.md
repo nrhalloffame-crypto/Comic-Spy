@@ -16,6 +16,6 @@ keep 65-76%.
   reconstruction label stay; captions stay.
 - No closing segment: the comment prompt is on-screen text only in the last 1.6 s, and the video ends on number 1's
   last frame, which is the tease frame, so the replay loops.
-- Kristen is voice only (1.5x). Target length 20-25 s.
+- The narrator (Orus) is voice only, at 1.25x. Target length 20-25 s.
 
 Measured against: stayed-to-watch above 50% and average percentage viewed above 60% (check in Studio a day after).

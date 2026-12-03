@@ -4,7 +4,7 @@ The spec (assets/ranking/<CODE>.yaml) lists the title, Kristen's intro line and 
 label, emoji, line, source). Every entry names where its fact comes from, with the year (owner, 2026-12-03): a comic
 title, issue and year, or a movie/show title and release year; the Short shows it on screen while the entry plays. This module voices the lines in Kristen's approved voice and writes the render plan
 (build/ranking/<CODE>/plan.json): when each entry starts and how long it holds, so pictures follow the voice.
-Lines play at VOICE_SPEED (1.5x, pitch kept) unless the spec sets voice_speed. Each speech request is recorded in tts_requests and counts toward VOICE_SPEND_LIMIT_USD.
+Lines play at VOICE_SPEED (1.25x, pitch kept) unless the spec sets voice_speed. Each speech request is recorded in tts_requests and counts toward VOICE_SPEND_LIMIT_USD.
 """
 from __future__ import annotations
 
