@@ -15,16 +15,16 @@ keys:
   - at: 0.0
     pose: >-
       Night under a huge steel bridge over a river. Peter Parker (unmasked, messy brown hair, a plain torn dark grey
-      long-sleeved top) hangs from a single white web line stuck to the bridge. With one arm he holds Mary Jane (young
-      woman, long red hair, green top) tight against him; with his other hand he grips the cable of a red aerial tram
-      car full of frightened children dangling below them. Only one Peter. Never draw a superhero costume or mask.
+      long-sleeved top) hangs from a single white web line stuck to the bridge. With one arm he holds a young woman with long
+      red hair and a green top close beside him; with his other hand he grips the cable of a red aerial tram car,
+      children looking out of its windows, hanging below them. Only one Peter. Never draw a superhero costume or mask.
   - at: 1.2
     pose: >-
       A fiery orange blast explodes against the bridge girder right beside Peter; he grits his teeth and holds on to
-      both Mary Jane and the tram cable, straining, the web line stretching.
+      both the red-haired woman and the tram cable, straining, the web line stretching.
   - at: 2.4
     pose: >-
-      Peter lowers the tram car gently onto a barge on the river below; the children and Mary Jane are safe on the
-      deck, cheering up at him as he hangs above them, exhausted.
+      Peter lowers the tram car gently onto a barge on the river below; the children and the red-haired woman are
+      safe on the deck, cheering up at him as he hangs above them, exhausted.
 fx:
   - {kind: burst, at: 1.25, dur: 0.9, x: 790, y: 430, r: 135, text: "HOLD ON!", rot: -6}

@@ -285,6 +285,8 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
                 again = fr["id"] in redo or any(f"k{x}" in redo for x in (i, j)) or (
                     first_redo_key is not None and j >= first_redo_key)
             again = again or fr["id"] in only
+            if again and path.exists():  # a frame being redrawn never survives as its old version, even if Gemini refuses
+                path.unlink()
             if path.exists() and not again:
                 outcomes.append(FrameOutcome(pos, skipped=f"{fr['id']} already drawn", path=path))
                 drawn[fr["id"]] = (path.read_bytes(), "image/png")
