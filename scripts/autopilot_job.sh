@@ -4,7 +4,7 @@
 #   0. research check: Gemini watches the five rescue clips and records what happens, with timestamps;
 #   1. drawings: Kristen's hook (E6) and close (E7), the five rescues (E1-E5);
 #   2. voice (1.25x), render, contact sheet, QC → build/render3d/cs005/cs005.mp4
-#   3. the source tags on the videos already made: CS-004 and CS-003 (no drawing, no new speech).
+# (owner, 2026-12-03: CS-005 only; CS-003/CS-004 are left as they are)
 # Docker's disk filled up twice (build cache): the cache is cleared first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -90,8 +90,5 @@ if [[ -z "${FAILED_POSES:-}" ]]; then
   render_one CS-005 cs005 "E6:hook E7:close E1:monument E2:bridgecar E3:tram E4:fire E5:train"
 fi
 
-# 3. Source tags on the videos already made
-render_one CS-004 cs004 "E1:robots E2:faints E3:mayor E4:auntmay E5:ally" _sources
-render_one RK-001 rk001 "E1:boxing E2:fanclub E3:framed E4:roommates E5:bestman" _sources
-ls -la build/render3d/cs005 build/render3d/cs004 build/render3d/rk001 || true
+ls -la build/render3d/cs005 || true
 [[ -z "${FAILED_POSES:-}" ]]
