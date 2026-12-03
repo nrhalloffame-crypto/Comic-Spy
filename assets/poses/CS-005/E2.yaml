@@ -16,10 +16,10 @@ keys:
       smoke and small flames coming from its hood. A scared little boy in a striped shirt clings inside it. Never draw a superhero costume or mask: Peter appears only as himself, unmasked (face and shoulders), or not at all.
   - at: 1.2
     pose: >-
-      The boy, now brave and determined, climbs up out of the car's window toward the bridge; the flames grow.
+      The boy, calm and brave now, reaches up and grabs a thick white web line that hangs down to the car window.
   - at: 2.4
     pose: >-
-      The car falls away into the river below; the boy swings safely upward on a single white web strand, holding on
-      tight, toward his waiting father at the railing.
+      Up on the bridge, the boy, safe, hugs his relieved father by the railing; behind them the empty car has dropped
+      away toward the river below.
 fx:
-  - {kind: burst, at: 2.45, dur: 0.9, x: 780, y: 430, r: 140, text: "FWOOSH!", rot: 7}
+  - {kind: burst, at: 2.45, dur: 0.9, x: 780, y: 430, r: 140, text: "PHEW!", rot: 7}
