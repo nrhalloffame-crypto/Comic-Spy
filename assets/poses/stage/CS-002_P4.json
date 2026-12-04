@@ -24,23 +24,23 @@
    "timeline": [
     {
      "at": 0,
-     "clip": "Death01",
-     "time": 2.39
+     "clip": "LayToIdle",
+     "time": 0.0
     },
     {
      "at": 5.0,
      "clip": "LayToIdle",
-     "time": 0.2
+     "time": 0.15
     },
     {
      "at": 7.2,
      "clip": "LayToIdle",
-     "time": 0.35
+     "time": 0.3
     },
     {
      "at": 8.2,
      "clip": "LayToIdle",
-     "time": 0.5
+     "time": 0.45
     }
    ]
   },
