@@ -3,6 +3,8 @@
 # Step: CS-002 practice with 3D blocking (owner, 2026-12-03), part 2: blocking stills (reviewed), then Gemini draws
 # P2, P1, P4, P5 from them in the approved comic style (P3, a single close-up, reuses portrait2), then the whole Short
 # renders with the comic effects layer, plus a side-by-side with the earlier stop-motion version.
+# Round 4: P1 only — its 3D set-up now matches the approved P1 panel (Peter left, Flash right; the original
+# storyboard switches sides at the cut into the fight), so the opening frame and the rest agree.
 # Round 3: blocking stills without the hallway (figures on a plain floor) so no set colours reach the drawings
 # (round 1 took the 3D set's grey tiles and red/yellow end wall in P1, P4, P5); P1, P4, P5 redrawn in full.
 # Round 2 (superseded): P1's first five frames had Peter and Flash swapped → redraw them; P5 took the 3D set's colours, drew
@@ -26,14 +28,14 @@ mkdir -p "$OUT" build/render3d/blocking build/poses && chmod a+rwX "$OUT" build/
 seq_of() { case $1 in P1) echo hook3d;; P2) echo fight3d;; P3) echo portrait2;; P4) echo crowd3d;; P5) echo payoff3d;; esac; }
 
 # 1. Blocking stills (CPU only).
-for p in P1 P4 P5; do
+for p in P1; do
   scripts/blocking.sh "assets/poses/CS-002_${p}_3d.yaml" "assets/poses/stage/CS-002_$p.json"
   cp "build/render3d/blocking/CS-002/$p/contact.png" "$OUT/blocking_$p.png"
 done
 
 # 2. Drawings (about $0.07 each). P2 first: P4 and P5 start from its last frame.
 failed=()
-for p in P1 P4 P5; do
+for p in P1; do
   echo "== poses $p"
   redo=()
   redo=(--redo k0)
