@@ -9,18 +9,20 @@ style_only: true
 base: assets/kristen/v2/sheet.png    # house-style anchor only
 duration: 3.6
 tweens: 2
-keys:
+keys:   # owner, 2026-12-04: Thragg must visibly get up from his throne
   - at: 0.0
     pose: >-
       An enormous alien throne room in space: a tall, scarred, powerful bald warrior king in a black-and-red
-      alien uniform with a cape (Grand Regent Thragg) rises from his throne, staring coldly.
+      alien uniform with a cape (Grand Regent Thragg) pushes himself UP out of his throne, rising to his feet,
+      hands leaving the armrests, cape sliding off the seat, staring coldly ahead. He is half standing, not sitting.
   - at: 1.2
     pose: >-
-      In space above a cracking red planet, Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) and a big mustached man in a white-and-red suit with a cape
-      (Omni-Man) fly at the warrior king together, fists first.
+      The warrior king has stepped down from the throne (the throne stands EMPTY behind him) and strides forward
+      to meet Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) and a big mustached man in a white-and-red suit with a cape (Omni-Man), who fly at him
+      fists first.
   - at: 2.4
     pose: >-
-      The warrior king swats Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) away with one hand; Mark spins through space as the red planet behind them
-      breaks apart. No blood or gore.
+      Standing in front of his empty throne, the warrior king swats Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) away with one backhand; Mark spins
+      through the air, and Omni-Man is thrown back behind him. No blood or gore.
 fx:
   - {kind: burst, at: 2.45, dur: 0.9, x: 700, y: 560, r: 150, text: "WHAM!", rot: -6}
