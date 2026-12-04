@@ -33,7 +33,7 @@ export type CrowdSpec = {
   arc?: [number, number];      // degrees: start and span (the camera side stays open)
   count?: number;
 };
-export type Stage = {duration: number; set?: boolean; background?: string; figures: Figure[]; crowd?: CrowdSpec;
+export type Stage = {duration: number; set?: boolean; background?: string; floor?: string; figures: Figure[]; crowd?: CrowdSpec;
   cam: CamKey[]};
 
 const MODEL: Record<string, string> = {
@@ -109,7 +109,12 @@ const Scene: React.FC<{stage: Stage}> = ({stage}) => {
         <ambientLight intensity={look.ambient.intensity} color={look.ambient.color} />
         <directionalLight position={[1.5, 4, 3]} intensity={look.key.intensity} color={look.key.color} />
         <directionalLight position={[-3, 2.5, -3]} intensity={look.fill.intensity} color={look.fill.color} />
-        {stage.set === false ? null : <Corridor look={look} />}
+        {stage.set === false ? (  // no hallway: a plain floor only, so no set colours reach the drawing
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+            <planeGeometry args={[40, 40]} />
+            <meshLambertMaterial color={stage.floor ?? '#cfcac0'} />
+          </mesh>
+        ) : <Corridor look={look} />}
         {stage.figures.map((f, i) => {
           const p = place(f, t);
           return <Character key={`f${i}`} files={files[MODEL[f.who]]} height={f.height ?? HEIGHT[f.who] ?? 1.68}

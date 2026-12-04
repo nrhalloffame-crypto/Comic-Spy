@@ -154,5 +154,8 @@
    ],
    "fov": 55
   }
- ]
+ ],
+ "set": false,
+ "background": "#e8e5de",
+ "floor": "#cfcac0"
 }

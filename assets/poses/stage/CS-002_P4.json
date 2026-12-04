@@ -90,5 +90,8 @@
    ],
    "fov": 62
   }
- ]
+ ],
+ "set": false,
+ "background": "#e8e5de",
+ "floor": "#cfcac0"
 }
