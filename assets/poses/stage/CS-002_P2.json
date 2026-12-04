@@ -108,11 +108,26 @@
     },
     {
      "at": 4.85,
-     "clip": "Death01",
-     "speed": 2.2
+     "clip": "Hit_Knockback",
+     "time": 0.18
     },
     {
-     "at": 5.65,
+     "at": 5.05,
+     "clip": "Hit_Knockback",
+     "time": 0.25
+    },
+    {
+     "at": 5.25,
+     "clip": "Hit_Knockback",
+     "time": 0.32
+    },
+    {
+     "at": 5.45,
+     "clip": "LayToIdle",
+     "time": 0.0
+    },
+    {
+     "at": 5.7,
      "clip": "LayToIdle",
      "time": 0.3
     },
