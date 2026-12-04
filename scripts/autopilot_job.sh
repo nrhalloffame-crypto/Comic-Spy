@@ -3,6 +3,8 @@
 # Step: CS-002 practice with 3D blocking (owner, 2026-12-03), part 2: blocking stills (reviewed), then Gemini draws
 # P2, P1, P4, P5 from them in the approved comic style (P3, a single close-up, reuses portrait2), then the whole Short
 # renders with the comic effects layer, plus a side-by-side with the earlier stop-motion version.
+# Round 2: P1's first five frames had Peter and Flash swapped → redraw them; P5 took the 3D set's colours, drew
+# Kristen small and full-length → redrawn whole with a firmer layout note. P2, P3, P4 kept.
 # → build/render3d/cs002_3d/cs002_3d_practice.mp4, cs002_compare.mp4, poses_P*.png
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,21 +23,24 @@ EP=assets3d/episodes/CS-002
 mkdir -p "$OUT" build/render3d/blocking build/poses && chmod a+rwX "$OUT" build/render3d/blocking build/poses
 seq_of() { case $1 in P1) echo hook3d;; P2) echo fight3d;; P3) echo portrait2;; P4) echo crowd3d;; P5) echo payoff3d;; esac; }
 
-# 1. Blocking stills (CPU only).
-for p in P2 P1 P4 P5; do
+# 1. Blocking stills (CPU only; P5's camera changed).
+for p in P5; do
   scripts/blocking.sh "assets/poses/CS-002_${p}_3d.yaml" "assets/poses/stage/CS-002_$p.json"
   cp "build/render3d/blocking/CS-002/$p/contact.png" "$OUT/blocking_$p.png"
 done
 
 # 2. Drawings (about $0.07 each). P2 first: P4 and P5 start from its last frame.
 failed=()
-for p in P2 P1 P4 P5; do
+for p in P1 P5; do
   echo "== poses $p"
+  redo=()
+  [[ $p == P1 ]] && redo=(--redo 'k0!' --redo 'k1!' --redo 't0_1!' --redo 't0_2!' --redo 't1_1!')
+  [[ $p == P5 ]] && redo=(--redo k0)
   if [[ $p == P4 || $p == P5 ]]; then
     k8=build/poses/CS-002/P2_fight3d/k8.png
     [[ -f $k8 ]] && "${F[@]}" -i "$k8" -vf "crop=iw:iw:0:(ih-iw)/2" build/poses/CS-002/P2_fight3d/k8_square.png
   fi
-  scripts/poses.sh "assets/poses/CS-002_${p}_3d.yaml" || failed+=("$p")
+  scripts/poses.sh "assets/poses/CS-002_${p}_3d.yaml" "${redo[@]}" || failed+=("$p")
 done
 
 # 3. Stage frames, sheets and props; render the Short in the comic look.

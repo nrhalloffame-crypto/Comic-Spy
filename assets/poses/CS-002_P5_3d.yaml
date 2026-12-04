@@ -8,7 +8,10 @@ panel: P5
 sequence: payoff3d
 blocking: build/render3d/blocking/CS-002/P5
 blocking_note: >-
-  Kristen is the girl in the left foreground; Peter Parker is the boy in the middle distance on the right; Flash Thompson is the boy at the back rubbing his head.
+  Kristen is the girl in the left foreground, LARGE in the frame and seen from the knees up exactly as in
+  the render (her head near the top, her knees at the bottom edge), with nothing in her hands. Peter Parker
+  is the boy in the middle distance on the right; Flash Thompson, in his blue-and-cream letterman jacket, is
+  at the back rubbing his head.
 duration: 10.001
 cast: [peter_parker, flash_thompson]
 refs:

@@ -8,7 +8,9 @@ panel: P1
 sequence: hook3d
 blocking: build/render3d/blocking/CS-002/P1
 blocking_note: >-
-  Kristen is the girl walking in the foreground on the left; Flash Thompson is the bigger boy in the letterman jacket on the left of the pair behind her; Peter Parker is on the right of the pair.
+  Kristen is the girl walking in the foreground on the left. Behind her, Flash Thompson (the bigger boy
+  in the letterman jacket) stands on the LEFT and Peter Parker (glasses, plaid shirt) on the RIGHT, in
+  every frame, even where image 1 shows them the other way round.
 duration: 8.667
 cast: [peter_parker, flash_thompson]
 refs:

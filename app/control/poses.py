@@ -167,7 +167,9 @@ BLOCKING = ("Image {n} is a rough 3D blocking render of exactly this moment, mad
             "it: how many people are in the frame, who stands where, which way each one faces, each body's pose "
             "(arms, legs, head, lean) and the camera angle and framing. Do NOT copy its look: no 3D shading, no "
             "plastic skin, no blank faces or blocky hair. Draw everyone in the hand-drawn comic style of image 1, "
-            "with the faces, hair and clothes of their official pictures.")
+            "with the faces, hair and clothes of their official pictures. Its walls, lockers, floor and their colours are "
+            "placeholders: keep the setting and its colours exactly as in image 1. Give nobody anything to hold "
+            "unless this frame's pose says so.")
 
 
 def _blocking_line(seq: dict, n: int) -> str:
