@@ -1,0 +1,27 @@
+# CS-007 rank #1 · Invincible S1E8 "Where I Really Come From" (2021): Mark fights his own father Nolan (Omni-Man)
+# after learning he killed the Guardians of the Globe; Nolan beats him through a city and against a mountain
+# ("Think, Mark!") but in the end can't kill him (WatchMojo's #1 Invincible fight; Screen Rant).
+# Played as a tease at second 0 (its last frame) and as the loop's last frame.
+episode: CS-007
+panel: E5
+sequence: omniman
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A big mustached middle-aged man in a white superhero suit with a red cape and a red emblem on the chest
+      (Omni-Man) hovers over a city, glaring down at his son, Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask), who flies up at him, angry.
+  - at: 1.2
+    pose: >-
+      The father grabs Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) and slams him through the side of a moving elevated passenger train; the train
+      cars buckle around them. No blood or gore.
+  - at: 2.4
+    pose: >-
+      The father holds Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask), beaten and exhausted, by the collar high above the city, shouting into his face;
+      Mark looks up at him, hurt. No blood or gore.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 760, y: 560, r: 150, text: "SLAM!", rot: -6}

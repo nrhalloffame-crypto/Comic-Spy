@@ -1,0 +1,26 @@
+# CS-007 rank #3 · Invincible S4E7 "Don't Do Anything Rash" (2026-04-15): Grand Regent Thragg leaves his throne and
+# shows how powerful he is against Mark, Nolan (Omni-Man) and their allies; the battle in space destroys the planet
+# Viltrum (/Film; TheWrap; Looper).
+episode: CS-007
+panel: E3
+sequence: thragg
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      An enormous alien throne room in space: a tall, scarred, powerful bald warrior king in a black-and-red
+      alien uniform with a cape (Grand Regent Thragg) rises from his throne, staring coldly.
+  - at: 1.2
+    pose: >-
+      In space above a cracking red planet, Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) and a big mustached man in a white-and-red suit with a cape
+      (Omni-Man) fly at the warrior king together, fists first.
+  - at: 2.4
+    pose: >-
+      The warrior king swats Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) away with one hand; Mark spins through space as the red planet behind them
+      breaks apart. No blood or gore.
+fx:
+  - {kind: burst, at: 2.45, dur: 0.9, x: 700, y: 560, r: 150, text: "WHAM!", rot: -6}

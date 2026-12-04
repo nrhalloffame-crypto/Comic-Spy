@@ -1,0 +1,22 @@
+# Release 003 · Topic 051 · Mark Grayson playlist slot 01 (screen). Fast format (decision 0003), same as CS-006:
+# the #1 moment first with a question to the viewer, one short line each, loop ending. Script approved by the owner
+# 2026-12-04. The show is very bloody: the drawings show impact and wreckage, never gore. Facts and sources in each
+# pose file (assets/poses/CS-007/E*.yaml).
+code: CS-007
+format: fast
+title: "TOP 5 MARK GRAYSON FIGHTS IN THE SHOW"
+criterion: "Ranked by how hard Mark gets hit"
+tease: {from: E5, line: "Are you fan enough to know these iconic Invincible fights?"}   # owner, 2026-12-04
+comment: "Which one is your #1?"
+slots: 5
+entries:   # counts down 5 to 1
+  - {id: E1, rank: 5, label: "Invincible War", emoji: "🌍", source: "Invincible S3E7 (2025)", source_kind: tv,
+     line: "Five. Evil Marks from other worlds flatten whole cities."}
+  - {id: E2, rank: 4, label: "Angstrom Levy", emoji: "🌀", source: "Invincible S2E8 (2024)", source_kind: tv,
+     line: "Four. Levy drags him through portals. Mark finally snaps."}
+  - {id: E3, rank: 3, label: "Thragg", emoji: "👑", source: "Invincible S4E7 (2026)", source_kind: tv,
+     line: "Three. Thragg steps off his throne. Nobody walks away clean."}
+  - {id: E4, rank: 2, label: "Conquest", emoji: "⚔️", source: "Invincible S3E8 (2025)", source_kind: tv,
+     line: "Two. Conquest wanted a fight. Mark barely survives it."}
+  - {id: E5, rank: 1, label: "Omni-Man", emoji: "🚆", source: "Invincible S1E8 (2021)", source_kind: tv,
+     line: "One. His own father. Think, Mark!"}

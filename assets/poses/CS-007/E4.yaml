@@ -1,0 +1,26 @@
+# CS-007 rank #2 · Invincible S3E8 "I Thought You'd Never Shut Up" (2025-03-13): the Viltrumite Conquest arrives on
+# Earth and fights Mark across the city, the most devastating fight since Omni-Man; Mark barely survives (TheWrap;
+# Sportskeeda; AOL/Kirkman interview).
+episode: CS-007
+panel: E4
+sequence: conquest
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A huge, grizzled, battle-scarred old alien warrior with a white beard, one cybernetic eye and black armor
+      with a cape (Conquest) lands in a city street, cracking the asphalt, grinning; Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) faces him, fists up.
+  - at: 1.2
+    pose: >-
+      Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) and the scarred old warrior collide in mid-air between skyscrapers, both throwing punches, a
+      shockwave shattering the windows around them.
+  - at: 2.4
+    pose: >-
+      Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask), his suit torn and dirty, kneels exhausted in a crater in the street, barely holding himself up,
+      while the old warrior stands over him. No blood or gore.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 760, y: 520, r: 150, text: "KRAK!", rot: 6}

@@ -1,0 +1,26 @@
+# CS-007 rank #4 · Invincible S2E8 "I Thought You Were Stronger" (2024): Mark finally takes on Angstrom Levy, the
+# dimension-hopping villain, in a brutal fight across the multiverse through Levy's portals; in a rage Mark beats
+# him (ComicBook.com recap; Ready Steady Cut; The Ringer).
+episode: CS-007
+panel: E2
+sequence: levy
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A villain with a scarred face, metal head implants and dark armored clothing (Angstrom Levy) opens a
+      glowing swirling portal with an outstretched hand; Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) is pulled toward it.
+  - at: 1.2
+    pose: >-
+      Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) tumbles through a tunnel of glowing portals, each showing a different strange world (a lava world,
+      a frozen city, a dinosaur jungle), the villain following him.
+  - at: 2.4
+    pose: >-
+      Back on Earth, Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask), furious, lands a huge punch on the villain, who flies backward in a shockwave of
+      light. No blood or gore.
+fx:
+  - {kind: burst, at: 2.45, dur: 0.9, x: 640, y: 620, r: 150, text: "SNAP!", rot: 6}

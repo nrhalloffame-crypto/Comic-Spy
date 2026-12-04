@@ -1,0 +1,26 @@
+# CS-007 rank #5 · Invincible S3E7 "What Have I Done?" (premiered 2025-03-06): the Invincible War, evil versions of
+# Mark from other dimensions pour through portals and level cities (New York, Chicago, New Delhi) before the heroes
+# stop them (Sportskeeda; TechRadar; FandomWire recap).
+episode: CS-007
+panel: E1
+sequence: war
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.6
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A big city skyline at dusk: glowing swirling portals open in the sky and dozens of flying figures in
+      dark versions of a superhero suit pour out of them, streaking toward the skyscrapers.
+  - at: 1.2
+    pose: >-
+      Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) flies between crumbling skyscrapers, punching one of the dark-suited copies of himself away, while
+      more copies smash through buildings behind them in clouds of dust.
+  - at: 2.4
+    pose: >-
+      Mark Grayson as Invincible (a young man in a bright yellow-and-blue superhero suit with blue gloves, boots and goggles-style mask) hovers, exhausted, over a wide city of collapsed buildings and smoke, the portals closing in the sky
+      above him. No blood or gore.
+fx:
+  - {kind: burst, at: 1.25, dur: 0.9, x: 760, y: 560, r: 140, text: "BOOM!", rot: -6}

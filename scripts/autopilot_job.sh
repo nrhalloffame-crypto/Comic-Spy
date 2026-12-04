@@ -1,72 +1,82 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: cartoon faces built in code (owner chose fully 3D faces, 2026-12-04). Rebuild Peter, Flash and Kristen with
-# blender/face_kit.py (sculpted head, big eyes with lids, brows, talking mouth), then render a face test: each
-# character's expressions plus Kristen's talking mouth shapes, for review before any episode uses them.
-# → build/render3d/facetest/facetest.png (labelled sheet) and one still per cell
+# Step: CS-007 "Top 5 Mark Grayson Fights in the Show" (release 003), fast format like CS-006 (owner approved the
+# script 2026-12-04): draw the five fights, voice (Orus 1.25x), render, contact sheet, QC
+# → build/render3d/cs007/cs007.mp4
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
 for i in $(seq 1 540); do docker info >/dev/null 2>&1 && break; [[ $i == 1 ]] && echo "waiting for Docker…"; sleep 20; done
 docker builder prune -af >/dev/null || true
 docker image prune -f >/dev/null || true
-R=(docker compose -f infra/compose.yaml --profile render3d)
+C=(docker compose -f infra/compose.yaml --profile tools)
 F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local -v error -y)
-OUT=build/render3d/facetest
-mkdir -p "$OUT" assets3d/cast/pre_face && chmod a+rwX "$OUT"
+"${C[@]}" build
+docker compose -f infra/compose.yaml --profile render3d build render3d
+"${C[@]}" run --rm -T migrate
+mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# keep the faceless models once, so nothing is lost if the faces need another round
-for s in peter_parker flash_thompson kristen; do
-  [[ -f assets3d/cast/pre_face/$s.glb ]] || cp "assets3d/cast/$s.glb" assets3d/cast/pre_face/ 2>/dev/null || true
+# 1. Drawings. A refused sequence is retried once; the run stops if one still fails.
+for e in E5 E1 E2 E3 E4; do
+  echo "== poses $e"
+  scripts/poses.sh "assets/poses/CS-007/$e.yaml" || scripts/poses.sh "assets/poses/CS-007/$e.yaml" || FAILED_POSES="${FAILED_POSES:-} $e"
 done
-scripts/cast3d.sh build
-for s in peter_parker flash_thompson kristen; do scripts/cast3d.sh make "$s"; done
-grep -E "^\[cast3d\]" build/render3d/cast3d.log | tail -5 || true
-"${R[@]}" build render3d
 
-python3 - "$OUT" <<'PY'
+render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
+  local code=$1 name=$2 seqs=$3 suffix=${4:-}
+  local OUT=build/render3d/$name EP=assets3d/episodes/$code
+  mkdir -p "$OUT" "$EP/voice" && chmod a+rwX "$OUT"
+  "${C[@]}" run --rm -T -v "$PWD/assets/ranking:/app/assets/ranking:ro" render ranking voice "/app/assets/ranking/$code.yaml"
+  rm -f "$EP/voice/"*.wav
+  cp build/ranking/$code/voice/*.wav "$EP/voice/"
+  rm -f $EP/voice/*-*.wav
+  cp assets3d/episodes/CS-002/sfx_whoosh.wav assets3d/episodes/CS-002/sfx_impact.wav "$EP/"
+  "${F[@]}" -f lavfi -i "aevalsrc='0.8*sin(2*PI*(900-700*t/0.12)*t)*exp(-t*28)':d=0.16:s=48000" -ac 1 "$EP/sfx_pop.wav"
+  rm -rf "$EP/poses"
+  for pair in $seqs; do
+    local e=${pair%%:*} s=${pair##*:}
+    mkdir -p "$EP/poses/$e" && cp "build/poses/$code/${e}_$s"/*.png "build/poses/$code/${e}_$s/manifest.json" "$EP/poses/$e/"
+    python3 -c 'import json,sys; [print("file \x27%s\x27" % f["file"]) for f in json.load(open(sys.argv[1]))["frames"]]' \
+      "build/poses/$code/${e}_$s/manifest.json" > "build/poses/$code/${e}_$s/order.txt"
+    "${F[@]}" -f concat -safe 0 -i "build/poses/$code/${e}_$s/order.txt" -vf "scale=300:-1,tile=7x1" -frames:v 1 \
+      "$OUT/sheet_${e}_$s.png" || true
+  done
+  local props
+  props=$(python3 - "$code" <<'PY'
 import json, sys
-out = sys.argv[1]
-cells, labels = [], []
-for who in ("peter", "flash", "kristen"):
-    for expr, angle in (("neutral", 0), ("neutral", 35), ("happy", 0), ("grin", 0), ("angry", 0), ("sad", 0),
-                        ("shocked", 0), ("smug", 0), ("closed", 0)):
-        cells.append({"who": who, "expr": expr, "angle": angle})
-        labels.append(f"{who} {expr}{' turned' if angle else ''}")
-for v in "ABCDEFGH":
-    cells.append({"who": "kristen", "viseme": v})
-    labels.append(f"kristen mouth {v}")
-json.dump({"cells": cells}, open(f"{out}/props.json", "w"))
-open(f"{out}/labels.txt", "w").write("\n".join(labels) + "\n")
+code = sys.argv[1]
+p = json.load(open(f"build/ranking/{code}/plan.json"))
+def attach(x):
+    d = f"assets3d/episodes/{code}/poses/{x['id']}"
+    x["dir"] = d
+    x["manifest"] = json.load(open(d + "/manifest.json"))
+for e in p["entries"]:
+    attach(e)
+for part in ("hook", "close"):
+    if p.get(part) and p[part].get("id"):
+        attach(p[part])
+p["dir"] = f"assets3d/episodes/{code}"
+print(json.dumps(p))
 PY
-n=$(wc -l < "$OUT/labels.txt" | tr -d ' ')
-rm -rf "$OUT/frames"
-"${R[@]}" run --rm -T render3d render src/index.ts FaceTest out/facetest/frames --sequence --image-format=png \
-  --frames="0-$((n - 1))" --props=out/facetest/props.json --log=error
-python3 - "$OUT" <<'PY'
-import os, re, sys
-d = sys.argv[1]
-labels = [l.strip() for l in open(os.path.join(d, "labels.txt")) if l.strip()]
-found = {}
-for root, _, files in os.walk(os.path.join(d, "frames")):
-    for f in files:
-        m = re.match(r"element-0*(\d+)\.png$", f)
-        if m:
-            found[int(m.group(1))] = os.path.join(root, f)
-for i, lab in enumerate(labels):
-    os.replace(found[i], os.path.join(d, f"{i:02d}_" + lab.replace(" ", "_").replace("/", "") + ".png"))
+)
+  python3 - "$code" > "$OUT/script.txt" <<'PY'
+import json, sys
+p = json.load(open(f"build/ranking/{sys.argv[1]}/plan.json"))
+print(p["intro"]); [print(e["line"]) for e in p["entries"]]
+if p.get("close"): print(p["close"]["line"])
 PY
-rm -rf "$OUT/frames"
-# labelled sheet: 9 columns (each character's row of expressions; Kristen's mouth shapes on the last row)
-args=(); filter=""; k=0
-for f in $(ls "$OUT"/[0-9][0-9]_*.png | sort); do
-  lab=$(basename "$f" .png | cut -d_ -f2- | tr '_' ' ')
-  args+=(-i "$f")
-  filter+="[$k:v]scale=300:300,drawtext=text='$lab':x=6:y=270:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6[v$k];"
-  k=$((k + 1))
-done
-layout=$(python3 -c "print('|'.join(f'{(i%9)*300}_{(i//9)*300}' for i in range($k)))")
-for ((i = 0; i < k; i++)); do filter+="[v$i]"; done
-filter+="xstack=inputs=$k:layout=$layout:fill=white"
-"${F[@]}" "${args[@]}" -filter_complex "$filter" -frames:v 1 "$OUT/facetest.png"
-ls -la "$OUT" | tail -5
+  docker compose -f infra/compose.yaml --profile render3d run --rm -T render3d render src/index.ts Ranking \
+    "out/$name/${name}${suffix}.mp4" --props="$props" --log=error
+  "${F[@]}" -i "$OUT/${name}${suffix}.mp4" -vf "select='not(mod(n\,30))',scale=216:-1,tile=8x3" -frames:v 1 \
+    "$OUT/${name}${suffix}_contact.png"
+  scripts/qc.sh "$OUT/${name}${suffix}.mp4" --script "$OUT/script.txt" --fix-loudness || true
+}
+
+# 2. CS-007
+if [[ -z "${FAILED_POSES:-}" ]]; then
+  render_one CS-007 cs007 "E1:war E2:levy E3:thragg E4:conquest E5:omniman"
+else
+  echo "drawings failed for:${FAILED_POSES}"
+fi
+ls -la build/render3d/cs007 || true
+[[ -z "${FAILED_POSES:-}" ]]
