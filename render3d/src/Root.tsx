@@ -53,7 +53,8 @@ export const RemotionRoot: React.FC = () => (
       durationInFrames={Math.round(CS002_DURATION * FPS)} defaultProps={{panels: []}} />
     <Composition id="Blocking" component={Blocking} width={WIDTH} height={HEIGHT} fps={FPS}
       durationInFrames={FPS} defaultProps={BLOCKING_DEFAULT}
-      calculateMetadata={({props}) => ({durationInFrames: Math.max(1, props.times.length)})} />
+      // long enough for every time (a frozen frame past the end would clamp); scripts/blocking.sh renders frames 0..n-1
+      calculateMetadata={({props}) => ({durationInFrames: Math.max(props.times.length, Math.ceil(props.stage.duration * FPS) + 2)})} />
     <Composition id="Ranking" component={Ranking} width={WIDTH} height={HEIGHT} fps={FPS}
       durationInFrames={Math.round(RANKING_DEFAULT.duration * FPS)} defaultProps={RANKING_DEFAULT}
       calculateMetadata={({props}) => ({durationInFrames: Math.round(props.duration * FPS)})} />

@@ -18,7 +18,7 @@ F=(docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg comic-spy-render:local
 dir=$(sed -n 's/^blocking: *//p' "$SEQ")
 [[ "$dir" == build/render3d/blocking/* ]] || { echo "$SEQ: blocking: must be under build/render3d/blocking/"; exit 1; }
 sub=${dir#build/render3d/}
-mkdir -p "$dir" && chmod a+rwX "$dir" && rm -f "$dir"/*.png
+mkdir -p "$dir" && chmod a+rwX "$dir" && rm -rf "$dir"/*.png "$dir/frames"
 
 plan=$("${T[@]}" run --rm -T -v "$PWD/assets/poses:/app/assets/poses:ro" render poses plan "/app/$SEQ")
 printf '%s\n' "$plan" > "$dir/plan.txt"
@@ -29,15 +29,27 @@ times = [float(line.split()[1]) for line in open(sys.argv[2]) if line.strip()]
 json.dump({"stage": stage, "times": times}, open(sys.argv[3], "w"))
 PY
 
+count=$(wc -l < "$dir/plan.txt" | tr -d ' ')
 "${R[@]}" run --rm -T render3d render src/index.ts Blocking "out/$sub/frames" --sequence --image-format=png \
-  --props="out/$sub/props.json" --log=error
-i=0
-while read -r id at; do
-  src=$(ls "$dir/frames/" | sort | sed -n "$((i + 1))p")
-  mv "$dir/frames/$src" "$dir/$id.png"
-  i=$((i + 1))
-done < "$dir/plan.txt"
-rmdir "$dir/frames" 2>/dev/null || true
+  --frames="0-$((count - 1))" --props="out/$sub/props.json" --log=error
+# Frame N shows the plan's Nth time; files are element-NN.png (sometimes in subfolders), so match by number.
+python3 - "$dir" <<'PY'
+import os, re, sys
+d = sys.argv[1]
+ids = [line.split()[0] for line in open(os.path.join(d, "plan.txt")) if line.strip()]
+found = {}
+for root, _, files in os.walk(os.path.join(d, "frames")):
+    for f in files:
+        m = re.match(r"element-0*(\d+)\.png$", f)
+        if m:
+            found[int(m.group(1))] = os.path.join(root, f)
+missing = [i for i in range(len(ids)) if i not in found]
+if missing:
+    sys.exit(f"blocking: frames {missing} were not rendered")
+for i, fid in enumerate(ids):
+    os.replace(found[i], os.path.join(d, fid + ".png"))
+PY
+rm -rf "$dir/frames"
 
 # Contact sheet in time order, each still labelled with its frame id.
 order=$(sort -k2 -n "$dir/plan.txt" | awk '{print $1}')
