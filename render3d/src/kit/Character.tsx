@@ -9,6 +9,7 @@ import {useCurrentFrame, useVideoConfig} from 'remotion';
 import type {GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {ANIMATION_LIBRARIES, asset} from './assets';
 import {toonify} from './toon';
+import {applyFace, faceMeshes, faceWeights, type FaceTrack} from './face';
 import {useGltfs} from './useGltf';
 
 export type CharacterFiles = {model: GLTF; libraries: GLTF[]};
@@ -47,6 +48,7 @@ export type CharacterProps = {
   tint?: number;
   rim?: {color: string; strength: number} | null;
   blend?: number; // seconds of cross-fade between clips
+  face?: FaceTrack; // expressions, talking and blinking (cartoon faces from blender/face_kit.py)
 };
 
 function clipMap(libs: {animations: THREE.AnimationClip[]}[]): Map<string, THREE.AnimationClip> {
@@ -83,7 +85,7 @@ export const Character: React.FC<CharacterProps> = (props) => {
     for (const cue of props.timeline) {
       if (!clips.has(cue.clip)) throw new Error(`unknown animation clip "${cue.clip}"`);
     }
-    return {holder, mixer, clips};
+    return {holder, mixer, clips, faces: faceMeshes(root)};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.files]);
 
@@ -108,7 +110,8 @@ export const Character: React.FC<CharacterProps> = (props) => {
     apply(cur, k);
     if (prev && k < 1) apply(prev, 1 - k);
     built.mixer.update(0);
-  }, [built, frame, fps, props.timeline, props.blend]);
+    if (built.faces.length) applyFace(built.faces, faceWeights(props.face ?? {}, t));
+  }, [built, frame, fps, props.timeline, props.blend, props.face]);
 
   return (
     <primitive

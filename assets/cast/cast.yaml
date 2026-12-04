@@ -13,6 +13,7 @@ narrator:
     reference: assets/kristen/v2/sheet.png
     model3d:
       file: kristen.glb
+      face: {eye_size: 1.18, brow_thick: 0.8, brow_arch: 0.45, jaw: 0.94, chin: 0.0, nose: 0.82, mouth_size: 0.95, lashes: 0.16}  # cartoon face (blender/face_kit.py)
       base: female
       height: 1.62
       slim: 0.88
@@ -47,6 +48,7 @@ cast:
     approved: "owner, 2026-11-30, from CS-001 P2"
     model3d:  # 3D version, built by blender/build_cast.py (docs/3D_PIPELINE.md, Phase 2)
       file: peter_parker.glb          # written to assets3d/cast/ (outside git)
+      face: {eye_size: 1.12, brow_thick: 0.9, brow_arch: 0.2, jaw: 0.93, chin: 0.002, nose: 0.88, mouth_size: 0.95}  # cartoon face (blender/face_kit.py)
       base: male                      # Quaternius Universal Base Character (CC0)
       height: 1.70                    # metres, standing
       slim: 0.80                      # pull arms and torso toward the bones (1 = unchanged)
@@ -72,6 +74,7 @@ cast:
     approved: "owner, 2026-11-30, from CS-001 P4 (comic half: body and face close-up)"
     model3d:
       file: flash_thompson.glb
+      face: {eye_size: 0.92, brow_thick: 1.35, brow_arch: 0.08, jaw: 1.2, chin: 0.008, nose: 1.0, mouth_size: 1.08}  # square jaw, small cocky eyes
       base: male
       height: 1.80
       slim: 0.92                      # athletic: less slimming than Peter

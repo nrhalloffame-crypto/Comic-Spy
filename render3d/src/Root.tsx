@@ -7,6 +7,7 @@ import {CS002} from './shots/CS002';
 import {CS002StopMotion, POSE_DEFAULT, PoseShot} from './shots/PoseShot';
 import {Ranking, RANKING_DEFAULT} from './shots/Ranking';
 import {Blocking, BLOCKING_DEFAULT} from './shots/Blocking';
+import {FaceTest, FACETEST_DEFAULT} from './shots/FaceTest';
 import {DURATION as CS002_DURATION} from './episodes/cs002';
 
 // Shorts format: 1080×1920 at 30 fps, the same as the 2D render service (app/workers/live_render.py).
@@ -55,6 +56,9 @@ export const RemotionRoot: React.FC = () => (
       durationInFrames={FPS} defaultProps={BLOCKING_DEFAULT}
       // long enough for every time (a frozen frame past the end would clamp); scripts/blocking.sh renders frames 0..n-1
       calculateMetadata={({props}) => ({durationInFrames: Math.max(props.times.length, Math.ceil(props.stage.duration * FPS) + 2)})} />
+    <Composition id="FaceTest" component={FaceTest} width={1080} height={1080} fps={FPS}
+      durationInFrames={1} defaultProps={FACETEST_DEFAULT}
+      calculateMetadata={({props}) => ({durationInFrames: Math.max(1, props.cells.length)})} />
     <Composition id="Ranking" component={Ranking} width={WIDTH} height={HEIGHT} fps={FPS}
       durationInFrames={Math.round(RANKING_DEFAULT.duration * FPS)} defaultProps={RANKING_DEFAULT}
       calculateMetadata={({props}) => ({durationInFrames: Math.round(props.duration * FPS)})} />

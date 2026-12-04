@@ -37,6 +37,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from skeleton_guard import SkeletonError, guard  # noqa: E402
+import face_kit  # noqa: E402
 
 BASES = {
     "male": "Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
@@ -351,7 +352,7 @@ def add_box(bm: bmesh.types.BMesh, centre: Vector, size: Vector) -> None:
 
 
 def glasses(arm: bpy.types.Object, eyes: bpy.types.Object, head_scale: float, color: str,
-            shape: str = "rect") -> bpy.types.Object:
+            shape: str = "rect", scale: float = 1.0) -> bpy.types.Object:
     pts = [eyes.matrix_world @ v.co for v in eyes.data.vertices]
     left = [p for p in pts if p.x > 0]
     right = [p for p in pts if p.x <= 0]
@@ -359,11 +360,11 @@ def glasses(arm: bpy.types.Object, eyes: bpy.types.Object, head_scale: float, co
     cl, cr = centre(left), centre(right)
     front = min(p.y for p in pts)  # -Y is the front
     k = head_scale
-    w, h, t, d = 0.050 * k, 0.034 * k, 0.0045 * k, 0.004 * k
+    w, h, t, d = 0.050 * k * scale, 0.034 * k * scale, 0.0045 * k, 0.004 * k
     y = front - 0.011 * k
     bm = bmesh.new()
     if shape == "round":  # thin round wire frames (Kristen)
-        r = 0.024 * k
+        r = 0.024 * k * scale
         X, Z = Vector((1, 0, 0)), Vector((0, 0, 1))
         for c in (cl, cr):
             add_ring(bm, Vector((c.x, y, c.z + 0.002 * k)), r, X, Z, t * 0.7, d, n=24)
@@ -628,14 +629,23 @@ def build(slug: str, spec: dict, base_dir: Path, out_dir: Path) -> dict:
         raise ValueError(f"unknown outfit kind {o['kind']}")
     hide_covered_skin(body, TORSO | UPPER_ARMS | LOWER_ARMS | LEGS | FEET)
 
-    # 4) accessories
+    # 4) cartoon face (blender/face_kit.py): sculpted head, big eyes with lids, brows, a talking mouth
+    face = None
+    if spec.get("face") is not None and eyes:
+        face = face_kit.build_face(arm, body, eyes, brows, spec, material, bind_to_head, head_weight(body))
+        brows = None
+
+    # 5) accessories (glasses sit in front of the cartoon eyes when there are some)
     if spec.get("glasses") and eyes:
-        glasses(arm, eyes, float(spec.get("head_scale", 1.0)), spec["glasses"].get("color", "#111111"),
-                spec["glasses"].get("shape", "rect"))
+        glasses(arm, face["whites"] if face else eyes, float(spec.get("head_scale", 1.0)),
+                spec["glasses"].get("color", "#111111"), spec["glasses"].get("shape", "rect"),
+                scale=1.22 if face else 1.0)
     if spec.get("earrings") and eyes:
         earrings(arm, eyes, float(spec.get("head_scale", 1.0)), spec["earrings"].get("color", "#c9a227"))
+    if face:  # the base eyes only served as measurements
+        bpy.data.objects.remove(eyes, do_unlink=True)
 
-    # 5) export + skeleton guard
+    # 6) export + skeleton guard
     out = out_dir / spec["file"]
     out_dir.mkdir(parents=True, exist_ok=True)
     for ob in bpy.data.objects:
