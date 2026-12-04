@@ -163,8 +163,28 @@ def _anchor(seq: dict, first: bool = True) -> str:
     return seq.get("anchor", DEFAULT_ANCHOR).strip()
 
 
+BLOCKING = ("Image {n} is a rough 3D blocking render of exactly this moment, made only to show the layout. Copy from "
+            "it: how many people are in the frame, who stands where, which way each one faces, each body's pose "
+            "(arms, legs, head, lean) and the camera angle and framing. Do NOT copy its look: no 3D shading, no "
+            "plastic skin, no blank faces or blocky hair. Draw everyone in the hand-drawn comic style of image 1, "
+            "with the faces, hair and clothes of their official pictures.")
+
+
+def _blocking_line(seq: dict, n: int) -> str:
+    note = (seq.get("blocking_note") or "").strip()
+    return BLOCKING.format(n=n) + (f" In the blocking render: {note}" if note else "")
+
+
+def blocking_file(seq: dict, frame_id: str) -> Path | None:
+    """The 3D blocking still for a frame (`blocking:` names the folder scripts/blocking.sh rendered), or None."""
+    if not seq.get("blocking"):
+        return None
+    return REPO_ROOT / seq["blocking"] / f"{frame_id}.png"
+
+
 def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
     keys = seq["keys"]
+    blocked = bool(seq.get("blocking"))
     total = len(seq["plan"])
     if frame["kind"] == "tween":
         i, j = frame["between"]
@@ -174,6 +194,9 @@ def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
                   "Image 2 is the key pose just before this frame.",
                   "Image 3 is the key pose just after this frame."]
         n = 4
+        if blocked:
+            images.append(_blocking_line(seq, n))
+            n += 1
         for name in cast_names:
             images.append(f"Image {n} is the official look of {name}.")
             n += 1
@@ -191,6 +214,9 @@ def frame_prompt(seq: dict, frame: dict, cast_names: list[str]) -> str:
     n = 2
     if not first:
         images.append(f"Image {n} is the previous key pose of this animation: continue from it.")
+        n += 1
+    if blocked:
+        images.append(_blocking_line(seq, n))
         n += 1
     for name in cast_names:
         images.append(f"Image {n} is the official look of {name}.")
@@ -260,7 +286,7 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
             raise PoseError(f"reference {extra['file']} not found")
         cast_refs.append((f.read_bytes(), "image/png"))
         cast_names.append(extra["name"])
-    per_request = estimate_cost(prices, size, reference_images=3 + len(cast_refs))
+    per_request = estimate_cost(prices, size, reference_images=3 + len(cast_refs) + (1 if seq.get("blocking") else 0))
     redo = set(redo or [])
     outcomes: list[FrameOutcome] = []
     with tempfile.TemporaryDirectory(prefix="poses-") as tmpdir:
@@ -316,6 +342,15 @@ def generate(conn, store, gemini, *, seq_path: Path, model: str, size: str, pric
                     outcomes.append(FrameOutcome(pos, skipped=f"{fr['id']}: its key poses aren't drawn"))
                     continue
                 refs = [anchor, drawn[f"k{i}"], drawn[f"k{j}"]] + cast_refs
+            block = blocking_file(seq, fr["id"])
+            if block is not None:
+                if not block.is_file():
+                    outcomes.append(FrameOutcome(pos, error=f"{fr['id']}: blocking still {block} missing "
+                                                             "(run scripts/blocking.sh first)"))
+                    stop = stop or fr["kind"] == "key"
+                    continue
+                head = len(refs) - len(cast_refs)  # anchor and previous key (key) or anchor and both keys (tween)
+                refs = refs[:head] + [(block.read_bytes(), "image/png")] + refs[head:]
             prompt = frame_prompt(seq, fr, cast_names)
             try:
                 res = _draw(gemini, model, prompt, refs, prices, size, sleep)

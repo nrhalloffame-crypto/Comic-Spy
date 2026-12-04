@@ -1,0 +1,59 @@
+# PRACTICE (2026-12-03): CS-002 P2 drawn from 3D blocking stills (assets/poses/stage/CS-002_P2.json,
+# rendered by scripts/blocking.sh). Same narration, timing and pose wording as CS-002_P2.yaml.
+# CS-002 · P2 (screen moment) as stop-motion: 9 key poses drawn from the approved P2 panel, plus two
+# in-betweens per gap (25 frames, ~3.4 per second) for smoother, more natural motion.
+# Narration: "Flash takes a swing, and Peter slips right past it. A second later, Flash is the one hitting
+# the floor." Times are seconds from the start of P2; sound effects (episodes/cs002.ts) land on keys 1, 5, 7.
+episode: CS-002
+panel: P2
+sequence: fight3d
+blocking: build/render3d/blocking/CS-002/P2
+blocking_note: >-
+  Flash Thompson is the bigger boy in the letterman jacket (he starts on the left); Peter Parker is the slimmer boy with glasses (he starts on the right).
+duration: 7.266
+cast: [flash_thompson, peter_parker]
+tweens: 2
+view: square          # shown as the centre square of each frame (the consistency check looks there)
+circle: {at: 6.0, cx: 450, cy: 820, r: 250}   # around Flash on the floor, in the 1080×1080 frame
+keys:
+  - at: 0.0
+    pose: >-
+      Standoff before the fight. Flash Thompson (left of centre) stands squared up, glaring, his right fist
+      drawn back at his shoulder ready to punch. Peter Parker (right of centre) stands upright facing him,
+      calm and wary, hands low. Both on their feet in the middle of the hallway; the crowd watches, tense.
+  - at: 0.85
+    pose: >-
+      Flash throws the punch: his right arm swings fully forward toward Peter's face, body leaning into it,
+      teeth gritted. Peter's eyes are on the fist and he has just started to tilt his head and shoulders aside.
+  - at: 1.9
+    pose: >-
+      Peter has slipped the punch: he has dipped low and to the side, and Flash's fist sails through empty air
+      past Peter's head. Flash is over-extended, leaning forward, his weight on his front foot.
+  - at: 3.3
+    pose: >-
+      Flash stumbles forward past Peter, off balance, arms flailing, surprised. Peter has turned to face him,
+      feet planted, steady and focused. The crowd leans in, some gasping.
+  - at: 4.35
+    pose: >-
+      Peter answers with one quick open-palm shove to Flash's chest, arm extended, body compact. Flash's face
+      shows the moment he realises he can't stop it.
+  - at: 4.55
+    impact: true
+    pose: >-
+      Impact: Flash is knocked backward off his feet, airborne, arms thrown out, shocked face. Peter's arm is
+      still extended where the shove landed; a few short white impact lines burst from the contact point.
+  - at: 5.15
+    pose: >-
+      Slapstick tumble: Flash topples over backward like someone who slipped on a banana peel, arms
+      windmilling and legs kicking up, a split second before he lands on the floor. Comic, not hurt. Peter
+      steps back with his hands up, surprised. The nearest students lean back in surprise.
+  - at: 5.85
+    shake: 0.02
+    pose: >-
+      Flash sits sprawled on the floor, propped up on his elbows, looking stunned and embarrassed. Peter stands
+      a step away, hands open, unsure what to do. The whole crowd is frozen, mouths open, staring at Flash.
+  - at: 6.55
+    pose: >-
+      A beat later: Flash, still on the floor, lifts his head and looks around at the crowd, embarrassed (normal
+      skin colour, no blush). Peter
+      lowers his hands and glances at the onlookers. A few students in the crowd start to smile and point.

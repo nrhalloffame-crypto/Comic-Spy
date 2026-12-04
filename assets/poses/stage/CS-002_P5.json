@@ -1,0 +1,129 @@
+{
+ "duration": 10.001,
+ "crowd": {
+  "kind": "watch",
+  "center": [
+   0.7,
+   -0.2
+  ],
+  "radius": [
+   1.1,
+   1.4
+  ],
+  "arc": [
+   110,
+   140
+  ],
+  "count": 7
+ },
+ "figures": [
+  {
+   "who": "kristen",
+   "pos": [
+    -0.5,
+    0,
+    3.0
+   ],
+   "ry": 0.3,
+   "timeline": [
+    {
+     "at": 0,
+     "clip": "Idle_Talking_Loop",
+     "loop": true
+    },
+    {
+     "at": 3.0,
+     "clip": "Interact",
+     "time": 0.8
+    },
+    {
+     "at": 5.2,
+     "clip": "Idle_Loop",
+     "loop": true
+    },
+    {
+     "at": 6.3,
+     "clip": "Interact",
+     "time": 0.7
+    },
+    {
+     "at": 7.4,
+     "clip": "Idle_Loop",
+     "loop": true
+    }
+   ]
+  },
+  {
+   "who": "peter",
+   "pos": [
+    0.7,
+    0,
+    0.2
+   ],
+   "ry": -0.25,
+   "timeline": [
+    {
+     "at": 0,
+     "clip": "Idle_Loop",
+     "loop": true
+    },
+    {
+     "at": 3.0,
+     "clip": "Consume",
+     "time": 0.35
+    },
+    {
+     "at": 4.1,
+     "clip": "Idle_Loop",
+     "loop": true
+    }
+   ]
+  },
+  {
+   "who": "flash",
+   "pos": [
+    -0.7,
+    0,
+    -2.2
+   ],
+   "ry": 0.3,
+   "timeline": [
+    {
+     "at": 0,
+     "clip": "Hit_Head",
+     "time": 0.2
+    }
+   ]
+  }
+ ],
+ "cam": [
+  {
+   "at": 0,
+   "pos": [
+    0.1,
+    1.45,
+    4.9
+   ],
+   "look": [
+    0.15,
+    1.15,
+    0
+   ],
+   "fov": 52
+  },
+  {
+   "at": 10,
+   "pos": [
+    0.05,
+    1.45,
+    4.6
+   ],
+   "look": [
+    0.15,
+    1.15,
+    0
+   ],
+   "fov": 52
+  }
+ ]
+}

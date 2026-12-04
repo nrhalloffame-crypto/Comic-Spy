@@ -139,3 +139,76 @@ def test_new_scenes_anchor_on_their_own_first_frame(tmp_path):
     assert all(r[0] == k0 for r in g.refs[1:])      # k1 and the in-between anchor on k0
     m = _json.loads((tmp_path / "out" / "RK-001" / "E1_s" / "manifest.json").read_text())
     assert [f["file"] for f in m["frames"]] == ["k0.png", "t0_1.png", "k1.png"]
+
+
+def test_blocking_still_goes_after_the_drawn_frames_and_is_named(tmp_path):
+    """blocking: each frame gets its 3D blocking still right after the anchor/previous frames, before the cast."""
+    from app.adapters.vertex import ImagePrices
+    from app.control import poses as P
+
+    blk = tmp_path / "blk"
+    blk.mkdir()
+    for fid in ("k0", "k1", "t0_1"):
+        (blk / f"{fid}.png").write_bytes(b"\x89PNG-blk-" + fid.encode())
+    style = tmp_path / "style.png"
+    style.write_bytes(b"\x89PNG-style")
+    seq = tmp_path / "P2.yaml"
+    seq.write_text(f"episode: CS-002\npanel: P2\nsequence: b\nduration: 3\ntweens: 1\nblocking: {blk}\n"
+                   "blocking_note: Flash is on the left.\nkeys:\n  - {at: 0, pose: a}\n  - {at: 1.5, pose: b}\n")
+
+    class Res:
+        def __init__(self, n):
+            self.image, self.mime_type, self.model = b"\x89PNG-" + str(n).encode(), "image/png", "m"
+            self.input_tokens = self.output_tokens = 1
+            self.cost_usd = 0.01
+
+    class G:
+        def __init__(self):
+            self.calls = []
+
+        def generate_image(self, model, prompt, refs, **k):
+            self.calls.append((prompt, [r[0] for r in refs]))
+            return Res(len(self.calls))
+
+    class Conn:
+        def execute(self, *a, **k):
+            class R:
+                def fetchone(self):
+                    return (0,)
+            return R()
+
+    g = G()
+    P.generate(Conn(), None, g, seq_path=seq, model="m", size="1K", prices=ImagePrices(0.3, 2.5, 30.0),
+               spend_limit=100, base=style, out_root=tmp_path / "out", sleep=lambda s: None)
+    (p0, r0), (p1, r1), (pt, rt) = g.calls
+    assert r0[:2] == [b"\x89PNG-style", b"\x89PNG-blk-k0"] and "Image 2 is a rough 3D blocking render" in p0
+    assert r1[2] == b"\x89PNG-blk-k1" and "Image 3 is a rough 3D blocking render" in p1
+    assert rt[3] == b"\x89PNG-blk-t0_1" and "Image 4 is a rough 3D blocking render" in pt
+    assert "Flash is on the left." in p0 and "Do NOT copy its look" in p0
+
+
+def test_missing_blocking_still_stops_the_keys(tmp_path):
+    from app.adapters.vertex import ImagePrices
+    from app.control import poses as P
+
+    style = tmp_path / "style.png"
+    style.write_bytes(b"\x89PNG-style")
+    seq = tmp_path / "P2.yaml"
+    seq.write_text(f"episode: CS-002\npanel: P2\nsequence: b\nduration: 3\nblocking: {tmp_path / 'none'}\n"
+                   "keys:\n  - {at: 0, pose: a}\n  - {at: 1.5, pose: b}\n")
+
+    class Conn:
+        def execute(self, *a, **k):
+            class R:
+                def fetchone(self):
+                    return (0,)
+            return R()
+
+    class G:
+        def generate_image(self, *a, **k):
+            raise AssertionError("must not draw without a blocking still")
+
+    outcomes, _ = P.generate(Conn(), None, G(), seq_path=seq, model="m", size="1K",
+                             prices=ImagePrices(0.3, 2.5, 30.0), spend_limit=100, base=style,
+                             out_root=tmp_path / "out", sleep=lambda s: None)
+    assert "blocking still" in outcomes[0].error and "waits" in outcomes[1].skipped

@@ -33,7 +33,8 @@ export function useCastFiles(modelPaths: string[]): Record<string, CharacterFile
   }, [files]);
 }
 
-export type ClipCue = {at: number; clip: string; loop?: boolean; speed?: number};
+// time: hold the clip at this many seconds into it (a frozen pose, used by blocking stills).
+export type ClipCue = {at: number; clip: string; loop?: boolean; speed?: number; time?: number};
 
 export type CharacterProps = {
   files: CharacterFiles; // from useCharacterFiles(), loaded before the canvas mounts
@@ -55,6 +56,7 @@ function clipMap(libs: {animations: THREE.AnimationClip[]}[]): Map<string, THREE
 }
 
 function localTime(cue: ClipCue, t: number, clip: THREE.AnimationClip): number {
+  if (cue.time !== undefined) return Math.min(Math.max(cue.time, 0), Math.max(clip.duration - 1e-3, 0));
   const raw = (t - cue.at) * (cue.speed ?? 1);
   if (cue.loop) return ((raw % clip.duration) + clip.duration) % clip.duration;
   return Math.min(Math.max(raw, 0), Math.max(clip.duration - 1e-3, 0));

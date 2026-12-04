@@ -1125,6 +1125,20 @@ def _pose_clients():
     return s, prices, gemini
 
 
+@poses.command("plan")
+@click.argument("sequence_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+def poses_plan(sequence_file: Path) -> None:
+    """Print each frame's id and time, one per line ("k0 0.0"): scripts/blocking.sh renders a 3D still for each."""
+    from app.control.poses import PoseError, load_sequence
+
+    try:
+        seq = load_sequence(sequence_file)
+    except PoseError as exc:
+        raise click.ClickException(str(exc)) from exc
+    for fr in seq["plan"]:
+        click.echo(f"{fr['id']} {fr['at']}")
+
+
 @poses.command("check")
 @click.argument("sequence_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--fix/--no-fix", default=True, help="Redraw flagged frames (default) or only report them")

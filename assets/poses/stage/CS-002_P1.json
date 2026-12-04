@@ -1,0 +1,154 @@
+{
+ "duration": 8.667,
+ "crowd": {
+  "kind": "watch"
+ },
+ "figures": [
+  {
+   "who": "flash",
+   "pos": [
+    -0.45,
+    0,
+    0
+   ],
+   "ry": 1.5707963267948966,
+   "timeline": [
+    {
+     "at": 0,
+     "clip": "Punch_Cross",
+     "time": 0.12
+    },
+    {
+     "at": 6.8,
+     "clip": "Punch_Cross",
+     "time": 0.18
+    }
+   ]
+  },
+  {
+   "who": "peter",
+   "pos": [
+    0.45,
+    0,
+    0
+   ],
+   "ry": -1.5707963267948966,
+   "timeline": [
+    {
+     "at": 0,
+     "clip": "Idle_Loop",
+     "loop": true
+    }
+   ]
+  },
+  {
+   "who": "kristen",
+   "pos": [
+    -1.35,
+    0,
+    2.45
+   ],
+   "ry": 1.1,
+   "moves": [
+    {
+     "at": 1.8,
+     "pos": [
+      -0.75,
+      0,
+      2.7
+     ],
+     "ry": 0.7
+    },
+    {
+     "at": 2.8,
+     "pos": [
+      -0.6,
+      0,
+      2.75
+     ],
+     "ry": 0.15
+    },
+    {
+     "at": 7.6,
+     "pos": [
+      -0.6,
+      0,
+      2.75
+     ],
+     "ry": 0.15
+    },
+    {
+     "at": 8.3,
+     "pos": [
+      -0.95,
+      0,
+      2.75
+     ],
+     "ry": 0.25
+    }
+   ],
+   "timeline": [
+    {
+     "at": 0,
+     "clip": "Walk_Loop",
+     "loop": true
+    },
+    {
+     "at": 2.5,
+     "clip": "Idle_Loop",
+     "loop": true
+    },
+    {
+     "at": 3.6,
+     "clip": "Idle_Talking_Loop",
+     "loop": true
+    },
+    {
+     "at": 4.7,
+     "clip": "Interact",
+     "time": 0.8
+    },
+    {
+     "at": 5.7,
+     "clip": "Idle_Talking_Loop",
+     "loop": true
+    },
+    {
+     "at": 6.8,
+     "clip": "Idle_Loop",
+     "loop": true
+    }
+   ]
+  }
+ ],
+ "cam": [
+  {
+   "at": 0,
+   "pos": [
+    0.15,
+    1.5,
+    5.4
+   ],
+   "look": [
+    0,
+    1.15,
+    -0.4
+   ],
+   "fov": 42
+  },
+  {
+   "at": 8.7,
+   "pos": [
+    0.05,
+    1.45,
+    4.9
+   ],
+   "look": [
+    0,
+    1.15,
+    -0.4
+   ],
+   "fov": 42
+  }
+ ]
+}
