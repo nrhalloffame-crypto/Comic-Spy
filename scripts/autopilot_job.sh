@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-007 round 2 (owner, 2026-12-04): redraw #3 so Thragg visibly gets up from his throne, keep the other four
+# Step: CS-007 round 3: the check's redraw of #3's attack frame sat Thragg back down; redraw it (and the
+# in-betweens around it) with him plainly standing. Loudness is trimmed afterwards in the cloud.
+# Round 2 (before): (owner, 2026-12-04): redraw #3 so Thragg visibly gets up from his throne, keep the other four
 # fights, re-render, then trim the loudest peak under YouTube's -1 dBTP ceiling (round 1 measured -0.8).
 # → build/render3d/cs007/cs007.mp4 and cs007_final.mp4
 set -euo pipefail
@@ -19,7 +21,8 @@ mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 # 1. Drawings. A refused sequence is retried once; the run stops if one still fails.
 for e in E3; do
   echo "== poses $e"
-  scripts/poses.sh "assets/poses/CS-007/$e.yaml" --redo k0 || scripts/poses.sh "assets/poses/CS-007/$e.yaml" --redo k0 \
+  r=(--redo 'k1!' --redo 't0_1!' --redo 't0_2!' --redo 't1_1!' --redo 't1_2!')
+  scripts/poses.sh "assets/poses/CS-007/$e.yaml" "${r[@]}" || scripts/poses.sh "assets/poses/CS-007/$e.yaml" "${r[@]}" \
     || FAILED_POSES="${FAILED_POSES:-} $e"
 done
 
@@ -76,10 +79,6 @@ PY
 # 2. CS-007
 if [[ -z "${FAILED_POSES:-}" ]]; then
   render_one CS-007 cs007 "E1:war E2:levy E3:thragg E4:conquest E5:omniman"
-  # loudness to -14 LUFS with the peak held under -1 dBTP (video untouched), then check it again
-  "${F[@]}" -i build/render3d/cs007/cs007.mp4 -c:v copy -af "loudnorm=I=-14:TP=-2:LRA=11,aresample=48000" \
-    -c:a aac -b:a 192k build/render3d/cs007/cs007_final.mp4
-  scripts/qc.sh build/render3d/cs007/cs007_final.mp4 --script build/render3d/cs007/script.txt || true
 else
   echo "drawings failed for:${FAILED_POSES}"
 fi
