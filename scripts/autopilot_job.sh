@@ -19,8 +19,8 @@ mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 # Round 2: the hidden #1 opening came out pure black (no shapes, a black frame 0); lighter, blurred greyscale
 # silhouette. Re-render only, no drawing.
 # 1. Drawings (kept from round 1). A refused sequence is retried once; the run stops if one still fails.
-for e in E1 E2 E3 E4 E5; do
-  [[ -f build/poses/CS-008/${e}_$(case $e in E1) echo donut;; E2) echo rooftop;; E3) echo krang;; E4) echo ras;; E5) echo raph;; esac)/manifest.json ]] || FAILED_POSES="${FAILED_POSES:-} $e"
+for pair in E1_donut E2_rooftop E3_krang E4_ras E5_raph; do
+  if [ ! -f "build/poses/CS-008/$pair/manifest.json" ]; then FAILED_POSES="${FAILED_POSES:-} $pair"; fi
 done
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
