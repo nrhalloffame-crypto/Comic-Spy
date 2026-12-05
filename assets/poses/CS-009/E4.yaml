@@ -1,0 +1,24 @@
+# CS-009 rank #2 · Hellboy's true name is Anung Un Rama, "and upon his brow is set a crown of flame" (Wikipedia;
+# Britannica). In the climax of Hellboy (2004) the name is spoken, his horns grow back and a crown of flame appears.
+episode: CS-009
+panel: E4
+sequence: name
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Hellboy (a huge red-skinned demon hero with filed-down horn stumps on his forehead, a black goatee and sideburns, a tan trench coat, and a giant oversized right hand made of red stone) stands in a dark underground temple of ancient stone, glowing ancient runes on the walls around him,
+      looking down, troubled.
+  - at: 1.0
+    pose: >-
+      Hellboy (a huge red-skinned demon hero with filed-down horn stumps on his forehead, a black goatee and sideburns, a tan trench coat, and a giant oversized right hand made of red stone)'s horn stumps grow back into huge curved horns, his eyes glowing yellow, light swirling around his head.
+  - at: 2.0
+    pose: >-
+      Hellboy (a huge red-skinned demon hero with filed-down horn stumps on his forehead, a black goatee and sideburns, a tan trench coat, and a giant oversized right hand made of red stone) with huge curved horns and a ring of fire burning above his brow like a crown, glowing eyes, standing tall
+      in the dark temple. No blood.
+fx:
+  - {kind: burst, at: 2.05, dur: 0.8, x: 700, y: 520, r: 140, text: "FWOOM!", rot: 6}

@@ -1,0 +1,24 @@
+# CS-009 rank #4 · Hellboy (2004): Ron Perlman turned out to be left-handed, so the filmmakers could keep Hellboy's
+# huge Right Hand of Doom (IMDb trivia). Drawn as the character only, no actor likeness.
+episode: CS-009
+panel: E2
+sequence: lefty
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Hellboy (a huge red-skinned demon hero with filed-down horn stumps on his forehead, a black goatee and sideburns, a tan trench coat, and a giant oversized right hand made of red stone) in a gloomy stone corridor, holding up his giant stone right hand in front of his face, flexing the huge
+      fingers.
+  - at: 1.0
+    pose: >-
+      Hellboy (a huge red-skinned demon hero with filed-down horn stumps on his forehead, a black goatee and sideburns, a tan trench coat, and a giant oversized right hand made of red stone) draws a big ornate revolver with his LEFT hand and aims it, his giant stone right hand held up like a shield.
+  - at: 2.0
+    pose: >-
+      Hellboy (a huge red-skinned demon hero with filed-down horn stumps on his forehead, a black goatee and sideburns, a tan trench coat, and a giant oversized right hand made of red stone) smashes a stone wall with his giant right hand while still aiming the revolver in his left; rubble flies.
+      No blood.
+fx:
+  - {kind: burst, at: 2.05, dur: 0.8, x: 700, y: 600, r: 140, text: "WHAM!", rot: 6}

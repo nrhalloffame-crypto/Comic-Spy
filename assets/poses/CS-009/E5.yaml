@@ -1,0 +1,27 @@
+# CS-009 rank #1 · "Pancakes", the two-page Mike Mignola story first published in black and white in Dark Horse
+# Presents Annual 1999: Hellboy, a small boy, tastes his first pancake and the Lords of Pandemonium lament that he is
+# now truly lost to Hell forever (ComicBook.com; CBR; Nerdist).
+# Played as a tease at second 0 (its last frame, hidden as a silhouette) and as the loop's last frame (revealed).
+episode: CS-009
+panel: E5
+sequence: pancakes
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A 1940s military base kitchen: a little red demon child with tiny horn stumps and a big stone right hand (young
+      Hellboy) sits at a table, frowning suspiciously at a stack of pancakes with butter and syrup.
+  - at: 1.0
+    pose: >-
+      The little red demon child takes his first bite of pancake, eyes wide with delight, syrup on his chin, fork in
+      his left hand.
+  - at: 2.0
+    pose: >-
+      Far below in a fiery cavern of Hell, a council of huge horned demon lords throws up their claws in despair,
+      while in a small glowing window above them the little red demon child happily eats pancakes. No blood.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 720, y: 560, r: 140, text: "YUM!", rot: -6}

@@ -1,0 +1,23 @@
+# Release 005 · Topic 101 · Hellboy playlist slot 01 (screen). "Did you know" facts (owner, 2026-12-05: same writing
+# format as CS-008, five interesting facts instead of fights). Fast format, tight pace: #1 hidden at the start, a
+# short opening that asks for a comment, ~2.5 s entries. No real actor is drawn: actor facts show the character.
+# Facts and sources in each pose file (assets/poses/CS-009/E*.yaml). Script approved by the owner 2026-12-05.
+code: CS-009
+format: fast
+pace: tight
+title: "5 HELLBOY FACTS YOU DIDN'T KNOW"
+criterion: "Ranked by how surprising they are"
+tease: {from: E5, line: "How many did you know? Comment your score!", hide: true, prompt: "GUESS #1?"}
+comment: "How many did you know?"
+slots: 5
+entries:   # counts down 5 to 1
+  - {id: E1, rank: 5, label: "Sketch", emoji: "✏️", source: "Convention sketch (1991)", source_kind: comic,
+     line: "Five. Hellboy started as a throwaway sketch."}
+  - {id: E2, rank: 4, label: "Lefty", emoji: "✋", source: "Hellboy (2004)", source_kind: movie,
+     line: "Four. His big right hand? Perlman's a lefty."}
+  - {id: E3, rank: 3, label: "Abe's Voice", emoji: "🐟", source: "Hellboy (2004)", source_kind: movie,
+     line: "Three. Abe's voice was secretly Niles from Frasier."}
+  - {id: E4, rank: 2, label: "True Name", emoji: "👑", source: "Hellboy (2004)", source_kind: movie,
+     line: "Two. His real name means 'crown of flame.'"}
+  - {id: E5, rank: 1, label: "Pancakes", emoji: "🥞", source: "Dark Horse Presents Annual (1999)", source_kind: comic,
+     line: "One. A pancake made Hell lose him forever."}

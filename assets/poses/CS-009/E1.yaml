@@ -1,0 +1,26 @@
+# CS-009 rank #5 · Hellboy began as a throwaway design by Mike Mignola (Flickering Myth); the first version appeared
+# in a pamphlet for the first Great Salt Lake Comic Con in 1991 (CBR, "15 Things You Never Knew"; Britannica: "His
+# first version of Hellboy appeared in a 1991 sketch").
+episode: CS-009
+panel: E1
+sequence: sketch
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Close-up of an artist's drafting table under a lamp: a cheap printed convention pamphlet lies open with a quick
+      rough pencil sketch of a horned demon figure in one corner, pencils and eraser crumbs around it. No people.
+  - at: 1.0
+    pose: >-
+      The rough pencil sketch on the pamphlet starts to come alive: lines darken and fill with red ink, the horned
+      figure taking shape as Hellboy (a huge red-skinned demon hero with filed-down horn stumps on his forehead, a black goatee and sideburns, a tan trench coat, and a giant oversized right hand made of red stone).
+  - at: 2.0
+    pose: >-
+      Hellboy (a huge red-skinned demon hero with filed-down horn stumps on his forehead, a black goatee and sideburns, a tan trench coat, and a giant oversized right hand made of red stone) steps right out of the pamphlet page onto the drafting table, life-size and in full colour, smirking, the
+      crumpled pamphlet behind him.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 720, y: 560, r: 130, text: "SCRITCH!", rot: -6}

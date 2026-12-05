@@ -1,0 +1,26 @@
+# CS-009 rank #3 · Hellboy (2004): Doug Jones played Abe Sapien but his voice was dubbed by David Hyde Pierce (Niles
+# in "Frasier"), who refused a credit because Abe was entirely Jones's creation (IMDb trivia; CBR; Slashfilm).
+# Drawn as the character only, no actor likeness.
+episode: CS-009
+panel: E3
+sequence: abe
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A slim blue-green amphibious fish-man with large dark eyes and gills on his neck (Abe Sapien) floats in a big
+      round glass water tank in a library, turning the pages of four books on stands outside the glass.
+  - at: 1.0
+    pose: >-
+      The fish-man presses a webbed hand to the glass and speaks, bubbles rising from his mouth, looking politely
+      refined.
+  - at: 2.0
+    pose: >-
+      Outside the tank, an old-fashioned studio microphone stands on a stand facing the fish-man, a pair of
+      headphones hanging from it; the fish-man raises an eyebrow at it, amused.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 720, y: 560, r: 130, text: "BLUB!", rot: -6}
