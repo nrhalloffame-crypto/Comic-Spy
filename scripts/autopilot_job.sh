@@ -16,10 +16,11 @@ docker compose -f infra/compose.yaml --profile render3d build render3d
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# 1. Drawings. A refused sequence is retried once; the run stops if one still fails.
-for e in E5 E1 E2 E3 E4; do
-  echo "== poses $e"
-  scripts/poses.sh "assets/poses/CS-008/$e.yaml" || scripts/poses.sh "assets/poses/CS-008/$e.yaml" || FAILED_POSES="${FAILED_POSES:-} $e"
+# Round 2: the hidden #1 opening came out pure black (no shapes, a black frame 0); lighter, blurred greyscale
+# silhouette. Re-render only, no drawing.
+# 1. Drawings (kept from round 1). A refused sequence is retried once; the run stops if one still fails.
+for e in E1 E2 E3 E4 E5; do
+  [[ -f build/poses/CS-008/${e}_$(case $e in E1) echo donut;; E2) echo rooftop;; E3) echo krang;; E4) echo ras;; E5) echo raph;; esac)/manifest.json ]] || FAILED_POSES="${FAILED_POSES:-} $e"
 done
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]

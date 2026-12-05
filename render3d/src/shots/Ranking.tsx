@@ -256,11 +256,12 @@ export const Ranking: React.FC<RankingProps> = (p) => {
         <Sequence from={0} durationInFrames={f(p.tease.duration)} name="Tease (#1)">
           {/* frame 0 punches in (a pattern interrupt before the first word); a hidden #1 is a dark silhouette */}
           <AbsoluteFill style={{transform: `scale(${interpolate(t, [0, 0.3], [1.16, 1], {extrapolateRight: 'clamp'})})`}}>
-            <AbsoluteFill style={p.tease.hide ? {filter: 'brightness(0.16) saturate(0) contrast(1.7)'} : undefined}>
+            {/* shapes stay readable (who's fighting is the guess), detail and colour are hidden */}
+            <AbsoluteFill style={p.tease.hide ? {filter: 'grayscale(1) blur(5px) brightness(0.55) contrast(1.5)'} : undefined}>
               <Poses m={teaseManifest} dir={teaseEntry.dir} comic />
             </AbsoluteFill>
             {p.tease.hide ? (
-              <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 45%, rgba(255,196,40,0.28) 0%, rgba(255,120,0,0.10) 40%, rgba(0,0,0,0) 70%)'}} />
+              <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 45%, rgba(255,196,40,0.22) 0%, rgba(255,120,0,0.08) 40%, rgba(0,0,0,0.25) 80%)'}} />
             ) : null}
           </AbsoluteFill>
           {p.tease.hide ? <GuessPrompt text={p.tease.prompt ?? 'GUESS #1?'} t={t} /> : null}
