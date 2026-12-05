@@ -26,7 +26,7 @@ CS-006 (25 s): average percentage viewed 78.1% (was 40-42%), average view durati
 shown at second 0, returns (~0:19), with a slow slide between. ScriptForge: the hook lands in 2 s or less; the
 countdown keeps #1 as the payoff and the setup opens a curiosity loop; a slow slide is pacing (cut, don't rewrite).
 `pace: tight` (CS-008 on):
-- the opening line is 6 words or fewer; frame 0 punches in with a hit (pattern interrupt);
+- the opening line is 7 words or fewer (owner's wording, CS-008: "Only real fans know these fight scenes."); frame 0 punches in with a hit (pattern interrupt);
 - the opening shows #1 hidden as a dark silhouette with "GUESS #1?" (`tease: {hide: true, prompt: ...}`); #1 is
   revealed at the end with a hit and held 0.9 s longer;
 - entry lines are 8 words or fewer, entries ~2.3-2.6 s; target 16-20 s.

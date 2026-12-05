@@ -16,8 +16,8 @@ docker compose -f infra/compose.yaml --profile render3d build render3d
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# Round 2: the hidden #1 opening came out pure black (no shapes, a black frame 0); lighter, blurred greyscale
-# silhouette. Re-render only, no drawing.
+# Round 3: opening line in the owner's words, "Only real fans know these fight scenes." (re-voice the opening,
+# re-render; no drawing).
 # 1. Drawings (kept from round 1). A refused sequence is retried once; the run stops if one still fails.
 for pair in E1_donut E2_rooftop E3_krang E4_ras E5_raph; do
   if [ ! -f "build/poses/CS-008/$pair/manifest.json" ]; then FAILED_POSES="${FAILED_POSES:-} $pair"; fi

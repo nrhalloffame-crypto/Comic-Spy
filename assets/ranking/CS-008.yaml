@@ -6,7 +6,7 @@ format: fast
 pace: tight
 title: "TOP 5 LEONARDO MOVIE FIGHTS"
 criterion: "Ranked by how much it costs Leo"
-tease: {from: E5, line: "Only real fans know number one.", hide: true, prompt: "GUESS #1?"}
+tease: {from: E5, line: "Only real fans know these fight scenes.", hide: true, prompt: "GUESS #1?"}   # owner, 2026-12-04
 comment: "Which one is your #1?"
 slots: 5
 entries:   # counts down 5 to 1
