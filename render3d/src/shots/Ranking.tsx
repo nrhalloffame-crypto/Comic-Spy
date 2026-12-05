@@ -2,7 +2,7 @@
 // down the left fills as each stop-motion entry plays, in a scrambled order with #1 revealed last. Kristen voices
 // the intro and one short line per entry; captions pop word by word; sound effects ride on the comic effects.
 import React from 'react';
-import {AbsoluteFill, Audio, interpolate, Sequence, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Img, interpolate, Sequence, useCurrentFrame, useVideoConfig} from 'remotion';
 import {asset} from '../kit/assets';
 import {ComicFX, INK, LETTERING, RED, YEL} from '../kit/ComicFX';
 import {clamp} from '../kit/rng';
@@ -31,7 +31,8 @@ export type RankingProps = {
   // The fast format (owner, 2026-12-03, retention): open on the number 1 moment, a big rank badge per entry instead of
   // the leaderboard, the comment prompt on screen only, and a loop (the last frame is the first frame).
   fast?: boolean;
-  tease?: {id: string; start: number; duration: number; hide?: boolean; prompt?: string};  // hide: #1 as a silhouette
+  tease?: {id: string; start: number; duration: number; hide?: boolean; prompt?: string; look?: 'page'};  // hide: #1 hidden;
+  // look 'page' (owner, CS-009): a comic page of the other entries with #1 as a halftone box holding the prompt
   comment?: string;
 };
 
@@ -163,6 +164,46 @@ const GuessPrompt: React.FC<{text: string; t: number}> = ({text, t}) => {
   );
 };
 
+/** Hidden #1, comic-page look (owner's pick for CS-009): stills of the other entries as panels that pop in one by one,
+ *  then the #1 slot as a big yellow halftone box with the prompt in red. Nothing of #1 is shown. */
+const ComicPageTease: React.FC<{entries: RankEntry[]; hiddenId: string; prompt: string; t: number}> = ({entries, hiddenId, prompt, t}) => {
+  const others = entries.filter((e) => e.id !== hiddenId).sort((a, b) => b.rank - a.rank).slice(0, 4);
+  const g = 28;
+  const pw = (1080 - 3 * g) / 2;
+  const ph = 500;
+  const top = 190;
+  const boxTop = top + 2 * ph + 2 * g;
+  const pop = (at: number) => clamp((t - at) / 0.16, 0, 1);
+  const kb = pop(0.32);
+  return (
+    <AbsoluteFill style={{background: '#faf6ec'}}>
+      {others.map((e, i) => {
+        const k = pop(i * 0.07);
+        const last = e.manifest.frames[e.manifest.frames.length - 1];
+        return (
+          <div key={e.id} style={{position: 'absolute', left: g + (i % 2) * (pw + g), top: top + Math.floor(i / 2) * (ph + g),
+            width: pw, height: ph, border: `9px solid ${INK}`, overflow: 'hidden', background: '#111', boxSizing: 'border-box',
+            transform: `scale(${0.5 + 0.5 * outBack(k)}) rotate(${(i % 2 ? 1 : -1) * (1 - k) * 6}deg)`, opacity: k > 0 ? 1 : 0}}>
+            <Img src={asset(`${e.dir}/${last.file}`)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%'}} />
+            <div style={{position: 'absolute', left: 16, top: 6, fontFamily: LETTERING, fontSize: 72, color: YEL,
+              WebkitTextStroke: `10px ${INK}`, paintOrder: 'stroke fill'}}>#{e.rank}</div>
+          </div>
+        );
+      })}
+      <div style={{position: 'absolute', left: g, right: g, top: boxTop, bottom: g, border: `11px solid ${INK}`,
+        background: `radial-gradient(circle, #ffa800 34%, transparent 37%) 0 0 / 30px 30px, ${YEL}`,
+        transform: `scale(${0.4 + 0.6 * outBack(kb)})`, opacity: kb > 0 ? 1 : 0,
+        display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 70, boxSizing: 'border-box'}}>
+        <div style={{transform: `rotate(-3deg) scale(${1 + 0.03 * Math.sin(t * 9)})`, fontFamily: LETTERING, fontSize: 118,
+          lineHeight: 0.98, color: RED, textAlign: 'center', WebkitTextStroke: `12px ${INK}`, paintOrder: 'stroke fill',
+          textShadow: '0 8px 0 rgba(0,0,0,0.35)'}}>
+          {prompt.toUpperCase()}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 /** Fast format: the comment prompt as on-screen text only, in the last 1.6 s (the audio loops instead). */
 const CommentCard: React.FC<{text: string; t: number; end: number}> = ({text, t, end}) => {
   const since = t - (end - 1.6);
@@ -255,6 +296,9 @@ export const Ranking: React.FC<RankingProps> = (p) => {
       {p.tease && teaseEntry && teaseManifest ? (
         <Sequence from={0} durationInFrames={f(p.tease.duration)} name="Tease (#1)">
           {/* frame 0 punches in (a pattern interrupt before the first word); a hidden #1 is a dark silhouette */}
+          {p.tease.hide && p.tease.look === 'page' ? (
+            <ComicPageTease entries={p.entries} hiddenId={p.tease.id} prompt={p.tease.prompt ?? 'GUESS #1?'} t={t} />
+          ) : (<>
           <AbsoluteFill style={{transform: `scale(${interpolate(t, [0, 0.3], [1.16, 1], {extrapolateRight: 'clamp'})})`}}>
             {/* shapes stay readable (who's fighting is the guess), detail and colour are hidden */}
             <AbsoluteFill style={p.tease.hide ? {filter: 'grayscale(1) blur(5px) brightness(0.55) contrast(1.5)'} : undefined}>
@@ -265,6 +309,7 @@ export const Ranking: React.FC<RankingProps> = (p) => {
             ) : null}
           </AbsoluteFill>
           {p.tease.hide ? <GuessPrompt text={p.tease.prompt ?? 'GUESS #1?'} t={t} /> : null}
+          </>)}
           <Audio src={asset(`${p.dir}/sfx_impact.wav`)} volume={0.55} />
         </Sequence>
       ) : null}

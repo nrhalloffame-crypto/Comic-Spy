@@ -108,7 +108,8 @@ def plan_fast(spec: dict, seconds: dict[str, float]) -> dict:
            "intro_seconds": round(seconds["intro"], 3), "criterion": spec.get("criterion", ""), "fast": True,
            "comment": spec.get("comment", "WHICH ONE IS YOUR #1?"),
            "tease": {"id": tease["from"], "start": 0.0, "duration": round(t, 3),
-                     "hide": bool(tease.get("hide")), "prompt": tease.get("prompt", "GUESS #1?")}}
+                     "hide": bool(tease.get("hide")), "prompt": tease.get("prompt", "GUESS #1?"),
+                     **({"look": tease["look"]} if tease.get("look") else {})}}
     entries = []
     for e in spec["entries"]:
         length = max(pace["entry_min"], seconds[e["id"]] + pace["tail"]) + (pace["one_extra"] if e["rank"] == 1 else 0.0)
