@@ -74,7 +74,7 @@ FAST_TEASE_WORDS = 10    # the opening question (owner, 2026-12-03: "Are you fan
 # pace: tight (owner, 2026-12-04, from CS-006's Studio data read with ScriptForge: 78% viewed but 55% swiped at second
 # one, a drop when #5 starts and another when the already-seen #1 returns): the opening line lands in under 2 s, the
 # entries run ~2.5 s, #1 holds longer, and the opening shows #1 hidden (a silhouette with "GUESS #1?").
-TIGHT = {"tease_words": 7, "max_words": 8, "entry_min": 2.3, "tail": 0.15, "one_extra": 0.9}
+TIGHT = {"tease_words": 8, "max_words": 8, "entry_min": 2.3, "tail": 0.15, "one_extra": 0.9}
 
 
 def _pace(spec: dict) -> dict:
