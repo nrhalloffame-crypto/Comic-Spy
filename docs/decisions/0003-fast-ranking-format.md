@@ -19,3 +19,15 @@ keep 65-76%.
 - The narrator (Orus) is voice only, at 1.25x. Target length 20-25 s.
 
 Measured against: stayed-to-watch above 50% and average percentage viewed above 60% (check in Studio a day after).
+
+## Update 2026-12-04: the tight pace (owner, from CS-006's Studio data read with ScriptForge)
+CS-006 (25 s): average percentage viewed 78.1% (was 40-42%), average view duration 0:19, stayed to watch 44.9% (was
+48-50%). The chart opens at ~140% (the loop gets replays), drops when #5 starts (~0:05) and again when #1, already
+shown at second 0, returns (~0:19), with a slow slide between. ScriptForge: the hook lands in 2 s or less; the
+countdown keeps #1 as the payoff and the setup opens a curiosity loop; a slow slide is pacing (cut, don't rewrite).
+`pace: tight` (CS-008 on):
+- the opening line is 6 words or fewer; frame 0 punches in with a hit (pattern interrupt);
+- the opening shows #1 hidden as a dark silhouette with "GUESS #1?" (`tease: {hide: true, prompt: ...}`); #1 is
+  revealed at the end with a hit and held 0.9 s longer;
+- entry lines are 8 words or fewer, entries ~2.3-2.6 s; target 16-20 s.
+Measure against CS-006: stayed to watch above 50%, no drop at the #1 return.

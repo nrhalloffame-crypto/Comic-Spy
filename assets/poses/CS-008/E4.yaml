@@ -1,0 +1,25 @@
+# CS-008 rank #2 · Batman vs. Teenage Mutant Ninja Turtles (2019): Ra's al Ghul fights Leonardo one-armed, catches his
+# blade bare-handed and snaps it; Leo ("I'm sixteen years old and I learned this from a rat") wins with pressure-point
+# strikes (TV Tropes; Wikipedia).
+episode: CS-008
+panel: E4
+sequence: ras
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Inside a green-lit chemical plant, a tall elegant villain with a grey-streaked beard in a green-and-gold robe and
+      cape (Ra's al Ghul) catches Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand)'s katana blade in his bare hand, one arm behind his back.
+  - at: 1.0
+    pose: >-
+      The bearded villain snaps Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand)'s katana blade in two; metal shards fly as Leo stumbles back, shocked.
+  - at: 2.0
+    pose: >-
+      Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand), with one broken sword, strikes the bearded villain fast with two fingers to the shoulder and neck
+      (pressure points); the villain freezes and drops to one knee. No blood.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 720, y: 580, r: 140, text: "SNAP!", rot: 6}

@@ -1,0 +1,25 @@
+# CS-008 rank #5 · TMNT II: The Secret of the Ooze (1991): before facing the mutants Tokka and Rahzar, Leonardo
+# announces "the ancient ritual of the traditional pre-fight donut" (BamSmackPow quote list; film).
+episode: CS-008
+panel: E1
+sequence: donut
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Night at a construction site: two huge hulking mutant brutes, a snapping turtle and a wolf (Tokka and Rahzar),
+      roar at four teenage mutant ninja turtles. In front, Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand) holds up one finger: wait.
+  - at: 1.0
+    pose: >-
+      Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand) calmly takes a big bite of a glazed donut from an open box while his three brothers grab donuts too; the
+      two mutant brutes stare, confused.
+  - at: 2.0
+    pose: >-
+      Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand) tosses the donut box aside and draws his two katanas, his brothers ready beside him, charging the two
+      mutant brutes.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 700, y: 560, r: 130, text: "CHOMP!", rot: -6}

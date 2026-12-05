@@ -71,31 +71,47 @@ FAST_TAIL = 0.22
 FAST_ONE_EXTRA = 0.5     # the number 1 lands a beat longer
 FAST_MAX_WORDS = 12      # per spoken line
 FAST_TEASE_WORDS = 10    # the opening question (owner, 2026-12-03: "Are you fan enough to know these iconic Batman entrances?")
+# pace: tight (owner, 2026-12-04, from CS-006's Studio data read with ScriptForge: 78% viewed but 55% swiped at second
+# one, a drop when #5 starts and another when the already-seen #1 returns): the opening line lands in under 2 s, the
+# entries run ~2.5 s, #1 holds longer, and the opening shows #1 hidden (a silhouette with "GUESS #1?").
+TIGHT = {"tease_words": 6, "max_words": 8, "entry_min": 2.3, "tail": 0.15, "one_extra": 0.9}
+
+
+def _pace(spec: dict) -> dict:
+    if spec.get("pace") == "tight":
+        return TIGHT
+    if spec.get("pace") not in (None, "normal"):
+        raise RankingError(f"pace must be normal or tight, not {spec.get('pace')!r}")
+    return {"tease_words": FAST_TEASE_WORDS, "max_words": FAST_MAX_WORDS, "entry_min": FAST_ENTRY_MIN,
+            "tail": FAST_TAIL, "one_extra": FAST_ONE_EXTRA}
 
 
 def _check_fast(path: Path, spec: dict) -> None:
     tease = spec.get("tease") or {}
     if not tease.get("line") or tease.get("from") not in {e["id"] for e in spec["entries"]}:
         raise RankingError(f"{path.name}: the fast format opens on the number 1 moment: tease: {{from: <entry id>, line: ...}}")
-    if len(tease["line"].split()) > FAST_TEASE_WORDS:
-        raise RankingError(f"{path.name}: the tease line must be {FAST_TEASE_WORDS} words or fewer (it plays in the "
-                           "first 2-3 seconds)")
+    pace = _pace(spec)
+    if len(tease["line"].split()) > pace["tease_words"]:
+        raise RankingError(f"{path.name}: the tease line must be {pace['tease_words']} words or fewer (it plays in "
+                           "the first seconds)")
     for e in spec["entries"]:
-        if len(e["line"].split()) > FAST_MAX_WORDS:
-            raise RankingError(f"{path.name}: {e['id']} line is {len(e['line'].split())} words; the fast format allows "
-                               f"{FAST_MAX_WORDS}")
+        if len(e["line"].split()) > pace["max_words"]:
+            raise RankingError(f"{path.name}: {e['id']} line is {len(e['line'].split())} words; this pace allows "
+                               f"{pace['max_words']}")
 
 
 def plan_fast(spec: dict, seconds: dict[str, float]) -> dict:
     tease = spec["tease"]
-    t = max(FAST_TEASE_MIN, seconds["intro"] + FAST_TAIL)
+    pace = _pace(spec)
+    t = max(FAST_TEASE_MIN, seconds["intro"] + pace["tail"])
     out = {"code": spec["code"], "title": spec["title"], "slots": spec["slots"], "intro": tease["line"],
            "intro_seconds": round(seconds["intro"], 3), "criterion": spec.get("criterion", ""), "fast": True,
            "comment": spec.get("comment", "WHICH ONE IS YOUR #1?"),
-           "tease": {"id": tease["from"], "start": 0.0, "duration": round(t, 3)}}
+           "tease": {"id": tease["from"], "start": 0.0, "duration": round(t, 3),
+                     "hide": bool(tease.get("hide")), "prompt": tease.get("prompt", "GUESS #1?")}}
     entries = []
     for e in spec["entries"]:
-        length = max(FAST_ENTRY_MIN, seconds[e["id"]] + FAST_TAIL) + (FAST_ONE_EXTRA if e["rank"] == 1 else 0.0)
+        length = max(pace["entry_min"], seconds[e["id"]] + pace["tail"]) + (pace["one_extra"] if e["rank"] == 1 else 0.0)
         entries.append({**e, "start": round(t, 3), "duration": round(length, 3), "voice_at": 0.0,
                         "voice_seconds": round(seconds[e["id"]], 3)})
         t += length

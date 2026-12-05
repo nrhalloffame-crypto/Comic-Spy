@@ -31,7 +31,7 @@ export type RankingProps = {
   // The fast format (owner, 2026-12-03, retention): open on the number 1 moment, a big rank badge per entry instead of
   // the leaderboard, the comment prompt on screen only, and a loop (the last frame is the first frame).
   fast?: boolean;
-  tease?: {id: string; start: number; duration: number};
+  tease?: {id: string; start: number; duration: number; hide?: boolean; prompt?: string};  // hide: #1 as a silhouette
   comment?: string;
 };
 
@@ -148,6 +148,21 @@ const BigRank: React.FC<{e: RankEntry; t: number}> = ({e, t}) => {
   );
 };
 
+/** Tight pace: over the hidden #1 at the start, a big "GUESS #1?" that pops in (the payoff stays a surprise). */
+const GuessPrompt: React.FC<{text: string; t: number}> = ({text, t}) => {
+  const k = clamp((t - 0.08) / 0.18, 0, 1);
+  const pulse = 1 + 0.04 * Math.sin(t * 9);
+  return (
+    <div style={{position: 'absolute', left: 0, right: 0, top: 700, display: 'flex', justifyContent: 'center',
+      transform: `rotate(-4deg) scale(${(0.6 + 0.4 * outBack(k)) * pulse})`, opacity: k}}>
+      <div style={{fontFamily: LETTERING, fontSize: 190, lineHeight: 1, color: YEL, WebkitTextStroke: `16px ${INK}`,
+        paintOrder: 'stroke fill', textShadow: '0 12px 0 rgba(0,0,0,0.5)', whiteSpace: 'nowrap'}}>
+        {text.toUpperCase()}
+      </div>
+    </div>
+  );
+};
+
 /** Fast format: the comment prompt as on-screen text only, in the last 1.6 s (the audio loops instead). */
 const CommentCard: React.FC<{text: string; t: number; end: number}> = ({text, t, end}) => {
   const since = t - (end - 1.6);
@@ -239,7 +254,16 @@ export const Ranking: React.FC<RankingProps> = (p) => {
       {kristen(p.hook)}
       {p.tease && teaseEntry && teaseManifest ? (
         <Sequence from={0} durationInFrames={f(p.tease.duration)} name="Tease (#1)">
-          <AbsoluteFill><Poses m={teaseManifest} dir={teaseEntry.dir} comic /></AbsoluteFill>
+          {/* frame 0 punches in (a pattern interrupt before the first word); a hidden #1 is a dark silhouette */}
+          <AbsoluteFill style={{transform: `scale(${interpolate(t, [0, 0.3], [1.16, 1], {extrapolateRight: 'clamp'})})`}}>
+            <AbsoluteFill style={p.tease.hide ? {filter: 'brightness(0.16) saturate(0) contrast(1.7)'} : undefined}>
+              <Poses m={teaseManifest} dir={teaseEntry.dir} comic />
+            </AbsoluteFill>
+            {p.tease.hide ? (
+              <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 45%, rgba(255,196,40,0.28) 0%, rgba(255,120,0,0.10) 40%, rgba(0,0,0,0) 70%)'}} />
+            ) : null}
+          </AbsoluteFill>
+          {p.tease.hide ? <GuessPrompt text={p.tease.prompt ?? 'GUESS #1?'} t={t} /> : null}
           <Audio src={asset(`${p.dir}/sfx_impact.wav`)} volume={0.55} />
         </Sequence>
       ) : null}
@@ -256,7 +280,7 @@ export const Ranking: React.FC<RankingProps> = (p) => {
             </Sequence>
           ))}
           <Audio src={asset(`${p.dir}/sfx_whoosh.wav`)} volume={0.35} />
-          {e.rank === 1 && p.hook ? <Audio src={asset(`${p.dir}/sfx_impact.wav`)} volume={0.6} /> : null}
+          {e.rank === 1 && (p.hook || p.tease?.hide) ? <Audio src={asset(`${p.dir}/sfx_impact.wav`)} volume={0.6} /> : null}
           {e.voice_seconds > 0 ? (
             <Sequence from={f(e.voice_at)}><Audio src={asset(`${p.dir}/voice/${e.id}.wav`)} /></Sequence>
           ) : null}

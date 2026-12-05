@@ -1,0 +1,26 @@
+# CS-008 rank #3 · Rise of the Teenage Mutant Ninja Turtles: The Movie (Netflix, 2022-08-05): Leo battles the Krang
+# alone, loses badly, then stabs the Krang and gets him out through his portal (Gizmodo's best movie moments of 2022:
+# "Leo vs Krang"; Ready Steady Cut ending explained).
+episode: CS-008
+panel: E3
+sequence: krang
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      In a ruined, glowing purple city, Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand) (drawn in a bold cartoon style, holding one long glowing sword) faces a
+      gigantic towering alien warlord in heavy armor with tentacles (Krang), alone.
+  - at: 1.0
+    pose: >-
+      The gigantic alien warlord swats Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand) across the ruins; Leo tumbles through the air, his sword still in hand.
+      No blood.
+  - at: 2.0
+    pose: >-
+      Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand), battered but determined, slashes open a glowing blue portal with his sword and drives the gigantic alien
+      warlord back through it.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 700, y: 560, r: 140, text: "WHAM!", rot: -6}

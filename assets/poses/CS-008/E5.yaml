@@ -1,0 +1,27 @@
+# CS-008 rank #1 · TMNT (2007, released 2007-03-23): on a rooftop in the rain Leonardo finds out the vigilante
+# Nightwatcher is Raphael; the brothers fight, Raph breaks Leo's swords and almost kills him (Wikipedia; TV Tropes
+# "Battle in the Rain"; ComicBookMovie: "probably the best fight in TMNT history").
+# Played as a tease at second 0 (its last frame, hidden as a silhouette) and as the loop's last frame (revealed).
+episode: CS-008
+panel: E5
+sequence: raph
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A dark city rooftop at night in pouring rain: Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand) faces his brother Raphael (a bulkier ninja turtle with a red
+      bandana and twin sai), both soaked, weapons raised, glaring at each other.
+  - at: 1.0
+    pose: >-
+      The two turtle brothers clash in the rain: Raphael's sai catch Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand)'s katanas and one katana blade snaps,
+      sparks and rain flying.
+  - at: 2.0
+    pose: >-
+      Raphael stands over Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand), who is down on one knee in the rain, his broken swords on the wet rooftop; the two
+      brothers stare at each other, hurt. No blood.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 720, y: 580, r: 150, text: "CRACK!", rot: -6}

@@ -114,3 +114,24 @@ def test_fast_format_rejects_long_lines(tmp_path):
     bad.write_text(yaml.safe_dump(spec, allow_unicode=True), encoding="utf-8")
     with pytest.raises(Exception, match="10 words"):
         load_spec(bad)
+
+
+def test_tight_pace_hides_number_one_and_runs_short():
+    from app.control.ranking import TIGHT
+    spec = load_spec(SPEC.parent / "CS-008.yaml")
+    assert spec["pace"] == "tight" and len(spec["tease"]["line"].split()) <= TIGHT["tease_words"]
+    p = plan(spec, {"intro": 1.6, **{e["id"]: 2.0 for e in spec["entries"]}})
+    assert p["tease"]["hide"] and p["tease"]["prompt"] == "GUESS #1?"
+    assert p["entries"][0]["duration"] == pytest.approx(TIGHT["entry_min"])
+    assert p["entries"][-1]["duration"] == pytest.approx(max(TIGHT["entry_min"], 2.0 + TIGHT["tail"]) + TIGHT["one_extra"])
+    assert p["duration"] < 18
+
+
+def test_tight_pace_rejects_long_lines(tmp_path):
+    import yaml
+    spec = yaml.safe_load((SPEC.parent / "CS-008.yaml").read_text(encoding="utf-8"))
+    spec["entries"][0]["line"] = "Five. This line is far too long for the tight pace."
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump(spec, allow_unicode=True), encoding="utf-8")
+    with pytest.raises(Exception, match="allows 8"):
+        load_spec(bad)

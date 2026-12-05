@@ -1,0 +1,22 @@
+# Release 004 · Topic 076 · Leonardo playlist slot 01 (screen). Fast format, tight pace (owner, 2026-12-04, from CS-006's
+# Studio data read with ScriptForge): a 6-word opening over #1 hidden as a silhouette ("GUESS #1?"), ~2.5 s entries,
+# #1 revealed last and held longer, loop ending. Facts and sources in each pose file (assets/poses/CS-008/E*.yaml).
+code: CS-008
+format: fast
+pace: tight
+title: "TOP 5 LEONARDO MOVIE FIGHTS"
+criterion: "Ranked by how much it costs Leo"
+tease: {from: E5, line: "Only real fans know number one.", hide: true, prompt: "GUESS #1?"}
+comment: "Which one is your #1?"
+slots: 5
+entries:   # counts down 5 to 1
+  - {id: E1, rank: 5, label: "Donut Break", emoji: "🍩", source: "TMNT II: The Secret of the Ooze (1991)", source_kind: movie,
+     line: "Five. First, the traditional pre-fight donut."}
+  - {id: E2, rank: 4, label: "Rooftop", emoji: "🌃", source: "Teenage Mutant Ninja Turtles (1990)", source_kind: movie,
+     line: "Four. Shredder corners the brothers on a rooftop."}
+  - {id: E3, rank: 3, label: "Krang", emoji: "👾", source: "Rise of the TMNT: The Movie (2022)", source_kind: movie,
+     line: "Three. Leo takes on Krang alone."}
+  - {id: E4, rank: 2, label: "Ra's al Ghul", emoji: "🗡️", source: "Batman vs. TMNT (2019)", source_kind: movie,
+     line: "Two. Ra's snaps his sword. Leo still wins."}
+  - {id: E5, rank: 1, label: "Raphael", emoji: "🌧️", source: "TMNT (2007)", source_kind: movie,
+     line: "One. His own brother, in the rain."}

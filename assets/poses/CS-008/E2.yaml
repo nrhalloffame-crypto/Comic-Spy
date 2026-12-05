@@ -1,0 +1,25 @@
+# CS-008 rank #4 · Teenage Mutant Ninja Turtles (1990): the finale on a New York rooftop at night, the Turtles face
+# the Shredder (WatchMojo's Top 10 Movie Fights on Rooftops, #4 "The Turtles vs. Shredder").
+episode: CS-008
+panel: E2
+sequence: rooftop
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A New York rooftop at night with a water tower: a tall armored villain in a bladed metal helmet and spiked
+      gauntlets with a cape (the Shredder) steps out of the shadows; Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand) and his three brothers back toward the edge.
+  - at: 1.0
+    pose: >-
+      Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand) leaps at the armored villain, both katanas crossing against his bladed gauntlet in a shower of sparks,
+      the city lights below.
+  - at: 2.0
+    pose: >-
+      Leonardo, a teenage mutant ninja turtle (green skin, shell, blue bandana mask, two katana swords on his back or in hand) and his three brothers stand together in a fighting line on the rooftop edge, weapons raised, facing the
+      armored villain. No blood.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 720, y: 600, r: 140, text: "CLANG!", rot: 6}
