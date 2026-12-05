@@ -8,7 +8,7 @@ pace: tight
 title: "5 HELLBOY FACTS YOU DIDN'T KNOW"
 criterion: "Ranked by how surprising they are"
 tease: {from: E5, line: "How many do you know? Comment your score!", hide: true, look: page,
-        prompt: "How many do you know?"}   # owner, 2026-12-05: open on "How many do you know?", comic-page look (B)
+        prompt: "How many\ndo you know?", sub: "Comment your score!"}   # owner, 2026-12-05: open on "How many do you know?", comic-page look (B)
 comment: "How many did you know?"
 slots: 5
 entries:   # counts down 5 to 1

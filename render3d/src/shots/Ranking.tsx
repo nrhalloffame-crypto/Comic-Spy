@@ -31,7 +31,7 @@ export type RankingProps = {
   // The fast format (owner, 2026-12-03, retention): open on the number 1 moment, a big rank badge per entry instead of
   // the leaderboard, the comment prompt on screen only, and a loop (the last frame is the first frame).
   fast?: boolean;
-  tease?: {id: string; start: number; duration: number; hide?: boolean; prompt?: string; look?: 'page'};  // hide: #1 hidden;
+  tease?: {id: string; start: number; duration: number; hide?: boolean; prompt?: string; look?: 'page'; sub?: string};  // hide: #1 hidden;
   // look 'page' (owner, CS-009): a comic page of the other entries with #1 as a halftone box holding the prompt
   comment?: string;
 };
@@ -166,7 +166,7 @@ const GuessPrompt: React.FC<{text: string; t: number}> = ({text, t}) => {
 
 /** Hidden #1, comic-page look (owner's pick for CS-009): stills of the other entries as panels that pop in one by one,
  *  then the #1 slot as a big yellow halftone box with the prompt in red. Nothing of #1 is shown. */
-const ComicPageTease: React.FC<{entries: RankEntry[]; hiddenId: string; prompt: string; t: number}> = ({entries, hiddenId, prompt, t}) => {
+const ComicPageTease: React.FC<{entries: RankEntry[]; hiddenId: string; prompt: string; sub?: string; t: number}> = ({entries, hiddenId, prompt, sub, t}) => {
   const others = entries.filter((e) => e.id !== hiddenId).sort((a, b) => b.rank - a.rank).slice(0, 4);
   const g = 28;
   const pw = (1080 - 3 * g) / 2;
@@ -193,12 +193,18 @@ const ComicPageTease: React.FC<{entries: RankEntry[]; hiddenId: string; prompt: 
       <div style={{position: 'absolute', left: g, right: g, top: boxTop, bottom: g, border: `11px solid ${INK}`,
         background: `radial-gradient(circle, #ffa800 34%, transparent 37%) 0 0 / 30px 30px, ${YEL}`,
         transform: `scale(${0.4 + 0.6 * outBack(kb)})`, opacity: kb > 0 ? 1 : 0,
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 70, boxSizing: 'border-box'}}>
-        <div style={{transform: `rotate(-3deg) scale(${1 + 0.03 * Math.sin(t * 9)})`, fontFamily: LETTERING, fontSize: 118,
-          lineHeight: 0.98, color: RED, textAlign: 'center', WebkitTextStroke: `12px ${INK}`, paintOrder: 'stroke fill',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 34, boxSizing: 'border-box'}}>
+        <div style={{transform: `rotate(-3deg) scale(${1 + 0.03 * Math.sin(t * 9)})`, fontFamily: LETTERING, fontSize: 132,
+          lineHeight: 1.0, color: RED, textAlign: 'center', whiteSpace: 'pre-line', WebkitTextStroke: `12px ${INK}`, paintOrder: 'stroke fill',
           textShadow: '0 8px 0 rgba(0,0,0,0.35)'}}>
           {prompt.toUpperCase()}
         </div>
+        {sub ? (
+          <div style={{background: INK, color: '#ffffff', fontFamily: LETTERING, fontSize: 64, letterSpacing: 2,
+            padding: '8px 26px 2px', transform: 'rotate(1.5deg)', opacity: clamp((t - 0.6) / 0.15, 0, 1)}}>
+            💬 {sub.toUpperCase()}
+          </div>
+        ) : null}
       </div>
     </AbsoluteFill>
   );
@@ -297,7 +303,7 @@ export const Ranking: React.FC<RankingProps> = (p) => {
         <Sequence from={0} durationInFrames={f(p.tease.duration)} name="Tease (#1)">
           {/* frame 0 punches in (a pattern interrupt before the first word); a hidden #1 is a dark silhouette */}
           {p.tease.hide && p.tease.look === 'page' ? (
-            <ComicPageTease entries={p.entries} hiddenId={p.tease.id} prompt={p.tease.prompt ?? 'GUESS #1?'} t={t} />
+            <ComicPageTease entries={p.entries} hiddenId={p.tease.id} prompt={p.tease.prompt ?? 'GUESS #1?'} sub={p.tease.sub} t={t} />
           ) : (<>
           <AbsoluteFill style={{transform: `scale(${interpolate(t, [0, 0.3], [1.16, 1], {extrapolateRight: 'clamp'})})`}}>
             {/* shapes stay readable (who's fighting is the guess), detail and colour are hidden */}
@@ -346,7 +352,7 @@ export const Ranking: React.FC<RankingProps> = (p) => {
       {inEntries ? <SourceTag entries={p.entries} t={t} /> : null}
       {inEntries && (p.hook || p.fast) ? <Reconstruction /> : null}
       {winner && p.hook ? <NumberOne e={winner} t={t} /> : null}
-      <Captions chunks={chunks} y={() => 1500} />
+      {p.tease?.look === 'page' && t < p.tease.start + p.tease.duration ? null : <Captions chunks={chunks} y={() => 1500} />}
       {cut !== undefined ? <AbsoluteFill style={{background: '#fffbe8', opacity: interpolate(t - cut, [0, 2 / fps], [0.6, 0])}} /> : null}
     </AbsoluteFill>
   );
