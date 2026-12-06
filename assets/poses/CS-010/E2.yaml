@@ -1,0 +1,22 @@
+# CS-010 rank #4 · Spider-Man: Homecoming (2017): the Vulture brings a warehouse down on Peter, who has lost his
+# Stark suit and wears his homemade one; he lifts the rubble off himself (film). Characters only, no actor likeness.
+episode: CS-010
+panel: E2
+sequence: warehouse
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A dark warehouse at night: a teenage hero in a homemade Spider-Man costume (red hoodie with a black spider symbol, blue pants, dark goggles) faces the Vulture, a man in a mechanical winged flight suit hovering above, as support pillars crack.
+  - at: 1.0
+    pose: >-
+      The warehouse roof caves in on the teenage hero in the homemade Spider-Man costume (red hoodie, blue pants, goggles); huge concrete slabs and beams fall onto him, dust everywhere.
+  - at: 2.0
+    pose: >-
+      Under a mountain of rubble the teenage hero in the homemade Spider-Man costume (red hoodie, blue pants, goggles) pushes up with both arms, straining, lifting a giant slab of concrete off his back. No blood.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 700, y: 560, r: 140, text: "CRASH!", rot: -6}

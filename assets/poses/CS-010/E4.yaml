@@ -1,0 +1,22 @@
+# CS-010 rank #2 · The Amazing Spider-Man 2 (2014): Peter defeats the Green Goblin inside a clock tower, but Gwen
+# Stacy falls and his web reaches her too late (film). Shown without injury. Characters only, no actor likeness.
+episode: CS-010
+panel: E4
+sequence: clocktower
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      Inside a giant clock tower full of turning gears: Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) fights the Green Goblin, a snarling figure in green armor on a bat-shaped glider.
+  - at: 1.0
+    pose: >-
+      Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) knocks the Green Goblin off his glider into the gears with a big punch, gears and sparks flying.
+  - at: 2.0
+    pose: >-
+      Inside the clock tower, Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) reaches down from a gear with one arm, shooting a web line toward a blonde young woman in a coat falling away below him, his hand outstretched. No injuries shown.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 700, y: 560, r: 140, text: "WHAM!", rot: -6}

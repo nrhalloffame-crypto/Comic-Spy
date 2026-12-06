@@ -1,0 +1,23 @@
+# CS-010 rank #1 · Spider-Man: No Way Home (2021): while Peter tries to cure the villains, the Green Goblin attacks
+# the apartment; Aunt May is fatally hurt saving others (film). Shown without injury. Played as the hidden tease at
+# second 0 and as the loop's last frame (revealed). Characters only, no actor likeness.
+episode: CS-010
+panel: E5
+sequence: aunt_may
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      A wrecked apartment hallway at night: the Green Goblin, a cackling figure in green armor on a bat-shaped glider, bursts through the wall toward Spider-Man (red and blue suit with black web lines, full face mask with large white eyes), who shields a grey-haired older woman (Aunt May) behind him.
+  - at: 1.0
+    pose: >-
+      Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) grapples the Green Goblin's glider in mid-air in the smashed apartment, both of them crashing through debris.
+  - at: 2.0
+    pose: >-
+      In the quiet, ruined hallway, Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) kneels with his mask off and his face turned away, holding the grey-haired older woman (Aunt May) in his arms, both still, a sad moment. No injuries shown.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 720, y: 580, r: 150, text: "BOOM!", rot: -6}

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Current autopilot step (run by scripts/autopilot.sh on the Mac). Changes with each step; history is in git.
-# Step: CS-009 "5 Hellboy Facts You Didn't Know" (release 005; owner, 2026-12-05: CS-008's writing format with five
-# facts instead of fights). Re-render only (drawings kept): the opening is now "How many do you know?" on a comic page
-# of facts #5-#2 with #1 as a halftone box (owner's pick B). Voice (Orus 1.25x), render, QC, then hold the loudest peak under -1 dBTP → build/render3d/cs009/cs009_final.mp4
+# Step: CS-010 "Top 5 Spider-Man Movie Fights" (release 006). CS-008's fast tight format with CS-009's approved
+# comic-page opening ("Name his hardest fight?"). Draw, voice (Orus 1.25x), render, QC, then hold the loudest peak
+# under -1 dBTP -> build/render3d/cs010/cs010_final.mp4
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -16,9 +16,10 @@ docker compose -f infra/compose.yaml --profile render3d build render3d
 "${C[@]}" run --rm -T migrate
 mkdir -p build/poses build/ranking && chmod a+rwX build/poses build/ranking
 
-# 1. Drawings: already made (build/poses/CS-009); nothing is redrawn.
-for e in E1_sketch E2_lefty E3_abe E4_name E5_pancakes; do
-  [ -f "build/poses/CS-009/$e/manifest.json" ] || FAILED_POSES="${FAILED_POSES:-} $e"
+# 1. Drawings. A refused sequence is retried once; the run stops if one still fails.
+for e in E5 E1 E2 E3 E4; do
+  echo "== poses $e"
+  scripts/poses.sh "assets/poses/CS-010/$e.yaml" || scripts/poses.sh "assets/poses/CS-010/$e.yaml" || FAILED_POSES="${FAILED_POSES:-} $e"
 done
 
 render_one() {  # CODE OUTNAME "E1:seq E2:seq ..." [suffix]
@@ -71,14 +72,14 @@ PY
   scripts/qc.sh "$OUT/${name}${suffix}.mp4" --script "$OUT/script.txt" --fix-loudness || true
 }
 
-# 2. CS-009
+# 2. CS-010
 if [[ -z "${FAILED_POSES:-}" ]]; then
-  render_one CS-009 cs009 "E1:sketch E2:lefty E3:abe E4:name E5:pancakes"
-  "${F[@]}" -i build/render3d/cs009/cs009.mp4 -c:v copy \
+  render_one CS-010 cs010 "E1:airport E2:warehouse E3:train E4:clocktower E5:aunt_may"
+  "${F[@]}" -i build/render3d/cs010/cs010.mp4 -c:v copy \
     -af "aformat=channel_layouts=stereo,loudnorm=I=-14:TP=-2:LRA=11,aresample=48000" -ar 48000 -ac 2 \
-    -c:a aac -b:a 192k build/render3d/cs009/cs009_final.mp4 || true
+    -c:a aac -b:a 192k build/render3d/cs010/cs010_final.mp4 || true
 else
   echo "drawings failed for:${FAILED_POSES}"
 fi
-ls -la build/render3d/cs009 || true
+ls -la build/render3d/cs010 || true
 [[ -z "${FAILED_POSES:-}" ]]

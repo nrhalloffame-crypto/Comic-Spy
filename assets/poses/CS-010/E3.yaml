@@ -1,0 +1,22 @@
+# CS-010 rank #3 · Spider-Man 2 (2004): after a fight with Doctor Octopus on an elevated train, Peter stops the
+# runaway train with webs and his own body; he faints, unmasked, and the passengers carry him (film). Characters only.
+episode: CS-010
+panel: E3
+sequence: train
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      On top of a speeding elevated subway train: Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) fights Doctor Octopus, a man in a long coat with four huge mechanical tentacle arms.
+  - at: 1.0
+    pose: >-
+      Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) stands at the front of the runaway train, arms spread, many web lines stretched to the buildings on both sides, straining to stop it, sparks flying from the wheels.
+  - at: 2.0
+    pose: >-
+      Inside the stopped train carriage, the exhausted Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) lies across the hands of grateful passengers who carry him, his mask pulled off and his face turned away from view.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 720, y: 560, r: 150, text: "SCREECH!", rot: -6}

@@ -1,0 +1,23 @@
+# Release 006 · Topic 002 · Peter Parker playlist slot 02 (screen). CS-008's fast tight format with CS-009's comic-page
+# opening (owner's pick B, 2026-12-05): #5-#2 panels pop in, #1 is a halftone box with the prompt. Facts and sources in
+# each pose file (assets/poses/CS-010/E*.yaml).
+code: CS-010
+format: fast
+pace: tight
+title: "TOP 5 SPIDER-MAN MOVIE FIGHTS"
+criterion: "Ranked by how much it costs Peter"
+tease: {from: E5, line: "Can you name Peter's hardest fight? Comment below!", hide: true, look: page,
+        prompt: "Name his\nhardest fight?", sub: "Comment below!"}
+comment: "Which one is your #1?"
+slots: 5
+entries:   # counts down 5 to 1
+  - {id: E1, rank: 5, label: "Airport", emoji: "🛡️", source: "Captain America: Civil War (2016)", source_kind: movie,
+     line: "Five. A kid from Queens versus Captain America."}
+  - {id: E2, rank: 4, label: "Warehouse", emoji: "🏚️", source: "Spider-Man: Homecoming (2017)", source_kind: movie,
+     line: "Four. A building on top. No Stark suit."}
+  - {id: E3, rank: 3, label: "Train", emoji: "🚆", source: "Spider-Man 2 (2004)", source_kind: movie,
+     line: "Three. He stops a train with his body."}
+  - {id: E4, rank: 2, label: "Clock Tower", emoji: "🕰️", source: "The Amazing Spider-Man 2 (2014)", source_kind: movie,
+     line: "Two. He beats the Goblin. Gwen still falls."}
+  - {id: E5, rank: 1, label: "Aunt May", emoji: "💔", source: "Spider-Man: No Way Home (2021)", source_kind: movie,
+     line: "One. Saving the Goblin costs him Aunt May."}

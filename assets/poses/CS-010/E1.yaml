@@ -1,0 +1,22 @@
+# CS-010 rank #5 · Captain America: Civil War (2016): in the airport battle the newly recruited Spider-Man webs
+# Captain America's shield away and trades banter with him (film). Drawn as the characters only, no actor likeness.
+episode: CS-010
+panel: E1
+sequence: airport
+cast: []
+style_only: true
+base: assets/kristen/v2/sheet.png    # house-style anchor only
+duration: 3.0
+tweens: 2
+keys:
+  - at: 0.0
+    pose: >-
+      An airport tarmac by day: Captain America (blue suit with a white star, round red-white-and-blue shield) throws his shield; Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) swings in from the side on a web line.
+  - at: 1.0
+    pose: >-
+      Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) snatches Captain America's round shield with a web line and pulls it away; Captain America looks surprised.
+  - at: 2.0
+    pose: >-
+      Spider-Man (red and blue suit with black web lines, full face mask with large white eyes) crouches on a parked airport vehicle holding Captain America's shield, both fighters facing off, mid-banter.
+fx:
+  - {kind: burst, at: 1.05, dur: 0.8, x: 700, y: 560, r: 130, text: "THWIP!", rot: -6}
